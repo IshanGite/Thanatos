@@ -64,3 +64,6 @@ results/
 # UI design research (third-party screenshots) and local screenshots
 lab-ui/reference/
 lab-ui/screenshots/
+
+# lab-ui source: the generic "lib/" rule above must not swallow lab-ui/src/lib
+!lab-ui/src/lib/

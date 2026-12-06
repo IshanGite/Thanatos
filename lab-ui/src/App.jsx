@@ -1,0 +1,52 @@
+import React, { useEffect } from "react";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { LabProvider, useLab, useReducedMotion } from "./lib/store.jsx";
+import { TopBar, RailNav, SimPill, Glossary, CommandPalette, useActiveSection } from "./components/Chrome.jsx";
+import Hero from "./sections/Hero.jsx";
+import Problem from "./sections/Problem.jsx";
+import Measured from "./sections/Measured.jsx";
+import How from "./sections/How.jsx";
+import Limits from "./sections/Limits.jsx";
+import Try from "./sections/Try.jsx";
+import { TooltipProvider } from "@/components/ui/tooltip";
+
+gsap.registerPlugin(ScrollTrigger);
+
+function useSmoothScroll() {
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+    window.__lenis = lenis;
+    lenis.on("scroll", ScrollTrigger.update);
+    const tick = (t) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => { gsap.ticker.remove(tick); lenis.destroy(); delete window.__lenis; };
+  }, [reduce]);
+}
+
+function Page() {
+  const { data, err } = useLab();
+  const active = useActiveSection(!!data);
+  useSmoothScroll();
+  if (err) return <div className="boot"><span className="cap">DATA NOT FOUND. RUN npm run export.</span></div>;
+  if (!data) return <div className="boot"><div className="numeral">THANATOS</div><span className="cap">Verifying seals</span></div>;
+  return (
+    <TooltipProvider delayDuration={150}>
+      <a className="sr" href="#relay">Skip to content</a>
+      <TopBar />
+      <SimPill />
+      <RailNav active={active} />
+      <main>
+        <Hero />
+        <Problem /><Measured /><Try /><How /><Limits />
+      </main>
+      <Glossary />
+      <CommandPalette />
+    </TooltipProvider>
+  );
+}
+export default function App() { return <LabProvider><Page /></LabProvider>; }
