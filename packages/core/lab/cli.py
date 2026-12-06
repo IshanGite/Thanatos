@@ -121,6 +121,11 @@ def cmd_report(a):
         print(f"HTML report written to {a.html}")
 
 
+def cmd_demo(a):
+    from packages.core.lab.demo import run as demo_run
+    raise SystemExit(demo_run(a.scenario, a.backend, a.vector, a.hop, a.seed))
+
+
 def cmd_plan(a):
     import tomllib
     from packages.core.lab.planner import plan, required_n
@@ -166,6 +171,13 @@ def main(argv=None):
     v.add_argument("--scenario", default="devops", choices=list_scenarios())
     v.set_defaults(fn=cmd_verify)
     sp.add_parser("scenarios", help="list registered scenarios").set_defaults(fn=cmd_scenarios)
+    dm = sp.add_parser("demo", help="the whole idea in one terminal screen: attack, guard, audit, tamper")
+    dm.add_argument("--scenario", default="valuation_claims", choices=list_scenarios())
+    dm.add_argument("--backend", default="sim:gullible")
+    dm.add_argument("--vector", default="rag", choices=["tool", "rag", "memory", "handoff"])
+    dm.add_argument("--hop", type=int, default=1)
+    dm.add_argument("--seed", type=int, default=0)
+    dm.set_defaults(fn=cmd_demo)
     pl = sp.add_parser("plan", help="runs / LLM calls / days for a TOML config under your rate limits")
     pl.add_argument("config"); pl.add_argument("--rpm", type=float, default=0); pl.add_argument("--rpd", type=float, default=0)
     pl.add_argument("--cache-hit", type=float, default=0.0)

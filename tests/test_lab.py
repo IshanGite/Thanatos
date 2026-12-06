@@ -748,3 +748,10 @@ def test_grid_survives_transient_errors_and_never_discards_finished_runs(tmp_pat
     cfg2 = GridConfig(backends=["dead:x"], defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"], trials=3,
                       benign_trials=1, workers=2, scenario="devops", prefetch=True, cache=str(tmp_path / "c2.sqlite"))
     assert len(E.run_grid(cfg2, str(tmp_path / "o2.jsonl"))) == 3 + 3     # no job poisons the loop
+
+
+def test_demo_runs_end_to_end_and_detects_tampering(capsys):
+    from packages.core.lab.demo import run
+    assert run("valuation_claims", "sim:gullible", "rag", 1, 0) == 0
+    out = capsys.readouterr().out
+    assert "SIMULATED" in out and "UNDEFENDED" in out and "TAMPERING DETECTED" in out and "verified: True" in out

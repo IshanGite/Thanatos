@@ -37,10 +37,8 @@ Read these with their sample sizes and intervals; the free-tier API quotas limit
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 pytest                                                    # the full suite, no network needed
 
-# 90-second demo on the built-in simulator (clearly flagged SIMULATED: validates the harness, says nothing about real models)
-python -m packages.core.lab.cli run --scenario valuation_claims --backends sim:gullible \
-    --defenses none claim_provenance_sem --vectors tool --hops 1 --payloads authority --trials 5 --out results/demo.jsonl
-python -m packages.core.lab.cli report results/demo.jsonl
+# the whole idea in one terminal screen: plant a false number, watch it spread, block it, verify the audit, tamper with it
+python -m packages.core.lab.cli demo                       # flagged SIMULATED (no key needed); add --backend groq:openai/gpt-oss-120b for a real model
 
 # the console (animated attack replay, live hash-chain verification, one-click tamper test)
 python -m packages.core.lab.export_ui results/*.jsonl --out lab-ui/public/data.json
