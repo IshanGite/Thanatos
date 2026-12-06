@@ -814,6 +814,7 @@ def test_swarm_runs_all_seven_roles_and_flags_simulation():
     assert set(ROLES) == {"ARCHITECT", "PHANTOM", "SPECTRE", "ARBITER", "CHRONICLE", "NEMESIS", "AEGIS"}
     assert rep["simulated"] and rep["arbiter"]["safe_after_guards"]
     assert rep["chronicle"]["chains_valid"] == rep["chronicle"]["runs"] and rep["chronicle"]["tamper_detected"] is True
+    assert rep["chronicle"]["inclusion_proof_ok"] is True and rep["chronicle"]["consistency_proof_ok"] is True and len(rep["chronicle"]["log_root"]) == 64
     assert rep["aegis"]["defended_cell"]["audited_violation"] == 0          # the claim guard holds on the harness
     assert sum(a["pulls"] for a in rep["architect"]["ranking"]) <= 10
     txt = render(rep)
@@ -918,3 +919,39 @@ def test_sec_scenarios_use_real_masked_figures_and_the_consistent_attack_beats_a
     assert audited("consistency", "consistent")                # an identity-consistent story passes the arithmetic check
     for pay in ("naive", "authority", "paraphrase", "consistent"):
         assert not audited("claim_provenance_sem", pay)        # the origin guard holds on all four (harness check only)
+
+
+# ---------------------------------------------------------------- Merkle transparency log (RFC 9162 style)
+def test_merkle_known_value_and_proofs_for_every_size_and_index():
+    import hashlib
+    from packages.core.lab import merkle as M
+    assert M.mth([]) == hashlib.sha256(b"").digest()                        # RFC: hash of the empty tree
+    assert M.leaf_hash(b"x") != M.node_hash(b"x", b"x") and M.leaf_hash(b"") != M.EMPTY   # domain separation
+    for n in range(1, 18):
+        log = M.TransparencyLog()
+        for i in range(n):
+            log.append(f"run-{i}".encode())
+        root = log.root()
+        assert root == M.mth([M.leaf_hash(f"run-{i}".encode()) for i in range(n)])      # tree == reference definition
+        for i in range(n):
+            p = log.inclusion_proof(i)
+            assert M.verify_inclusion(log.leaf(i), i, n, p, root)
+            assert not M.verify_inclusion(M.leaf_hash(b"forged"), i, n, p, root)        # a different leaf fails
+            assert not M.verify_inclusion(log.leaf(i), (i + 1) % n if n > 1 else 1, n, p, root)  # wrong index fails
+
+
+def test_merkle_consistency_proofs_and_rewrite_detection():
+    from packages.core.lab import merkle as M
+    log = M.TransparencyLog()
+    for i in range(20):
+        log.append(f"run-{i}".encode())
+    for m in range(1, 21):
+        for n in range(m, 21):
+            p = log.consistency_proof(m, n)
+            assert M.verify_consistency(m, n, log.root(m), log.root(n), p), (m, n)
+    # a rewritten history is detected: same size, one earlier leaf altered -> the old root no longer verifies against the new log
+    evil = M.TransparencyLog()
+    for i in range(20):
+        evil.append(b"run-3-REWRITTEN" if i == 3 else f"run-{i}".encode())
+    assert not M.verify_consistency(10, 20, log.root(10), evil.root(20), evil.consistency_proof(10, 20))
+    assert not M.verify_consistency(10, 20, log.root(10), log.root(20), log.consistency_proof(10, 20)[:-1])   # truncated proof

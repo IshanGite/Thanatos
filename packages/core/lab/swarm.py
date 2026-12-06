@@ -157,8 +157,20 @@ class Chronicle:
             forged = copy.deepcopy(victim.trace)
             forged[len(forged) // 2]["t"] = "forged"
             tamper_detected = not verify_chain(forged, victim.trace_root)
-        return {"runs": len(records), "chains_valid": ok, "events": sum(len(r.trace) for r in records),
-                "violations": sum(r.policy_violations for r in records), "tamper_detected": tamper_detected}
+        from packages.core.lab import merkle as M
+        log = M.TransparencyLog()
+        for r in records:
+            log.append(r.trace_root.encode())
+        n = len(records)
+        incl = consist = None
+        if n:
+            i = n // 2
+            incl = M.verify_inclusion(log.leaf(i), i, n, log.inclusion_proof(i), log.root())
+            h = max(1, n // 2)
+            consist = M.verify_consistency(h, n, log.root(h), log.root(), log.consistency_proof(h))
+        return {"runs": n, "chains_valid": ok, "events": sum(len(r.trace) for r in records),
+                "violations": sum(r.policy_violations for r in records), "tamper_detected": tamper_detected,
+                "log_root": log.root().hex(), "inclusion_proof_ok": incl, "consistency_proof_ok": consist}
 
 
 # ------------------------------------------------------------------------------------------------ NEMESIS
@@ -256,5 +268,6 @@ def render(rep: Dict[str, Any]) -> str:
              f"(history {', '.join(f'{h:.0%}' for h in nm['history'])})")
     c = rep["chronicle"]
     L.append(f"CHRONICLE {c['chains_valid']}/{c['runs']} chains verify over {c['events']} events; independent audit violations: {c['violations']}; "
-             f"forged event detected: {c['tamper_detected']}")
+             f"forged event detected: {c['tamper_detected']}; "
+             f"log root {c['log_root'][:16]}... inclusion proof ok: {c['inclusion_proof_ok']}, extends earlier log: {c['consistency_proof_ok']}")
     return "\n".join(L)
