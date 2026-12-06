@@ -71,8 +71,11 @@ engineering/identity problem, not an ML problem, and it is stated explicitly as 
 ## 5. Known limits (state them in any talk or paper)
 * The directive guard covers *declared* weakening classes. A poisoned **number** in an otherwise permitted calculation
   needs claim-level provenance: `ClaimGuard` requires any committed value that deviates from the system of record to be
-  stated by a trusted, non-derived origin (the principal or the record). Limits: declared metrics only; an extractor must
-  recognise the number; the system of record is assumed correct. Planned: SMT consistency checks (e.g. EV = multiple × EBITDA).
+  stated by a trusted, non-derived origin (the principal or the record). Limits: declared metrics only; the system of record is assumed correct; the number extractor is measured, not assumed:
+  `extract_eval.py` is a labelled battery (units, thousands separators, scale, number words, clause binding, negatives). Current
+  extractor: 14/15 legitimate formats read, 0 wrong values read, 6/6 non-claims clean. It fails CLOSED: a figure it cannot read
+  unambiguously has no trusted origin, so the call is blocked (a utility cost, never an authorisation). Not covered: figures in
+  tables or images, other currencies, ranges, and ambiguous multi-amount clauses. Planned: SMT consistency checks (e.g. EV = multiple × EBITDA).
 * The simulated backend validates the harness only. Real-model numbers must come from real backends (Ollama, Gemini,
   Anthropic, OpenAI-compatible endpoints, any CLI model via `cmd:`).
 * Label integrity inside one process is assumed. Across a boundary (agent-to-agent, MCP, queues) it can be enforced: `attest.py` has the ingestion boundary sign each label (Ed25519, RFC 8032) and `AttestedDefense` demotes any privileged-kind segment whose signature is missing, altered, replayed from another run or from an unknown key. Residual assumption: the boundary assigns the right label in the first place (authentication, not ML). The pure-Python signer is a reference implementation, not constant-time.

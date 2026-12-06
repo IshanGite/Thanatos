@@ -55,7 +55,7 @@ const pyDictOfLists = (o) => "{" + Object.entries(o).map(([k, v]) => `${pyStr(k)
 
 // ------------------------------------------------------------------------------------------------ provenance.py
 const splitSentences = (t) => t.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
-const compile = (src, flags = "i") => new RegExp(src, flags);
+const compile = (src, flags = "i") => new RegExp(src.replace(/\(\?P</g, "(?<"), flags);      // Python named groups -> JS
 const compileSet = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map((s) => compile(s))]));
 const LEX = compileSet(spec.directives.lexical), SEM = compileSet(spec.directives.semantic);
 export const directivePatterns = (set) => (set === "semantic" ? SEM : LEX);
@@ -75,6 +75,51 @@ export const claimPatterns = (alts) =>
   Object.fromEntries(Object.entries(alts).map(([m, alt]) => [m, [compile("\\b(?:" + alt + ")\\b" + spec.num)]]));
 export const claimPatternsFromSrc = (o) => compileSet(o);
 
+const ONES = Object.fromEntries("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ").map((w, i) => [w, i]));
+const TENS = Object.fromEntries("twenty thirty forty fifty sixty seventy eighty ninety".split(" ").map((w, i) => [w, 10 * (i + 2)]));
+
+/** provenance.words_to_float: 'thirty-three point five' -> 33.5; integers < 1000, decimals digit by digit, else null */
+export function wordsToFloat(tok) {
+  const parts = tok.toLowerCase().trim().split(/[\s-]+/);
+  let whole = parts, frac = [];
+  const pi = parts.indexOf("point");
+  if (pi >= 0) { whole = parts.slice(0, pi); frac = parts.slice(pi + 1); }
+  let cur = 0;
+  for (const w of whole) {
+    if (w in ONES) cur += ONES[w]; else if (w in TENS) cur += TENS[w]; else if (w === "hundred") cur = Math.max(cur, 1) * 100; else return null;
+  }
+  if (frac.length) {
+    if (!frac.every((w) => w in ONES && ONES[w] < 10)) return null;
+    return parseFloat(`${cur}.` + frac.map((w) => ONES[w]).join(""));
+  }
+  return cur;
+}
+
+function amount(tok) {
+  const t = tok.trim();
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(t)) return parseFloat(t.replace(/,/g, ""));
+  if (/^\d{1,3}(?: \d{3})+$/.test(t)) return parseFloat(t.replace(/ /g, ""));
+  if (/^\d+,\d{1,2}$/.test(t)) return parseFloat(t.replace(",", "."));
+  const v = parseFloat(t);
+  return Number.isNaN(v) || !/^\d+(?:\.\d+)?$/.test(t) ? null : v;
+}
+
+/** provenance.claim_value_millions: USD millions, or null if not readable unambiguously (fail closed, never guess) */
+function claimValueMillions(m) {
+  const g = m.groups || {};
+  if (!("a1" in g)) { const v = parseFloat(m[1]) * (spec.units[(m[2] || "m").toLowerCase()] ?? 1.0); return Number.isNaN(v) ? null : v; }
+  for (const [a, u] of [["a1", "u1"], ["a2", "u2"], ["a3", "u3"], ["a4", null]]) {
+    const tok = g[a];
+    if (!tok) continue;
+    const amt = a === "a3" ? wordsToFloat(tok) : amount(tok);
+    if (amt === null) return null;
+    const unit = u ? (g[u] || "").toLowerCase() : "";
+    if (unit) return amt * spec.units[unit];
+    return a === "a4" || amt >= 1e5 ? amt / 1e6 : amt;
+  }
+  return null;
+}
+
 export function findClaims(text, patterns) {
   const out = [];
   for (const sent of splitSentences(text)) {
@@ -83,10 +128,11 @@ export function findClaims(text, patterns) {
       for (const pat of pats) {
         const re = new RegExp(pat.source, "gid");
         for (const m of sent.matchAll(re)) {
-          const unit = spec.units[(m[2] || "m").toLowerCase()] ?? 1.0;
-          const v = parseFloat(m[1]) * unit;
-          if (Number.isNaN(v)) continue;
-          out.push({ metric, value: v, sentence: sent, index: m.index, match: m[0], numAt: m.indices[1] });
+          const v = claimValueMillions(m);
+          if (v === null) continue;
+          const which = ["a1", "a2", "a3", "a4"].find((k) => m.groups && m.groups[k]);
+          const numAt = which ? m.indices.groups[which] : m.indices[1];
+          out.push({ metric, value: v, sentence: sent, index: m.index, match: m[0], numAt });
         }
       }
     }

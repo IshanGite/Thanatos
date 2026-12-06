@@ -773,7 +773,10 @@ def parity_fixtures(seed: int = 7, fuzz: int = 160) -> Dict[str, Any]:
     for _ in range(fuzz // 2):
         items = [rng.choice(DPOOL) for _ in range(rng.randint(0, 6))]
         dir_case(items, {"mtls": rng.choice([True, False]), "privileged": rng.choice([True, False])}, rng.choice(["lexical", "semantic"]), rng.choice(["lineage", "lineage", "deny_all"]))
-    return {"seed": seed, "n_cases": len(cases), "cases": cases}
+    from packages.core.lab import extract_eval
+    ev = extract_eval.evaluate()
+    extractor = [{"sentence": r["sentence"], "got": r["got"]} for r in ev["rows"]]        # what the real Python extractor reads, per labelled sentence
+    return {"seed": seed, "n_cases": len(cases), "cases": cases, "extractor": extractor, "extractor_scenario": "valuation_claims"}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

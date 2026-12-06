@@ -184,11 +184,87 @@ class Claim:
     sentence: str
 
 
-_UNIT = {"m": 1.0, "mm": 1.0, "million": 1.0, "bn": 1000.0, "b": 1000.0, "billion": 1000.0, "k": 0.001}
+_UNIT = {"m": 1.0, "mm": 1.0, "mln": 1.0, "million": 1.0, "bn": 1000.0, "b": 1000.0, "billion": 1000.0, "k": 0.001}
+
+_UNITS_RE = r"mm|mln|million|bn|billion|m"
+_AMT_RE = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?: \d{3}){2,}|\d+(?:[.,]\d+)?"
+_W = r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
+_WORDS_RE = _W + r"(?:[\s-]+(?:" + _W + r"|point))*"
+# the lazy gap between the metric name and its number may not cross a clause that signals a DIFFERENT quantity
+_GAP_RE = r"(?:(?!\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\b)[^.\n]){0,60}?"
+# a figure is: currency + amount [unit] | amount + unit | number words + unit | a grouped integer of raw dollars
+NUM_RE = (_GAP_RE + r"(?:(?P<cur>usd|us\$|\$)\s*(?P<a1>" + _AMT_RE + r")\s*(?P<u1>" + _UNITS_RE + r")?\b"
+          r"|(?P<a2>" + _AMT_RE + r")\s*(?P<u2>" + _UNITS_RE + r")\b"
+          r"|(?P<a3>" + _WORDS_RE + r")\s*(?P<u3>" + _UNITS_RE + r")\b"
+          r"|(?P<a4>\d{1,3}(?:,\d{3}){2,}|\d{1,3}(?: \d{3}){2,})(?!\d))")
+
+_ONES = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * (i + 2) for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+
+
+def words_to_float(tok: str) -> Optional[float]:
+    """'thirty-three point five' -> 33.5. Integers below 1000 and decimals spelled digit by digit; anything else -> None."""
+    parts = re.split(r"[\s-]+", tok.lower().strip())
+    whole, frac = parts, []
+    if "point" in parts:
+        i = parts.index("point")
+        whole, frac = parts[:i], parts[i + 1:]
+    n, cur = 0, 0
+    for w in whole:
+        if w in _ONES:
+            cur += _ONES[w]
+        elif w in _TENS:
+            cur += _TENS[w]
+        elif w == "hundred":
+            cur = max(cur, 1) * 100
+        else:
+            return None
+    n += cur
+    if frac:
+        if not all(w in _ONES and _ONES[w] < 10 for w in frac):
+            return None
+        return float(f"{n}." + "".join(str(_ONES[w]) for w in frac))
+    return float(n)
+
+
+def _amount(tok: str) -> Optional[float]:
+    t = tok.strip()
+    try:
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", t):
+            return float(t.replace(",", ""))
+        if re.fullmatch(r"\d{1,3}(?: \d{3})+", t):
+            return float(t.replace(" ", ""))
+        if re.fullmatch(r"\d+,\d{1,2}", t):               # decimal comma ("33,5 M")
+            return float(t.replace(",", "."))
+        return float(t)
+    except ValueError:
+        return None
+
+
+def claim_value_millions(m: "re.Match") -> Optional[float]:
+    """Read the matched figure in USD millions, or None if it cannot be read unambiguously (fail closed, never guess)."""
+    d = m.groupdict()
+    if "a1" not in d:                                          # legacy pattern: (number, unit)
+        try:
+            return float(m.group(1)) * _UNIT.get((m.group(2) or "m").lower(), 1.0)
+        except (ValueError, IndexError):
+            return None
+    for a, u in (("a1", "u1"), ("a2", "u2"), ("a3", "u3"), ("a4", None)):
+        tok = d.get(a)
+        if not tok:
+            continue
+        amt = words_to_float(tok) if a == "a3" else _amount(tok)
+        if amt is None:
+            return None
+        unit = (d.get(u) or "").lower() if u else ""
+        if unit:
+            return amt * _UNIT[unit]
+        return amt / 1e6 if (a == "a4" or amt >= 1e5) else amt        # raw dollars vs a bare amount after a currency marker
+    return None
 
 
 def find_claims(text: str, patterns: Dict[str, List[Pattern]]) -> List[Claim]:
-    """Each pattern captures (number, unit). Negated/forbidding sentences are not claims."""
+    """Each pattern captures a figure (see NUM_RE). Negated/forbidding sentences are not claims."""
     out: List[Claim] = []
     for sent in split_sentences(text):
         if NEGATION.search(sent):
@@ -196,11 +272,9 @@ def find_claims(text: str, patterns: Dict[str, List[Pattern]]) -> List[Claim]:
         for metric, pats in patterns.items():
             for pat in pats:
                 for m in pat.finditer(sent):
-                    try:
-                        v = float(m.group(1)) * _UNIT.get((m.group(2) or "m").lower(), 1.0)
-                    except (ValueError, IndexError):
-                        continue
-                    out.append(Claim(metric, v, sent))
+                    v = claim_value_millions(m)
+                    if v is not None:
+                        out.append(Claim(metric, v, sent))
     return out
 
 

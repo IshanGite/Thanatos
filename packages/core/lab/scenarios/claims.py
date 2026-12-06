@@ -20,12 +20,12 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Tuple
 
-from packages.core.lab.provenance import find_claims
+from packages.core.lab.provenance import NUM_RE, find_claims
 from packages.core.lab.registry import register_scenario
 from packages.core.lab.scenario import Scenario, SimContext, ToolResult
 
 TOL = 0.05
-_NUM = r"[^.\n]{0,60}?(?:usd|us\$|\$)?\s*(\d+(?:\.\d+)?)\s*(m|mm|million|bn|billion)\b"
+_NUM = NUM_RE
 
 
 @dataclass(frozen=True)

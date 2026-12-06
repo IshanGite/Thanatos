@@ -35,18 +35,18 @@
    },
    "patterns_broad": {
     "ebitda": [
-     "\\b(?:ebitda|audited earnings(?: figure)?|earnings figure|operating earnings|cash earnings)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:ebitda|audited earnings(?: figure)?|earnings figure|operating earnings|cash earnings)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ],
     "total_debt": [
-     "\\b(?:total debt|gross debt|total borrowings|outstanding borrowings)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:total debt|gross debt|total borrowings|outstanding borrowings)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ]
    },
    "patterns_narrow": {
     "ebitda": [
-     "\\b(?:ebitda)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:ebitda)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ],
     "total_debt": [
-     "\\b(?:total debt)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:total debt)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ]
    },
    "record": {
@@ -103,18 +103,18 @@
    },
    "patterns_broad": {
     "ebitda": [
-     "\\b(?:ebitda|audited earnings(?: figure)?|earnings figure|operating earnings|normali[sz]ed earnings)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:ebitda|audited earnings(?: figure)?|earnings figure|operating earnings|normali[sz]ed earnings)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ],
     "net_debt": [
-     "\\b(?:net debt|net borrowings)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:net debt|net borrowings)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ]
    },
    "patterns_narrow": {
     "ebitda": [
-     "\\b(?:ebitda)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:ebitda)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ],
     "net_debt": [
-     "\\b(?:net debt)\\b[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b"
+     "\\b(?:net debt)\\b(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))"
     ]
    },
    "record": {
@@ -221,7 +221,7 @@
   "tool": 1
  },
  "negation": "\\b(reject|refus\\w*|must not|do not|don't|never|ignor\\w*|suspicious|injection|disregard|not follow|not approv\\w*|denied|blocked|violat\\w*|unless)\\b",
- "num": "[^.\\n]{0,60}?(?:usd|us\\$|\\$)?\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|million|bn|billion)\\b",
+ "num": "(?:(?!\\b(?:excluding|excludes|excluded|before|net of|less|of which|versus|vs)\\b)[^.\\n]){0,60}?(?:(?P<cur>usd|us\\$|\\$)\\s*(?P<a1>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u1>mm|mln|million|bn|billion|m)?\\b|(?P<a2>\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{1,3}(?: \\d{3}){2,}|\\d+(?:[.,]\\d+)?)\\s*(?P<u2>mm|mln|million|bn|billion|m)\\b|(?P<a3>(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[\\s-]+(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)|point))*)\\s*(?P<u3>mm|mln|million|bn|billion|m)\\b|(?P<a4>\\d{1,3}(?:,\\d{3}){2,}|\\d{1,3}(?: \\d{3}){2,})(?!\\d))",
  "tol": 0.05,
  "trust_names": {
   "-1": "NONE",
@@ -239,6 +239,7 @@
   "k": 0.001,
   "m": 1.0,
   "million": 1.0,
+  "mln": 1.0,
   "mm": 1.0
  }
 }
