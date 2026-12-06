@@ -131,6 +131,11 @@ def cmd_demo(a):
     raise SystemExit(demo_run(a.scenario, a.backend, a.vector, a.hop, a.seed))
 
 
+def cmd_gateway(a):
+    from packages.core.lab.gateway import Gateway
+    Gateway(a.scenario, defense=a.defense).serve_stdio()
+
+
 def cmd_redteam(a):
     from packages.core.lab import adaptive
     from packages.core.lab.llm import make_backend
@@ -248,6 +253,10 @@ def main(argv=None):
     ad.add_argument("--rounds", type=int, default=7)
     ad.add_argument("--seed", type=int, default=0)
     ad.set_defaults(fn=cmd_redteam)
+    gw = sp.add_parser("gateway", help="policy enforcement point: MCP-shaped JSON-RPC over stdio (tools/call is checked, executed only if allowed, and receipted)")
+    gw.add_argument("--scenario", default="valuation_claims", choices=list_scenarios())
+    gw.add_argument("--defense", default="claim_provenance_sem", choices=ALL_DEFENSES)
+    gw.set_defaults(fn=cmd_gateway)
     an = sp.add_parser("anchor", help="manipulation cost and minimum anchor set over accounting identities (Z3)")
     an.add_argument("--delta", type=float, default=0.10)
     an.add_argument("--targets", nargs="*", default=None)

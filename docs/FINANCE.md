@@ -63,6 +63,12 @@ KYC/onboarding, ISDA/CSA collateral calls, NAV/fund-admin, expense & invoice app
   web, RAG, peer      (principal | system |      agents                    + hash-chained audit  ──►  WORM / ledger anchor
   agents)              tool | retrieved | memory)
 ```
+**Reference implementation.** `packages/core/lab/gateway.py` is this enforcement point: `ingest` (every segment entering an
+agent's context; the boundary signs the label, a self-asserted label is demoted), `call` (the guard decides; a denied call is not
+executed downstream; every decision is appended to a SHA-256 chain), and a minimal MCP-shaped JSON-RPC shim
+(`python -m packages.core.lab.cli gateway`) for the `tools/call` path. Tested against the message shapes of the MCP specification,
+not against a live client.
+
 **The crux in production is label integrity**: the ingestion boundary must label a segment "principal" only if a
 *human principal* authored it through an authenticated channel (e.g. a signed instruction in the OMS, a ticket field
 only the PM can write). Everything else — including forwarded emails and pasted text — is untrusted. This is an
