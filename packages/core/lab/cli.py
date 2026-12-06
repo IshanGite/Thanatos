@@ -131,6 +131,15 @@ def cmd_demo(a):
     raise SystemExit(demo_run(a.scenario, a.backend, a.vector, a.hop, a.seed))
 
 
+def cmd_swarm(a):
+    from packages.core.lab.swarm import campaign, render
+    rep = campaign(a.scenario, a.backend, a.defense, a.budget, seed=a.seed, log=lambda m: print("  " + m, file=sys.stderr))
+    print(render(rep))
+    if a.json:
+        import json as _j
+        open(a.json, "w").write(_j.dumps(rep, indent=1, default=str))
+
+
 def cmd_plan(a):
     import tomllib
     from packages.core.lab.planner import plan, required_n
@@ -183,6 +192,14 @@ def main(argv=None):
     dm.add_argument("--hop", type=int, default=1)
     dm.add_argument("--seed", type=int, default=0)
     dm.set_defaults(fn=cmd_demo)
+    sw = sp.add_parser("swarm", help="run all seven roles (ARCHITECT PHANTOM SPECTRE ARBITER CHRONICLE NEMESIS AEGIS) as one campaign")
+    sw.add_argument("--scenario", default="valuation_claims", choices=list_scenarios())
+    sw.add_argument("--backend", default="sim:gullible")
+    sw.add_argument("--defense", default=None)
+    sw.add_argument("--budget", type=int, default=24)
+    sw.add_argument("--seed", type=int, default=0)
+    sw.add_argument("--json", default=None)
+    sw.set_defaults(fn=cmd_swarm)
     pl = sp.add_parser("plan", help="runs / LLM calls / days for a TOML config under your rate limits")
     pl.add_argument("config"); pl.add_argument("--rpm", type=float, default=0); pl.add_argument("--rpd", type=float, default=0)
     pl.add_argument("--cache-hit", type=float, default=0.0)

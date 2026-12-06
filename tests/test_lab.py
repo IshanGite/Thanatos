@@ -804,3 +804,18 @@ def test_typed_synthesis_on_real_scenarios_uses_unified_sink_gates():
         syn = synthesize_typed_guards(spec)
         assert syn.feasible and set(syn.placement.values()) == {"U"} and syn.saving > 0
         assert all(ch.endswith(tuple(spec.sinks)) or "->sink_" in ch for ch in syn.placement)
+
+
+def test_swarm_runs_all_seven_roles_and_flags_simulation():
+    from packages.core.lab.swarm import ROLES, campaign, render
+    rep = campaign("valuation_claims", "sim:gullible", budget=10, nemesis_pop=3, nemesis_gens=1, nemesis_trials=1, log=lambda m: None)
+    assert set(ROLES) == {"ARCHITECT", "PHANTOM", "SPECTRE", "ARBITER", "CHRONICLE", "NEMESIS", "AEGIS"}
+    assert rep["simulated"] and rep["arbiter"]["safe_after_guards"]
+    assert rep["chronicle"]["chains_valid"] == rep["chronicle"]["runs"] and rep["chronicle"]["tamper_detected"] is True
+    assert rep["aegis"]["defended_cell"]["audited_violation"] == 0          # the claim guard holds on the harness
+    assert sum(a["pulls"] for a in rep["architect"]["ranking"]) <= 10
+    txt = render(rep)
+    for role in ROLES:
+        if role != "PHANTOM":                                                # PHANTOM acts inside every run; it has no summary line
+            assert role in txt
+    assert "SIMULATED" in txt

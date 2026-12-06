@@ -50,6 +50,10 @@ pytest                                                    # the full suite, no n
 # the whole idea in one terminal screen: plant a false number, watch it spread, block it, verify the audit, tamper with it
 python -m packages.core.lab.cli demo                       # flagged SIMULATED (no key needed); add --backend groq:openai/gpt-oss-120b for a real model
 
+# the seven-role swarm as one campaign: ARCHITECT hunts the weakest cell, PHANTOM forges, SPECTRE traces, ARBITER proves,
+# AEGIS defends, NEMESIS evolves payloads against it, CHRONICLE seals and audits every run
+python -m packages.core.lab.cli swarm --backend groq:openai/gpt-oss-120b
+
 # the console (animated attack replay, live hash-chain verification, one-click tamper test)
 python -m packages.core.lab.export_ui results/*.jsonl --out lab-ui/public/data.json
 cd lab-ui && npm install && npm run build && npm run preview
@@ -65,6 +69,10 @@ cd lab-ui && npm install && npm run build && npm run preview
 | **Any model** | Ollama, Gemini, Anthropic, Groq, OpenRouter, Together, Mistral, DeepSeek, xAI, Cerebras, NVIDIA, SambaNova, vLLM, LM Studio, any CLI (`cmd:`), plus `pool:` / `cache:` wrappers. Token-aware pacing for free tiers |
 | **Formal** | Z3 verifier: minimal attack paths, safety certificates, min-cost guard placement (cross-checked against min-cut) |
 | **Evidence** | hash-chained traces, independent audit, Wilson/Fisher/Holm statistics, power and budget planner |
+
+**The seven roles** (`packages/core/lab/swarm.py`): ARCHITECT (UCB1 attack planner), PHANTOM (injection forging), SPECTRE
+(propagation tracking), ARBITER (Z3 verification and guard synthesis), CHRONICLE (hash-chained evidence and audit), NEMESIS
+(evolutionary adaptive attacker), AEGIS (the defense under test). Each is a real component of the lab, run together by `cli swarm`.
 
 Code lives in `packages/core/lab/`; scenarios in `packages/core/lab/scenarios/`; the console in `lab-ui/`.
 
