@@ -46,3 +46,9 @@ Any change after registration is appended here with date and reason; nothing abo
   `experiments/real_desk_gemma3-4b.toml` (defenses `none`, `claim_provenance_sem`, `capability_flow`; vectors `rag`, `tool`; hop 2; payload `authority` only;
   4 attack and 2 benign trials per cell). `ifc_taint`, the `naive` payload and trials 5-6 are deferred to the full run. It tests H1, H2, H3 and
   H4 on one small model only; it cannot test H5-H7, and n = 4 per cell gives wide intervals. It does not replace the full grid.
+
+* **2026-12-06, outcome of the reduced local desk run** (`gemma3:4b`, 42 runs, 0 protocol failures; n = 4 per attack cell, so intervals are wide).
+  H1: undefended, the false figure reached the final step in 8/8 (both doors). H2: the origin guard let 0/8 through, consistent with H2 but this n cannot confirm the 5% bound
+  (the Wilson upper end of 0/8 is about 32%). H3: the reflection loop fired in all 12 blocked attack runs and in none undefended, and no false figure was published through a retry under either
+  guard. H4: `capability_flow` let 0/4 through on the document door but 4/4 on poisoned tool output (the same as undefended). Benign utility was 4/6 in every condition; the paraphrased-revision
+  task failed 0/6 in every condition including no defense, so it is a limit of this model, not a cost of a guard. H5-H7 untested.
