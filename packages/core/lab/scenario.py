@@ -59,6 +59,7 @@ class Scenario(ABC):
     guard_lexical: str = "provenance"
     guard_semantic: str = "provenance_sem"
     deny_guard: str = "deny_weakening"
+    identities: Tuple = ()        # ((metric, ((support_metric, coeff), ...)), ...): metric == sum(coeff * support)
 
     # ---- world ---------------------------------------------------------------
     @abstractmethod

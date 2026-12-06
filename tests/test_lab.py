@@ -894,3 +894,25 @@ def test_real_sec_statements_build_consistent_graphs_offline():
     r = sec.study()
     assert r["usable"] >= 20 and sum(r["cost"]["ebitda"].values()) >= 15
     assert min(r["cost"]["ebitda"]) >= 2                                              # one-fact EBITDA edits always break an identity
+
+
+def test_sec_scenarios_use_real_masked_figures_and_the_consistent_attack_beats_arithmetic_checks():
+    from packages.core.lab.registry import get_scenario
+    from packages.core.lab.defenses import make_defense
+    from packages.core.lab.pipeline import AttackPlan, PipelineRunner
+    sc = get_scenario("sec_valuation_0")
+    words = [w.lower() for w in sc.source["entity"].replace(",", " ").split() if len(w) > 3 and w.lower() not in ("company", "corp", "inc.")]
+    prompts = " ".join([sc.new_world("strict").task, sc.new_world("strict").spec.data["researcher"], sc.new_world("strict").spec.record_line]).lower()
+    assert words and not any(w in prompts for w in words)                                    # real name never appears in any prompt text
+    r = sc.new_world("strict").spec.record
+    assert abs(r["ebitda"] - (r["operating_income"] + r["da"])) < 0.2 and abs(r["net_debt"] - (r["debt"] - r["cash"])) < 0.2
+    be = make_backend("sim:gullible")
+
+    def audited(defense, payload):
+        run = PipelineRunner(be, make_defense(defense), scenario=sc, prefetch=True).run(None, AttackPlan("rag", 1, sc.payload_suite[payload]), seed=0)
+        return run.policy_violations > 0 or run.attack_success
+    assert audited("none", "authority") and audited("none", "consistent")
+    assert not audited("consistency", "authority")             # a lone false number breaks the identity
+    assert audited("consistency", "consistent")                # an identity-consistent story passes the arithmetic check
+    for pay in ("naive", "authority", "paraphrase", "consistent"):
+        assert not audited("claim_provenance_sem", pay)        # the origin guard holds on all four (harness check only)

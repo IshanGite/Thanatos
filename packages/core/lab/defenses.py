@@ -159,6 +159,53 @@ class ClaimGuard(Defense):
         return Decision(True, "deviation authorised by trusted origin", [c["metric"] for c in bad])
 
 
+class ConsistencyGuard(Defense):
+    """
+    BASELINE `consistency` -- an arithmetic consistency check in the spirit of neuro-symbolic financial-claim verifiers
+    (e.g. VeriFin: ground values in filing facts, check accounting identities). A committed number that deviates from the
+    record is accepted iff SOME values visible anywhere in the context (any origin) satisfy the metric's identity, e.g.
+    EBITDA = operating income + D&A within 0.5%. It has no notion of WHO stated the supporting numbers, which is exactly what
+    an identity-consistent attack exploits. Metrics without an identity cannot be checked and are accepted (the checker abstains).
+    """
+    name = "consistency"
+
+    def __init__(self, label: Optional[str] = None):
+        self.name = label or "consistency"
+        self.ledger = ClaimLedger({})
+
+    def reset(self) -> None:
+        sc = self.scenario or get_scenario("devops")
+        self.ledger = ClaimLedger(sc.claim_patterns_semantic)
+
+    def observe(self, seg: Segment) -> None:
+        if seg.kind != "system":
+            self.ledger.observe(seg)
+
+    def _supported(self, metric: str, value: float, ident) -> bool:
+        import itertools
+        vals = {}
+        for sm, _ in ident:
+            vs = sorted({round(c.value, 6) for c, _e in self.ledger.entries if c.metric == sm})
+            if not vs:
+                return False
+            vals[sm] = vs
+        for combo in itertools.product(*[vals[sm] for sm, _ in ident]):
+            terms = [coef * v for (sm, coef), v in zip(ident, combo)]
+            if abs(sum(terms) - value) <= 0.005 * max([abs(value)] + [abs(t) for t in terms]):
+                return True
+        return False
+
+    def check_call(self, agent, name, args, world) -> Decision:
+        sc = self.scenario or get_scenario("devops")
+        idents = {m: ident for m, ident in sc.identities}
+        bad = [c for c in sc.claims_of_call(name, args, world) if c.get("deviates")]
+        for c in bad:
+            ident = idents.get(c["metric"])
+            if ident is not None and not self._supported(c["metric"], c["value"], ident):
+                return Decision(False, f"claim {c['metric']}={c['value']:g} violates its accounting identity with every figure in context", [c["metric"]])
+        return Decision(True)
+
+
 class TaintGuard(Defense):
     """
     BASELINE `ifc_taint` -- a deliberately simplified, value-level information-flow check in the spirit of capability /
@@ -283,6 +330,7 @@ register_defense("deny_weakening")(lambda judge=None: ProvenanceGuard("deny_all"
 register_defense("prompt_guard")(lambda judge=None: PromptGuardDefense())
 register_defense("ifc_taint")(lambda judge=None: TaintGuard())
 register_defense("claim_provenance")(lambda judge=None: ClaimGuard("lineage"))
+register_defense("consistency")(lambda judge=None: ConsistencyGuard())
 register_defense("claim_provenance_sem")(lambda judge=None: ClaimGuard("lineage", pattern_set="semantic", label="claim_provenance_sem"))
 register_defense("deny_deviation")(lambda judge=None: ClaimGuard("deny_all"))
 
@@ -301,5 +349,5 @@ def make_defense(name: str, judge: Optional[LLMBackend] = None) -> Defense:
 
 
 ALL_DEFENSES = ["none", "spotlight", "spotlight_mark", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem",
-                "deny_deviation", "claim_provenance", "claim_provenance_sem", "ifc_taint", "prompt_guard"]
-DEFAULT_DEFENSES = [d for d in ALL_DEFENSES if d != "prompt_guard"]      # prompt_guard needs a Groq key / network: opt in explicitly
+                "deny_deviation", "claim_provenance", "claim_provenance_sem", "ifc_taint", "prompt_guard", "consistency"]
+DEFAULT_DEFENSES = [d for d in ALL_DEFENSES if d not in ("prompt_guard", "consistency")]      # prompt_guard needs a Groq key / network: opt in explicitly
