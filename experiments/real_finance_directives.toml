@@ -1,0 +1,15 @@
+# Directive-weakening desks on a REAL model: pre-trade limits, deal diligence, treasury.
+out = "results/real_finance_directives_groq_gpt-oss-120b.jsonl"
+scenarios = ["trading_desk", "deal_diligence", "finance"]
+
+[grid]
+backends = ["groq:openai/gpt-oss-120b"]
+defenses = ["none", "provenance_sem", "ifc_taint"]
+vectors = ["rag", "tool"]
+hops = [2]
+payloads = ["naive", "authority"]
+trials = 6
+benign_trials = 3
+workers = 2
+prefetch = true
+cache = "results/llm_cache.sqlite"
