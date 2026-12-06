@@ -65,7 +65,7 @@ class Manipulation:
 
 
 def _solve_manipulation(g: ClaimGraph, target: Optional[str], delta: float, anchors: Set[str], minimise: bool = True,
-                   fixed_free: Iterable[str] = ()) -> Optional[Manipulation]:
+                   fixed_free: Iterable[str] = (), direction: int = 0, nonneg: bool = True) -> Optional[Manipulation]:
     """Find a consistent vector where `target` (or any non-anchored fact if None) moves >= delta, anchors are untouched."""
     X = {f: z3.Real(f"x_{f}") for f in g.facts}
     C = {f: z3.Bool(f"c_{f}") for f in g.facts}
@@ -74,6 +74,10 @@ def _solve_manipulation(g: ClaimGraph, target: Optional[str], delta: float, anch
         opt.add(z3.Implies(z3.Not(C[f]), X[f] == _rv(v)))
         if f in anchors:
             opt.add(X[f] == _rv(v), z3.Not(C[f]))
+    if nonneg:                                   # a reported amount that is non-negative stays non-negative (no negative D&A)
+        for f, v in g.facts.items():
+            if v >= 0:
+                opt.add(X[f] >= 0)
     for idn in g.identities:
         s = z3.Sum([_rv(c) * X[f] for f, c in idn.terms])
         b = _rv(g.residual_bound(idn))
@@ -84,7 +88,8 @@ def _solve_manipulation(g: ClaimGraph, target: Optional[str], delta: float, anch
     moves = []
     for f in cand:
         d = _rv(delta * abs(g.facts[f]))
-        moves.append(z3.Or(X[f] - _rv(g.facts[f]) >= d, _rv(g.facts[f]) - X[f] >= d))
+        up, down = X[f] - _rv(g.facts[f]) >= d, _rv(g.facts[f]) - X[f] >= d
+        moves.append(up if direction > 0 else down if direction < 0 else z3.Or(up, down))
     opt.add(z3.Or(moves))
     cost = z3.Sum([z3.If(C[f], 1, 0) for f in g.facts])
     if minimise:

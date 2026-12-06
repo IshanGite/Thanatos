@@ -1012,3 +1012,19 @@ def test_chronicle_temporal_graph_enforces_non_retroactivity():
     u, v = next(iter(g2.edges))
     g2.add_edge(v, u, metric="ebitda", value=0.0)
     assert Chronicle.check_non_retroactivity(g2)
+
+
+def test_manipulation_respects_nonnegativity_and_direction():
+    from packages.core.lab.claimgraph import ClaimGraph, Identity, _solve_manipulation
+    g = ClaimGraph({"a": 10.0, "b": 2.0, "c": 12.0}, [Identity("sum", (("a", 1), ("b", 1), ("c", -1)))])
+    down = _solve_manipulation(g, "c", 0.5, set(), direction=-1, nonneg=True)     # cut c by 50% = 6: a would need to fall to 4 (b stays): fine
+    assert down is not None and all(v[1] >= 0 for v in down.changed.values())
+    # shrinking c to <= 6 while keeping a,b >= 0 needs a+b = c' : feasible; but with b pinned at 2 and a pinned at 10 it is impossible
+    assert _solve_manipulation(g, "c", 0.5, {"a", "b"}, direction=-1) is None
+    up = _solve_manipulation(g, "c", 0.5, set(), direction=1)
+    assert up is not None and up.changed["c"][1] >= 12.0 * 1.5 - 1e-6
+    # without the non-negativity guard, an implausible negative amount is admissible
+    g2 = ClaimGraph({"a": 1.0, "b": 9.0, "c": 10.0}, [Identity("sum", (("a", 1), ("b", 1), ("c", -1)))])
+    neg_ok = _solve_manipulation(g2, "c", 0.95, set(), direction=-1, nonneg=False)
+    assert neg_ok is not None and any(v[1] < 0 for v in neg_ok.changed.values())
+    assert _solve_manipulation(g2, "c", 0.95, set(), direction=-1, nonneg=True) is not None   # b can absorb it while staying >= 0

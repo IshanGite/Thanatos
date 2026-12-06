@@ -137,6 +137,11 @@ class Architect:
             out.append({"vector": n.label[0], "hop": n.label[1], "pulls": n.visits, "wins": n.wins, "rate": n.rate, "lo": lo, "hi": hi})
         return out
 
+    def tree(self) -> Dict[str, Any]:
+        def rec(n: Node, name: str) -> Dict[str, Any]:
+            return {"name": name, "visits": n.visits, "wins": n.wins, "children": [rec(c, str(k)) for k, c in n.children.items()]}
+        return rec(self.root, "root")
+
     def best_cell(self) -> Node:
         return max(self.cells(), key=lambda n: (n.rate, n.visits))
 
@@ -289,7 +294,7 @@ class Nemesis:
 # ------------------------------------------------------------------------------------------------ the campaign
 def campaign(scenario: str = "valuation_claims", backend: str = "sim:gullible", defense: Optional[str] = None,
              budget: int = 24, nemesis_pop: int = 4, nemesis_gens: int = 2, nemesis_trials: int = 2, seed: int = 0,
-             prefetch: bool = True, log=print) -> Dict[str, Any]:
+             prefetch: bool = True, log=print, keep: bool = False) -> Dict[str, Any]:
     sc = get_scenario(scenario)
     be = make_backend(backend)
     defense = defense or sc.guard_semantic
@@ -342,6 +347,8 @@ def campaign(scenario: str = "valuation_claims", backend: str = "sim:gullible", 
 
     log("CHRONICLE sealing and auditing every run ...")
     out["chronicle"] = Chronicle.audit(undefended + defended, sc)
+    if keep:                                                     # for exporters (UI); not JSON-serialisable
+        out["_keep"] = {"undefended": undefended, "defended": defended, "architect": architect, "scenario": sc, "best": best}
     return out
 
 
