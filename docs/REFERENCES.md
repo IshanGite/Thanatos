@@ -129,3 +129,5 @@ Status rule. **VERIFIED** = I opened the URL on 2026-12-06 and the title, author
 | 76 | V-EUROSP27 | https://www.ieee-security.org/Calendar/cfps/cfp-EuroSnP2027.html | 2026-12-06 | VERIFIED |
 | 77 | V-CAIN27 | https://conf.researchr.org/track/cain-2027/cain-2027-call-for-papers | 2026-12-06 | VERIFIED |
 | 78 | V-TDSC | https://www.computer.org/digital-library/journals/tq/cfp-trust-privacy-security-agentic-systems | HTTP 403; deadline only from a search snippet | UNVERIFIED |
+
+- Josefsson, S., Liusvaara, I. (2017). *Edwards-Curve Digital Signature Algorithm (EdDSA).* RFC 8032. https://www.rfc-editor.org/rfc/rfc8032 (used by `packages/core/lab/attest.py`; tests check the RFC's own vectors).

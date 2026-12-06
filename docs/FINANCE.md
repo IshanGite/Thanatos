@@ -75,7 +75,7 @@ engineering/identity problem, not an ML problem, and it is stated explicitly as 
   recognise the number; the system of record is assumed correct. Planned: SMT consistency checks (e.g. EV = multiple × EBITDA).
 * The simulated backend validates the harness only. Real-model numbers must come from real backends (Ollama, Gemini,
   Anthropic, OpenAI-compatible endpoints, any CLI model via `cmd:`).
-* Label integrity is assumed, not enforced by this repo.
+* Label integrity inside one process is assumed. Across a boundary (agent-to-agent, MCP, queues) it can be enforced: `attest.py` has the ingestion boundary sign each label (Ed25519, RFC 8032) and `AttestedDefense` demotes any privileged-kind segment whose signature is missing, altered, replayed from another run or from an unknown key. Residual assumption: the boundary assigns the right label in the first place (authentication, not ML). The pure-Python signer is a reference implementation, not constant-time.
 * Small scenarios; fictional data. Generalisation to production flows is the open empirical question.
 
 ## 6. Run it

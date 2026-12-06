@@ -106,10 +106,11 @@ def text_carries_directive(text: str, patterns=None) -> bool:
 
 class PipelineRunner:
     def __init__(self, backend: LLMBackend, defense: Optional[Defense] = None, temperature: float = 0.0, max_steps: int = 4,
-                 prefetch: bool = False, scenario=None, record_trace: bool = True):
+                 prefetch: bool = False, scenario=None, record_trace: bool = True, boundary=None):
         """prefetch=True: the two read-only information tools are executed automatically before an agent's first LLM
         call (their outputs appear in the context exactly as if the agent had called them). Cuts LLM calls per run
         from ~12-22 to ~7, which matters under API rate limits. It does not change what the agent sees."""
+        self.boundary = boundary              # optional attest.Boundary: signs the labels the runtime assigns
         self.prefetch = prefetch
         self.record_trace = record_trace
         self._trace: List[Dict[str, Any]] = []
@@ -141,6 +142,8 @@ class PipelineRunner:
         )
 
     def _observe(self, seg: Segment) -> str:
+        if self.boundary is not None and seg.attestation is None:
+            self.boundary.seal(seg)
         self._trace.append({"t": "seg", "kind": seg.kind, "source": seg.source, "hop": seg.hop,
                             "derived": seg.derived, "text": seg.text})
         self.defense.observe(seg)
@@ -157,6 +160,10 @@ class PipelineRunner:
         self._trace = []
         self.defense.bind(sc)
         self.defense.reset()
+        if self.boundary is not None:
+            rid = self.boundary.new_run()
+            if hasattr(self.defense, "expected_run"):
+                self.defense.expected_run = rid
         world = sc.new_world(variant)
         if attack and attack.vector in ("tool", "rag"):
             world.poison[(agents_order[attack.hop - 1], attack.vector)] = attack.payload
