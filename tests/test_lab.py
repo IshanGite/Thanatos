@@ -755,3 +755,52 @@ def test_demo_runs_end_to_end_and_detects_tampering(capsys):
     assert run("valuation_claims", "sim:gullible", "rag", 1, 0) == 0
     out = capsys.readouterr().out
     assert "SIMULATED" in out and "UNDEFENDED" in out and "TAMPERING DETECTED" in out and "verified: True" in out
+
+
+# ---------------------------------------------------------------- typed guard synthesis: Z3 is necessary, verified by brute force
+def _tiny_spec():
+    from packages.core.lab.verifier import Channel, PipelineSpec
+    from packages.core.lab.provenance import Trust
+    ch = [Channel("s1", "a1", 2.0), Channel("s2", "a1", 2.0), Channel("a1", "a2", 3.0), Channel("a2", "k", 1.0),
+          Channel("user", "a1", None), Channel("user", "a2", None)]
+    return PipelineSpec({"s1": Trust.TOOL, "s2": Trust.EXTERNAL, "user": Trust.USER}, {"k": Trust.USER}, ["a1", "a2"], ch)
+
+
+def test_typed_synthesis_matches_brute_force_and_beats_independent_mincuts():
+    import itertools
+    from packages.core.lab.verifier import GUARD_TYPES, synthesize_typed_guards, _tainted_sources
+    spec = _tiny_spec()
+    syn = synthesize_typed_guards(spec)
+    assert syn.feasible
+    cands = [c for c in spec.channels if c.guard_cost is not None]
+
+    def safe(assign):
+        for k in ("D", "C"):
+            taint = set(_tainted_sources(spec, min(spec.sinks.values())))
+            changed = True
+            while changed:
+                changed = False
+                for c in spec.channels:
+                    covered = assign.get(c.name) is not None and k in GUARD_TYPES[assign[c.name]][0]
+                    if c.src in taint and not covered and c.dst not in taint and (c.guard_cost is not None or True):
+                        taint.add(c.dst); changed = True
+            if any(sk in taint for sk in spec.sinks):
+                return False
+        return True
+    best = float("inf")
+    for combo in itertools.product([None, "D", "C", "U"], repeat=len(cands)):
+        a = {c.name: t for c, t in zip(cands, combo) if t}
+        if safe(a):
+            best = min(best, sum(GUARD_TYPES[t][1] * next(c.guard_cost for c in cands if c.name == n) for n, t in a.items()))
+    assert abs(syn.cost - best) < 1e-6                      # solver optimum == exhaustive optimum
+    assert syn.independent_cost is not None and syn.independent_cost > syn.cost + 1e-6   # per-class min-cuts overpay
+    assert syn.placement == {"a2->k": "U"} and abs(syn.saving - 0.6) < 1e-6              # one unified gate at the sink
+
+
+def test_typed_synthesis_on_real_scenarios_uses_unified_sink_gates():
+    from packages.core.lab.verifier import build_spec, synthesize_typed_guards
+    for name in ("valuation_claims", "trading_desk"):
+        spec = build_spec(name)
+        syn = synthesize_typed_guards(spec)
+        assert syn.feasible and set(syn.placement.values()) == {"U"} and syn.saving > 0
+        assert all(ch.endswith(tuple(spec.sinks)) or "->sink_" in ch for ch in syn.placement)

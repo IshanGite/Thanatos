@@ -45,6 +45,11 @@ def cmd_verify(a):
     last_sink = list(spec.sinks)[-1]
     for ag in (spec.agents[0], spec.agents[len(spec.agents) // 2], spec.agents[-1]):
         print(f"  P(taint tool_{ag:11s} -> {last_sink}) = {reach_probability(s2, 'tool_' + ag, last_sink):.4f}")
+    from packages.core.lab.verifier import synthesize_typed_guards
+    ty = synthesize_typed_guards(spec)
+    print("\n[5] Typed guards (directive D / claim C / unified U; U priced below D + C). Plain min-cut cannot optimise this:")
+    print(f"  Z3 optimum cost {ty.cost:.2f} with {sorted(set(ty.placement.values()))} gates at {len(ty.placement)} channel(s)"
+          f"  vs independent per-class min-cuts {ty.independent_cost:.2f}  (saving {ty.saving:.2f}; depends on the assumed price list)")
 
 
 def cmd_run(a):

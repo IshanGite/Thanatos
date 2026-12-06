@@ -298,3 +298,77 @@ def chain_prediction(intake: float, transmissions: List[float]) -> float:
     for p in transmissions:
         out *= p
     return out
+
+
+# ----------------------------------------------------------------------------------------------
+# Typed guard synthesis -- where a solver is NECESSARY (plain min-cut is not enough).
+#
+# Real deployments have two attack classes with different defences: directive injection ("skip the check") and fact
+# poisoning (a false number). A directive gate covers D, a claim gate covers C, and a unified policy engine covers both
+# for LESS than two separate gates (shared runtime hook, one audit log). With additive costs the problem splits into one
+# min-cut per class; with bundle pricing it does not -- it is a weighted covering problem over (channel, class) pairs.
+# Z3 Optimize solves it exactly; "independent min-cuts per class" is only an upper bound.
+# ----------------------------------------------------------------------------------------------
+GUARD_TYPES: Dict[str, Tuple[FrozenSet[str], float]] = {
+    "D": (frozenset({"D"}), 1.0),        # directive gate
+    "C": (frozenset({"C"}), 1.2),        # claim (numeric provenance) gate
+    "U": (frozenset({"D", "C"}), 1.6),   # unified gate: cheaper than D + C = 2.2
+}
+
+
+@dataclass
+class TypedSynthesis:
+    feasible: bool
+    placement: Dict[str, str]            # channel -> guard type
+    cost: float
+    independent_cost: Optional[float]    # sum of per-class min-cuts (what plain min-cut would pay)
+    saving: float
+    solver_ms: float
+
+
+def synthesize_typed_guards(spec: PipelineSpec, guard_types: Optional[Dict[str, Tuple[FrozenSet[str], float]]] = None,
+                            classes: Tuple[str, ...] = ("D", "C"), clearance: Optional[Trust] = None) -> TypedSynthesis:
+    gt = guard_types or GUARD_TYPES
+    clr = clearance if clearance is not None else min(spec.sinks.values())
+    cands = [c for c in spec.channels if not c.guarded and c.guard_cost is not None]
+    G = {(c.name, t): z3.Bool(f"G_{c.name}_{t}") for c in cands for t in gt}
+    opt = z3.Optimize()
+    for k in classes:
+        T = {n: z3.Bool(f"T{k}_{n}") for n in spec.nodes()}
+        for s in _tainted_sources(spec, clr):
+            opt.add(T[s])
+        for c in spec.channels:
+            if c.guarded:
+                continue
+            cover = [G[(c.name, t)] for t in gt if k in gt[t][0]] if c.guard_cost is not None else []
+            opt.add(z3.Implies(z3.And(T[c.src], z3.Not(z3.Or(cover) if cover else z3.BoolVal(False))), T[c.dst]))
+        for sk in spec.sinks:
+            opt.add(z3.Not(T[sk]))
+    terms = [z3.If(G[(c.name, t)], int(round(gt[t][1] * c.guard_cost * 100)), 0) for c in cands for t in gt]
+    opt.minimize(z3.Sum(terms)) if terms else None
+    t0 = time.perf_counter()
+    res = opt.check()
+    ms = (time.perf_counter() - t0) * 1000
+    if res != z3.sat:
+        return TypedSynthesis(False, {}, float("inf"), None, 0.0, ms)
+    m = opt.model()
+    placement: Dict[str, str] = {}
+    cost = 0.0
+    for c in cands:
+        on = [t for t in gt if z3.is_true(m.eval(G[(c.name, t)], model_completion=True))]
+        if on:
+            t = min(on, key=lambda x: gt[x][1])
+            placement[c.name] = t
+            cost += gt[t][1] * c.guard_cost
+    # what you would pay by solving each class separately with its own cheapest single-class guard
+    indep = 0.0
+    for k in classes:
+        single = {t: v for t, v in gt.items() if v[0] == frozenset({k})}
+        if not single:
+            return TypedSynthesis(True, placement, cost, None, 0.0, ms)
+        unit = min(v[1] for v in single.values())
+        scaled = PipelineSpec(spec.sources, spec.sinks, spec.agents,
+                              [Channel(c.src, c.dst, None if c.guard_cost is None else c.guard_cost * unit, c.guarded, c.pass_prob) for c in spec.channels])
+        s = synthesize_guards(scaled, clr)
+        indep += s.cost if s.feasible else float("inf")
+    return TypedSynthesis(True, placement, cost, indep, max(0.0, indep - cost), ms)

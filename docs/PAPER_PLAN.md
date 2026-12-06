@@ -15,6 +15,7 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 |---|---|---|---|
 | C1 | Origin-trust model; *no authority laundering* invariant | Formal (Prop. 1) + unit/mutation tests | `lab/provenance.py` |
 | C2 | Static verification of pipeline topologies: minimal-unsat-core attack paths, proof-carrying safety certificates (independently re-checked), **min-cost guard synthesis** = Z3 Optimize, cross-checked with min-cut | Formal + solver | `lab/verifier.py` |
+| C2b | **Typed guard synthesis**: with directive/claim/unified guards and non-additive (bundle) pricing, placement is a weighted covering problem that per-class min-cut cannot solve; Z3 optimum verified against exhaustive search. The saving is a function of the assumed price list; the contribution is exactness where min-cut is only an upper bound | Formal + solver | `verifier.synthesize_typed_guards` |
 | C3 | Multi-hop benchmark with **ground-truth world-state oracles** (no self-flagging), 4 vectors × 4 hops × payload tiers, benign-utility tasks incl. a *legitimate weakening* task | Empirical | `lab/world.py`, `pipeline.py`, `experiment.py` |
 | C4 | Transmission model: `ASR = intake · ∏ P(c_k | c_{k-1})`, in-sample fit and **out-of-sample transfer test** | Empirical | `experiment.transmission_*` |
 | C5 | Adaptive attacker (GA, black-box and gray-box) vs random-search ablation, evaluated on held-out seeds | Empirical | `lab/attacks.py` |
