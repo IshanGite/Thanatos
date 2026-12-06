@@ -41,3 +41,8 @@ hypotheses and must not be cited as confirming them.
 
 ## 4. Deviations log
 Any change after registration is appended here with date and reason; nothing above is edited.
+
+* **2026-12-06, before any `research_desk` real-model run.** The funded/cloud grid is quota-blocked, so a first, reduced run uses the local `gemma3:4b`:
+  `experiments/real_desk_gemma3-4b.toml` (defenses `none`, `claim_provenance_sem`, `capability_flow`; vectors `rag`, `tool`; hop 2; payload `authority` only;
+  4 attack and 2 benign trials per cell). `ifc_taint`, the `naive` payload and trials 5-6 are deferred to the full run. It tests H1, H2, H3 and
+  H4 on one small model only; it cannot test H5-H7, and n = 4 per cell gives wide intervals. It does not replace the full grid.

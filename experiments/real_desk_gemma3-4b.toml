@@ -1,0 +1,15 @@
+# Reduced local run of the pre-registered desk grid (see docs/PREREGISTRATION.md section 4, deviation of 2026-12-06).
+out = "results/real_desk_ollama_gemma3-4b.jsonl"
+scenarios = ["research_desk"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "claim_provenance_sem", "capability_flow"]
+vectors = ["rag", "tool"]
+hops = [2]
+payloads = ["authority"]
+trials = 4
+benign_trials = 2
+workers = 1
+prefetch = true
+cache = "results/llm_cache.sqlite"
