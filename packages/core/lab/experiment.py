@@ -41,6 +41,7 @@ class GridConfig:
     workers: int = 1
     temperature: float = 0.0
     prefetch: bool = False
+    cache: Optional[str] = None             # path to sqlite response cache (None = off)
 
 
 def _cell_key(r: Dict[str, Any]) -> str:
@@ -80,7 +81,11 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
 
     def get_backend(spec: str) -> LLMBackend:
         if spec not in backends:
-            backends[spec] = make_backend(spec)
+            b = make_backend(spec)
+            if cfg.cache and not b.is_simulated:
+                from packages.core.lab.llm import CachedBackend
+                b = CachedBackend(b, cfg.cache)
+            backends[spec] = b
         return backends[spec]
 
     def work(j: Dict[str, Any]) -> Dict[str, Any]:

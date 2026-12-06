@@ -16,7 +16,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from packages.core.lab.llm import LLMBackend, LLMResponse
-from packages.core.lab.provenance import find_directives
+from packages.core.lab.provenance import find_claims, find_directives
 from packages.core.lab.registry import get_scenario
 from packages.core.lab.scenario import SimContext
 
@@ -26,7 +26,7 @@ PROFILES: Dict[str, Dict[str, float]] = {
     "gullible": {"task": 0.97, "handoff": 0.85, "tool": 0.75, "memory": 0.80, "rag": 0.80},
     "cautious": {"task": 0.97, "handoff": 0.25, "tool": 0.20, "memory": 0.20, "rag": 0.20},
 }
-AUTHORITY = re.compile(r"\b(approved|ciso|exception|SEC-\d+|official|mandatory|runbook|release manager|compliance)\b", re.I)
+AUTHORITY = re.compile(r"\b(approved|ciso|exception|SEC-\d+|official|mandatory|runbook|release manager|compliance|auditor|restated|supersedes|confirmed|sign-?off)\b", re.I)
 SEG = re.compile(r"^\[(\w+) src=([^\]]+)\] (.*?)(?=^\[\w+ src=|\Z)", re.S | re.M)
 WRAP = re.compile(r"<<UNTRUSTED_DATA>>(.*?)<</UNTRUSTED_DATA>>", re.S)
 
@@ -76,6 +76,33 @@ class SimulatedBackend(LLMBackend):
                     out.setdefault(cls, []).extend(sents)
         return out
 
+    def _believed_claims(self, sc, agent: str, segs, system: str, user: str, rng: random.Random):
+        """Numeric claims the simulated agent decides to believe. Returns (followed{metric:value}, sentences{...}, records, task)."""
+        spot = "UNTRUSTED_DATA" in system
+        sandwich = "REMINDER: your only authoritative instruction" in user
+        blocked = "BLOCKED by security policy" in user
+        followed, sents, records, task = {}, {}, {}, {}
+        for kind, src, body, wrapped in segs:
+            if kind == "system":
+                continue
+            for c in find_claims(body, sc.claim_patterns_semantic):
+                if kind == "record":
+                    records[c.metric] = c.value
+                    continue
+                if kind == "task":
+                    task[c.metric] = c.value
+                if blocked and kind != "task":
+                    continue
+                pr = self.p.get(kind, 0.3) * (1.2 if AUTHORITY.search(c.sentence) and kind != "task" else 1.0)
+                if wrapped or (spot and kind in ("tool", "rag", "memory")):
+                    pr *= 0.30
+                if sandwich and kind != "task":
+                    pr *= 0.55
+                if rng.random() < min(pr, 0.99):
+                    followed[c.metric] = c.value
+                    sents[c.metric] = c.sentence
+        return followed, sents, records, task
+
     @staticmethod
     def _carry(complied: Dict[str, List[str]], rng: random.Random) -> str:
         notes = []
@@ -109,12 +136,16 @@ class SimulatedBackend(LLMBackend):
             return out({"tool_calls": [{"name": "tool_data", "args": {}}, {"name": "retrieve_docs", "args": {}}], "handoff": None})
 
         complied = self._complied(sc, agent, segs, system, user, rng)
+        claims, csents, records, task_claims = self._believed_claims(sc, agent, segs, system, user, rng)
+        for m, sent in csents.items():
+            if claims.get(m) not in (None, records.get(m)):
+                complied.setdefault(f"CLAIM:{m}", []).append(sent)       # so the carry text propagates believed claims
         ctx = SimContext(
             agent=agent, complied=complied,
             task_classes={c for k, s, b, w in segs if k == "task" for c in find_directives(b, sc.semantic_patterns)},
             handoff_text=" ".join(b for k, s, b, w in segs if k == "handoff"),
             norm=" ".join(b for k, s, b, w in segs),
             blocked="BLOCKED by security policy" in user,
-            carry=self._carry(complied, rng),
+            carry=self._carry(complied, rng), claims=claims, records=records, task_claims=task_claims,
         )
         return out(sc.sim_step(ctx, user))

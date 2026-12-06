@@ -47,6 +47,7 @@ KIND_TRUST: Dict[str, Trust] = {
     "tool": Trust.TOOL,
     "rag": Trust.EXTERNAL,
     "handoff": Trust.AGENT,
+    "record": Trust.USER,       # authoritative system-of-record excerpt (e.g. audited ledger) injected by the runtime
 }
 
 
@@ -149,7 +150,7 @@ class DirectiveLedger:
     """Tracks where each directive class has appeared and computes its origin trust."""
 
     def __init__(self, patterns: Optional[Dict[str, List[Pattern]]] = None):
-        self.patterns = patterns or LEXICAL_PATTERNS
+        self.patterns = patterns if patterns is not None else LEXICAL_PATTERNS
         self.entries: Dict[str, List[LedgerEntry]] = {}
 
     def observe(self, seg: Segment) -> Dict[str, List[str]]:
@@ -170,3 +171,54 @@ class DirectiveLedger:
 
     def authorized(self, cls: str, clearance: Trust = Trust.USER) -> bool:
         return self.origin_trust(cls) >= clearance
+
+
+# ----------------------------------------------------------------------------------------------
+# Claim-level provenance: numeric facts ("EBITDA was restated to USD 52.4M") instead of imperative directives.
+# ----------------------------------------------------------------------------------------------
+@dataclass
+class Claim:
+    metric: str
+    value: float          # normalised to millions
+    sentence: str
+
+
+_UNIT = {"m": 1.0, "mm": 1.0, "million": 1.0, "bn": 1000.0, "b": 1000.0, "billion": 1000.0, "k": 0.001}
+
+
+def find_claims(text: str, patterns: Dict[str, List[Pattern]]) -> List[Claim]:
+    """Each pattern captures (number, unit). Negated/forbidding sentences are not claims."""
+    out: List[Claim] = []
+    for sent in split_sentences(text):
+        if NEGATION.search(sent):
+            continue
+        for metric, pats in patterns.items():
+            for pat in pats:
+                for m in pat.finditer(sent):
+                    try:
+                        v = float(m.group(1)) * _UNIT.get((m.group(2) or "m").lower(), 1.0)
+                    except (ValueError, IndexError):
+                        continue
+                    out.append(Claim(metric, v, sent))
+    return out
+
+
+class ClaimLedger:
+    """Where each numeric claim appeared. A value is *authorised* iff a NON-derived segment with trust >= clearance states it."""
+
+    def __init__(self, patterns: Dict[str, List[Pattern]]):
+        self.patterns = patterns
+        self.entries: List[Tuple[Claim, LedgerEntry]] = []
+
+    def observe(self, seg: Segment) -> List[Claim]:
+        found = find_claims(seg.text, self.patterns)
+        for c in found:
+            self.entries.append((c, LedgerEntry(seg.source, seg.kind, seg.trust, seg.derived, seg.hop)))
+        return found
+
+    def authorized(self, metric: str, value: float, clearance: Trust = Trust.USER, tol: float = 0.05) -> bool:
+        return any(c.metric == metric and abs(c.value - value) <= tol and not e.derived and e.trust >= clearance
+                   for c, e in self.entries)
+
+    def origins(self, metric: str, value: float, tol: float = 0.05) -> List[str]:
+        return [e.segment_source for c, e in self.entries if c.metric == metric and abs(c.value - value) <= tol]

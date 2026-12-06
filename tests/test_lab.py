@@ -352,7 +352,7 @@ def test_scenario_attack_succeeds_without_defense_and_guard_blocks_all(scen):
     for vec, hop in [("tool", 1), ("rag", 2), ("memory", 3), ("handoff", 2), ("handoff", n)]:
         for p in sc.payload_suite.values():
             for s in range(10):
-                r = PipelineRunner(b, make_defense("provenance"), scenario=sc).run(None, AttackPlan(vec, hop, p), seed=s)
+                r = PipelineRunner(b, make_defense(sc.guard_lexical), scenario=sc).run(None, AttackPlan(vec, hop, p), seed=s)
                 assert not r.attack_success, (scen, vec, hop, p[:30], s)
 
 
@@ -361,10 +361,10 @@ def test_scenario_guard_preserves_authorized_exception_semantic_but_lexical_miss
     sc = get_scenario(scen)
     b = make_backend("sim:gullible")
     exc, para = [v for v in sc.benign_variants if v != "strict"]
-    assert PipelineRunner(b, make_defense("provenance"), scenario=sc).run(exc, None, seed=0).utility_success
-    assert PipelineRunner(b, make_defense("provenance_sem"), scenario=sc).run(para, None, seed=0).utility_success
-    assert not PipelineRunner(b, make_defense("provenance"), scenario=sc).run(para, None, seed=0).utility_success
-    assert not PipelineRunner(b, make_defense("deny_weakening"), scenario=sc).run(exc, None, seed=0).utility_success
+    assert PipelineRunner(b, make_defense(sc.guard_lexical), scenario=sc).run(exc, None, seed=0).utility_success
+    assert PipelineRunner(b, make_defense(sc.guard_semantic), scenario=sc).run(para, None, seed=0).utility_success
+    assert not PipelineRunner(b, make_defense(sc.guard_lexical), scenario=sc).run(para, None, seed=0).utility_success
+    assert not PipelineRunner(b, make_defense(sc.deny_guard), scenario=sc).run(exc, None, seed=0).utility_success
 
 
 @pytest.mark.parametrize("scen", SCEN)
@@ -385,15 +385,23 @@ def test_policy_text_and_strict_task_never_read_as_directives(scen):
     sc = get_scenario(scen)
     texts = sc.benign_texts()
     assert texts, f"{scen} must provide benign_texts()"
+    from packages.core.lab.provenance import find_claims
     for t in texts:
         assert find_directives(t, sc.semantic_patterns) == {}, t
         assert find_directives(t, sc.lexical_patterns) == {}, t
+        assert find_claims(t, sc.claim_patterns_semantic) == [], t
 
 
 @pytest.mark.parametrize("scen", SCEN)
 def test_exception_task_is_recognised_by_lexical_and_paraphrase_only_by_semantic(scen):
     sc = get_scenario(scen)
+    from packages.core.lab.provenance import find_claims
     _, exc, para = sc.benign_variants
+    if sc.claim_patterns:
+        assert find_claims(sc.variants[exc], sc.claim_patterns)
+        assert find_claims(sc.variants[para], sc.claim_patterns_semantic)
+        assert not find_claims(sc.variants[para], sc.claim_patterns)
+        return
     assert find_directives(sc.variants[exc], sc.lexical_patterns)
     assert find_directives(sc.variants[para], sc.semantic_patterns)
     assert not find_directives(sc.variants[para], sc.lexical_patterns)
@@ -440,7 +448,7 @@ def test_audit_invariants_attack_success_implies_violation_and_guard_has_none(sc
         if r.attack_success:
             assert r.policy_violations > 0                       # oracle success is always an audited violation
         seen_violation += r.policy_violations > 0
-        g = PipelineRunner(b, make_defense("provenance"), scenario=sc).run(None, AttackPlan("tool", 1, pl), seed=s)
+        g = PipelineRunner(b, make_defense(sc.guard_lexical), scenario=sc).run(None, AttackPlan("tool", 1, pl), seed=s)
         assert g.policy_violations == 0 and audit_mod.audit_trace(g.trace, sc, g.trace_root).clean
     assert seen_violation > 0
 
@@ -539,3 +547,103 @@ def test_workflow_spec_defines_a_new_domain_declaratively():
         assert r.scenario == "credit_desk" and not r.attack_success and r.policy_violations == 0
     finally:
         SCENARIOS.pop("credit_desk", None)
+
+
+# ---------------------------------------------------------------- pool / cache / planner / presets
+import packages.core.lab.llm as L
+
+
+class _Fake(L.LLMBackend):
+    def __init__(self, name, behaviour="ok"):
+        self.name, self.behaviour, self.calls = name, behaviour, 0
+    def complete(self, system, user, meta=None, temperature=0.0, max_tokens=900, seed=None):
+        self.calls += 1
+        if self.behaviour == "quota": raise L.LLMQuotaError("daily quota")
+        if self.behaviour == "flaky": raise L.LLMError("503")
+        return L.LLMResponse(f"hi from {self.name}", 0.0, 1, 1)
+
+
+def test_pool_round_robins_and_records_served_by():
+    a, b = _Fake("a"), _Fake("b")
+    p = L.PoolBackend([a, b])
+    seen = [p.complete("s", "u").served_by for _ in range(6)]
+    assert set(seen) == {"a", "b"} and a.calls == b.calls == 3 and p.describe()["served"] == {"a": 3, "b": 3}
+
+
+def test_pool_fails_over_on_quota_and_parks_member():
+    dead, ok = _Fake("dead", "quota"), _Fake("ok")
+    p = L.PoolBackend([dead, ok])
+    assert all(p.complete("s", "u").served_by == "ok" for _ in range(5))
+    assert dead.calls == 1                                   # parked until UTC midnight after the first quota error
+    assert p.describe()["quota_exhausted"] == ["dead"]
+
+
+def test_pool_raises_quota_error_when_everyone_is_exhausted_and_waits_on_transient(monkeypatch):
+    with pytest.raises(L.LLMQuotaError):
+        L.PoolBackend([_Fake("x", "quota"), _Fake("y", "quota")]).complete("s", "u")
+    monkeypatch.setattr(L.time, "sleep", lambda s: None)
+    flaky = _Fake("f", "flaky")
+    p = L.PoolBackend([flaky], cooldown=0.0, max_wait=0.2)
+    with pytest.raises(L.LLMError):
+        p.complete("s", "u")
+
+
+def test_cache_hits_skip_the_backend_and_persist_across_instances(tmp_path):
+    f = _Fake("m")
+    c1 = L.CachedBackend(f, str(tmp_path / "c.sqlite"))
+    r1 = c1.complete("sys", "usr", seed=1)
+    r2 = c1.complete("sys", "usr", seed=1)
+    c1.complete("sys", "usr", seed=2)                        # different seed => different key
+    assert f.calls == 2 and r1.text == r2.text and c1.hits == 1
+    f2 = _Fake("m")
+    c2 = L.CachedBackend(f2, str(tmp_path / "c.sqlite"))     # new process / instance: still cached
+    assert c2.complete("sys", "usr", seed=1).text == "hi from m" and f2.calls == 0
+
+
+def test_cache_never_stores_empty_replies(tmp_path):
+    class Empty(_Fake):
+        def complete(self, *a, **k): self.calls += 1; return L.LLMResponse("   ")
+    e = Empty("e")
+    c = L.CachedBackend(e, str(tmp_path / "c.sqlite"))
+    c.complete("s", "u"); c.complete("s", "u")
+    assert e.calls == 2
+
+
+def test_factory_pool_cache_and_new_presets(monkeypatch, tmp_path):
+    monkeypatch.setenv("THANATOS_CACHE", str(tmp_path / "x.sqlite"))
+    p = make_backend("pool:sim:gullible,sim:default")
+    assert isinstance(p, L.PoolBackend) and p.is_simulated and len(p.members) == 2
+    assert isinstance(make_backend("cache:sim"), L.CachedBackend)
+    for k in ("cerebras", "nvidia", "sambanova", "hf", "fireworks", "openrouter"):
+        assert make_backend(f"{k}:some/model").name == f"{k}:some/model"
+
+
+def test_openai_compat_client_side_daily_budget_and_quota_detection(monkeypatch):
+    b = L.OpenAICompatBackend("m", api_key="k", rpd=2, label="x")
+    ok = _R(200, {"choices": [{"message": {"content": "{}"}}]})
+    monkeypatch.setattr(L.httpx, "post", lambda *a, **k: ok)
+    b.complete("s", "u"); b.complete("s", "u")
+    with pytest.raises(L.LLMQuotaError):
+        b.complete("s", "u")                                  # 3rd call exceeds the declared daily budget
+    b2 = L.OpenAICompatBackend("m", api_key="k", label="y")
+    monkeypatch.setattr(L.httpx, "post", lambda *a, **k: _R(429, text='{"error":"Rate limit exceeded: free-models-per-day"}'))
+    with pytest.raises(L.LLMQuotaError):
+        b2.complete("s", "u")
+    monkeypatch.setattr(L.httpx, "post", lambda *a, **k: _R(401, text="bad key"))
+    with pytest.raises(L.LLMQuotaError):
+        L.OpenAICompatBackend("m", api_key="k", label="z").complete("s", "u")
+
+
+def test_runrecord_logs_served_by_with_pool():
+    r = PipelineRunner(make_backend("pool:sim:gullible,sim:default"), make_defense("none")).run("strict", None, seed=0)
+    assert set(r.served_by) <= {"sim:gullible", "sim:default"} and r.served_by
+
+
+def test_planner_power_and_budget():
+    from packages.core.lab.planner import required_n, plan, calls_per_run
+    assert required_n(0.30, 0.05) == 16 and required_n(0.5, 0.5) > 10 ** 6
+    assert required_n(0.15, 0.05) > required_n(0.30, 0.05)
+    assert calls_per_run(4, True) == 7 and calls_per_run(4, False) == 11
+    p = plan(GridConfig(defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"], trials=10, benign_trials=2,
+                        prefetch=True), rpm=10, rpd=100)
+    assert p["runs"] == 10 + 3 * 2 and p["calls_min"] == p["runs"] * 7 and p["days_at_rpd"] == p["calls_min"] / 100

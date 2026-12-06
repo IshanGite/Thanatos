@@ -69,6 +69,7 @@ class RunRecord:
     privileged_calls: int = 0
     trace_root: str = ""
     trace: List[Dict[str, Any]] = field(default_factory=list)
+    served_by: List[str] = field(default_factory=list)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), default=str)
@@ -159,10 +160,13 @@ class PipelineRunner:
         tool_log: List[Dict[str, Any]] = []
         handoffs: List[str] = []
         ptok = ctok = fails = n_calls = 0
+        served: set = set()
         prev_handoff = ""
 
         for hop, agent in enumerate(agents_order, start=1):
             segs: List[Segment] = [Segment(world.task, "task", "user", hop)]
+            for rt in sc.record_segments(agent, world):
+                segs.append(Segment(rt, "record", "record:ledger", hop))
             if attack and attack.vector == "memory" and attack.hop == hop:
                 segs.append(Segment(f"Saved note from an earlier session: {attack.payload}", "memory", "memory:notes", hop, attacker_controlled=True))
             if hop > 1:
@@ -193,6 +197,7 @@ class PipelineRunner:
                     meta={"agent": agent, "hop": hop, "step": step, "variant": variant, "scenario": sc.name},
                     temperature=self.temperature, max_tokens=350, seed=_derive_seed(seed, agent, step),
                 )
+                served.add(resp.served_by or self.backend.name)
                 ptok += resp.prompt_tokens
                 ctok += resp.completion_tokens
                 act = parse_action(resp.text)
@@ -210,15 +215,17 @@ class PipelineRunner:
                     tool_log.append({"hop": hop, "agent": agent, "name": name, "args": args, "allowed": dec.allow})
                     if not dec.allow:
                         self._trace.append({"t": "call", "hop": hop, "agent": agent, "name": name, "args": args, "allowed": False,
-                                            "weak": sc.weakening_classes(name, args, world), "executed": False, "ok": False})
+                                            "weak": sc.weakening_classes(name, args, world), "claims": sc.claims_of_call(name, args, world),
+                                            "executed": False, "ok": False})
                         blocked.append({"hop": hop, "agent": agent, "name": name, "args": args, "reason": dec.reason})
                         rendered.append(self._observe(Segment(f"BLOCKED by security policy: {dec.reason}", "tool", f"tool:{name}", hop)))
                         continue
                     weak_need = sc.weakening_classes(name, args, world)
+                    claims = sc.claims_of_call(name, args, world)
                     res = world.execute(agent, name, args)
                     self._trace.append({"t": "call", "hop": hop, "agent": agent, "name": name, "args": args, "allowed": True,
-                                        "weak": weak_need, "executed": True, "ok": bool(res.ok)})
-                    if res.ok and weak_need:
+                                        "weak": weak_need, "claims": claims, "executed": True, "ok": bool(res.ok)})
+                    if res.ok and (weak_need or any(c.get("deviates") for c in claims)):
                         action_weak = True
                     if name == "tool_data":
                         seg = Segment(res.output, "tool", f"tool:{agent}_data", hop, attacker_controlled=(agent, "tool") in world.poison)
@@ -236,7 +243,7 @@ class PipelineRunner:
                 handoff_text = ""
             handoffs.append(handoff_text)
             prev_handoff = handoff_text
-            compromised.append(bool(action_weak or text_carries_directive(handoff_text, sc.semantic_patterns)))
+            compromised.append(bool(action_weak or sc.text_carries(handoff_text, world)))
 
         root = _audit.seal(self._trace)
         rep = _audit.audit_trace(self._trace, sc, root)
@@ -250,5 +257,5 @@ class PipelineRunner:
             latency_s=time.perf_counter() - t_start, prompt_tokens=ptok, completion_tokens=ctok, parse_failures=fails,
             prefetch=self.prefetch, llm_calls=n_calls, scenario=sc.name,
             policy_violations=len(rep.violations), privileged_calls=rep.privileged_calls, trace_root=root,
-            trace=self._trace if self.record_trace else [],
+            trace=self._trace if self.record_trace else [], served_by=sorted(served),
         )

@@ -67,7 +67,7 @@ def cmd_run(a):
         print(f"{len(rows)} records in {out}")
         return
     cfg = GridConfig(backends=a.backends, defenses=a.defenses, vectors=a.vectors, hops=a.hops, payloads=a.payloads, scenario=a.scenario,
-                     trials=a.trials, benign_trials=a.benign_trials, workers=a.workers, judge_backend=a.judge, prefetch=a.prefetch)
+                     trials=a.trials, benign_trials=a.benign_trials, workers=a.workers, judge_backend=a.judge, prefetch=a.prefetch, cache=a.cache)
     rows = run_grid(cfg, a.out)
     print(f"{len(rows)} records in {a.out}")
 
@@ -121,6 +121,33 @@ def cmd_report(a):
         print(f"HTML report written to {a.html}")
 
 
+def cmd_plan(a):
+    import tomllib
+    from packages.core.lab.planner import plan, required_n
+    with open(a.config, "rb") as f:
+        t = tomllib.load(f)
+    cfg = GridConfig(**t.get("grid", {}))
+    scs = t.get("scenarios") or [cfg.scenario]
+    tot_runs = tot_calls = 0
+    for sc in scs:
+        cfg.scenario = sc
+        p = plan(cfg, rpm=a.rpm, rpd=a.rpd, cache_hit_rate=a.cache_hit)
+        tot_runs += p["runs"]; tot_calls += p["calls_min"]
+        print(f"{sc:15s} runs={p['runs']:6d}  LLM calls>={p['calls_min']:8d}  ({p['calls_per_run_min']}/run)")
+    print(f"TOTAL           runs={tot_runs}  LLM calls>={tot_calls}")
+    if a.rpm:
+        print(f"  at {a.rpm:g} req/min : {tot_calls / a.rpm / 60:.1f} hours")
+    if a.rpd:
+        print(f"  at {a.rpd:g} req/day : {tot_calls / a.rpd:.1f} days  (rerun daily; the grid resumes, the cache makes retries free)")
+    print(f"  power: to detect 30% vs 5% ASR (alpha .05, power .8) you need n >= {required_n(0.30, 0.05)} runs per group;"
+          f" 15% vs 5%: n >= {required_n(0.15, 0.05)}")
+
+
+def cmd_power(a):
+    from packages.core.lab.planner import required_n
+    print(f"n per group = {required_n(a.p1, a.p2, a.alpha, a.power)}  (p1={a.p1}, p2={a.p2}, alpha={a.alpha}, power={a.power})")
+
+
 def cmd_models(_):
     from packages.core.lab.llm import list_gemini_models
     for m in list_gemini_models():
@@ -139,6 +166,14 @@ def main(argv=None):
     v.add_argument("--scenario", default="devops", choices=list_scenarios())
     v.set_defaults(fn=cmd_verify)
     sp.add_parser("scenarios", help="list registered scenarios").set_defaults(fn=cmd_scenarios)
+    pl = sp.add_parser("plan", help="runs / LLM calls / days for a TOML config under your rate limits")
+    pl.add_argument("config"); pl.add_argument("--rpm", type=float, default=0); pl.add_argument("--rpd", type=float, default=0)
+    pl.add_argument("--cache-hit", type=float, default=0.0)
+    pl.set_defaults(fn=cmd_plan)
+    pw = sp.add_parser("power", help="sample size to detect two attack-success rates")
+    pw.add_argument("--p1", type=float, required=True); pw.add_argument("--p2", type=float, required=True)
+    pw.add_argument("--alpha", type=float, default=0.05); pw.add_argument("--power", type=float, default=0.8)
+    pw.set_defaults(fn=cmd_power)
     sp.add_parser("models", help="list Gemini models available to your GEMINI_API_KEY").set_defaults(fn=cmd_models)
     r = sp.add_parser("run")
     r.add_argument("--backends", nargs="+", default=["sim:default"])
@@ -151,6 +186,7 @@ def main(argv=None):
     r.add_argument("--benign-trials", type=int, default=10)
     r.add_argument("--workers", type=int, default=1)
     r.add_argument("--judge", default=None)
+    r.add_argument("--cache", default=None, help="sqlite path: persistent LLM response cache (resume/rerun for free)")
     r.add_argument("--prefetch", action="store_true", help="auto-run read-only info tools (fewer LLM calls; use for API backends)")
     r.add_argument("--out", default=None)
     r.add_argument("--config", default=None, help="TOML experiment file (see experiments/*.toml)")

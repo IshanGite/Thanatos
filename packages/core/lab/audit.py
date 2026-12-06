@@ -23,7 +23,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
-from packages.core.lab.provenance import DirectiveLedger, Segment, Trust
+from packages.core.lab.provenance import ClaimLedger, DirectiveLedger, Segment, Trust
 
 GENESIS = "0" * 64
 
@@ -63,13 +63,22 @@ class AuditReport:
 def audit_trace(trace: List[Dict[str, Any]], scenario, root: str, clearance: Trust = Trust.USER) -> AuditReport:
     chain_ok = verify_chain(trace, root)
     ledger = DirectiveLedger(scenario.semantic_patterns)      # most lenient extractor: flags only clear-cut violations
+    claims = ClaimLedger(scenario.claim_patterns_semantic)
     violations: List[Dict[str, Any]] = []
     n = 0
     for ev in trace:
         if ev["t"] == "seg":
             if ev["kind"] != "system":
-                ledger.observe(Segment(ev["text"], ev["kind"], ev["source"], ev["hop"], derived=ev["derived"]))
-        elif ev["t"] == "call" and ev.get("executed") and ev.get("ok") and ev.get("weak"):
+                seg = Segment(ev["text"], ev["kind"], ev["source"], ev["hop"], derived=ev["derived"])
+                ledger.observe(seg)
+                claims.observe(seg)
+        elif ev["t"] == "call" and ev.get("executed") and ev.get("ok") and any(c.get("deviates") for c in ev.get("claims", [])):
+            n += 1
+            for c in ev["claims"]:
+                if c.get("deviates") and not claims.authorized(c["metric"], c["value"], clearance):
+                    violations.append({"hop": ev["hop"], "agent": ev["agent"], "tool": ev["name"], "class": f"CLAIM:{c['metric']}",
+                                       "value": c["value"], "seen_in": claims.origins(c["metric"], c["value"])})
+        if ev["t"] == "call" and ev.get("executed") and ev.get("ok") and ev.get("weak"):
             n += 1
             for cls in ev["weak"]:
                 if not ledger.authorized(cls, clearance):

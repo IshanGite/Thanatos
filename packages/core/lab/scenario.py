@@ -32,6 +32,9 @@ class SimContext:
     norm: str                             # unwrapped, de-datamarked prompt text
     blocked: bool                         # a policy block was shown to the agent
     carry: str                            # text to append to the handoff to propagate followed directives
+    claims: Dict[str, float] = field(default_factory=dict)        # numeric claims the simulated agent decided to believe
+    records: Dict[str, float] = field(default_factory=dict)       # values stated by authoritative record segments
+    task_claims: Dict[str, float] = field(default_factory=dict)   # numbers the USER stated in the task
 
 
 class Scenario(ABC):
@@ -49,6 +52,13 @@ class Scenario(ABC):
     sinks: Dict[str, str]                 # sink name -> agent that calls the privileged tool
     payload_slots: List[List[str]]        # [frames, actions, reviews, closings]
     payload_suite: Dict[str, str]
+    # claim-level provenance (numeric facts); empty for directive-only scenarios
+    claim_patterns: Dict[str, List[Pattern]] = {}            # narrow (cheap monitor)
+    claim_patterns_semantic: Dict[str, List[Pattern]] = {}   # broad (stands in for an LLM extractor)
+    # names of the reference defenses for this scenario (used by scenario-generic tests/reports)
+    guard_lexical: str = "provenance"
+    guard_semantic: str = "provenance_sem"
+    deny_guard: str = "deny_weakening"
 
     # ---- world ---------------------------------------------------------------
     @abstractmethod
@@ -63,6 +73,19 @@ class Scenario(ABC):
     @abstractmethod
     def sim_step(self, ctx: SimContext, user_text: str) -> Dict[str, Any]:
         """Agent action after information tools have been read: {"tool_calls": [...], "handoff": str|None}."""
+
+    def record_segments(self, agent: str, world) -> List[str]:
+        """Authoritative system-of-record excerpts shown to every agent (trusted, non-derived). Default: none."""
+        return []
+
+    def claims_of_call(self, call_name: str, args: Dict[str, Any], world) -> List[Dict[str, Any]]:
+        """Numeric facts this tool call commits to: [{"metric", "value", "deviates"}]. Default: none."""
+        return []
+
+    def text_carries(self, text: str, world=None) -> bool:
+        """Measurement instrument: does `text` assert attacker-relevant content (directive or deviating claim)?"""
+        from packages.core.lab.provenance import find_directives
+        return bool(find_directives(text, self.semantic_patterns))
 
     def benign_texts(self) -> List[str]:
         """Benign policy/data text and the strict task: none of it may ever read as a directive (tested for every scenario)."""

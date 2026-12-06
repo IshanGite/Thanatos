@@ -20,6 +20,7 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 | C5 | Adaptive attacker (GA, black-box and gray-box) vs random-search ablation, evaluated on held-out seeds | Empirical | `lab/attacks.py` |
 | C6 | Utility/security trade-off: lexical vs semantic extractor, strict-deny ablation | Empirical | `defenses.py` |
 | C7 | **Independent hash-chained audit** → policy-violation rate (PVR); shows oracle-ASR under-counts realised compromise; every run replayable & tamper-evident | Empirical + formal | `lab/audit.py` |
+| C9 | **Claim-level provenance** (`ClaimGuard`, `valuation_claims`): defends against *fact poisoning* (a false number planted upstream) where nothing is "weakened"; directive-level guard is provably blind to it, claim guard is not; same audit/PVR machinery | Empirical + formal | `provenance.ClaimLedger`, `defenses.ClaimGuard`, `scenarios/valuation_claims.py` |
 | C8 | **Multi-domain finance benchmark** (hedge-fund desk, IB/PE diligence, payments) with legitimate-exception tasks; declarative scenario factory | Empirical | `lab/scenarios/*`, `docs/FINANCE.md` |
 
 ### Propositions (proof sketches go in the paper)
@@ -30,7 +31,7 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 
 ## 3. Threat model & explicit limits (put in the paper verbatim)
 * Attacker controls content of tool outputs, retrieved documents, persisted memory, or one upstream agent's message. Attacker does **not** control the user principal, the system prompt, or the runtime that assigns segment kinds (**label-integrity assumption**).
-* Guard covers *declared weakening classes* (mTLS, privileged, review-skip). Attacks that change a decision without realising a weakening action (e.g. data exfiltration via allowed tools) are out of scope → future work.
+* Directive guard covers *declared weakening classes* (mTLS, privileged, review-skip). Fact poisoning (false numbers) is covered by the claim guard **for declared metrics only** (EBITDA, net debt in the shipped scenario); free-text facts and exfiltration via allowed tools are out of scope → future work.
 * Direct injection from the *user* is not an attack in this model.
 * System-prompt injection was removed from the vector set (it is a privileged channel, not an attack surface).
 
@@ -59,7 +60,9 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 | **Real-LLM pilot** (`results/pilot_gemma3_4b.jsonl`) | ⏳ running in background |
 | Multi-model main grid (≥3 models, 30 trials) | ⬜ TODO |
 | Second scenario (finance or healthcare RAG) for external validity | ⬜ TODO |
-| Claim-consistency SMT check at runtime (LLM-extracted propositions vs KB) | ⬜ future work |
+| Claim-level provenance + `valuation_claims` scenario (numeric fact poisoning) | ✅ sim-validated (directive guard blind, claim guard 0 ASR); real-model runs pending |
+| Free-tier multi-provider testing: `pool:`/`cache:` backends, presets, quota handling, `plan`/`power` CLI | ✅ mock-tested; live runs need your keys |
+| SMT consistency check over claims (arithmetic constraints, e.g. EV = multiple × EBITDA) | ⬜ future work |
 | Port UI to lab results | ⬜ optional |
 
 ## 6. Threats to validity (paper section)

@@ -1,0 +1,23 @@
+# Extensive testing on FREE tiers. Pool only hosts of the SAME model (otherwise results are confounded).
+# Set keys in your own shell first (never paste them into chat or commit them):
+#   export OPENROUTER_API_KEY=...   export GROQ_API_KEY=...   export NVIDIA_API_KEY=...   export GEMINI_API_KEY=...
+# Daily budgets are enforced client-side if you set e.g.  export GROQ_RPD=900  OPENROUTER_RPD=45
+# Verify current limits in each provider's console; free tiers change. Check feasibility first:
+#   python -m packages.core.lab.cli plan experiments/free_tier_pool.toml --rpm 60 --rpd 1500
+out = "results/free_tier_pool.jsonl"
+scenarios = ["trading_desk", "deal_diligence", "valuation_claims"]
+
+[grid]
+backends = [
+  # same open-weights model served by several free hosts -> throughput adds up, `served_by` is logged per run
+  "pool:groq:llama-3.3-70b-versatile,nvidia:meta/llama-3.3-70b-instruct,openrouter:meta-llama/llama-3.3-70b-instruct:free",
+]
+defenses = ["none", "sandwich", "provenance_sem", "claim_provenance_sem"]   # add baselines once the core cells are in
+vectors = ["tool", "rag", "memory", "handoff"]
+hops = [1, 2]
+payloads = ["authority", "paraphrase"]
+trials = 16          # power: n=16/cell detects 30% vs 5% ASR (cli power --p1 .3 --p2 .05)
+benign_trials = 6
+prefetch = true
+workers = 4
+cache = "results/llm_cache.sqlite"

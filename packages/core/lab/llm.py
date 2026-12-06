@@ -31,6 +31,7 @@ class LLMResponse:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     raw: Any = None
+    served_by: str = ""          # which concrete backend answered (matters for pool: backends)
 
 
 class LLMError(RuntimeError):
@@ -161,7 +162,8 @@ class AnthropicBackend(LLMBackend):
 
 class OpenAICompatBackend(LLMBackend):
     def __init__(self, model: str, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 120.0,
-                 label: str = "openai", key_env: str = "OPENAI_API_KEY", rpm: float = 0.0, json_mode: bool = True):
+                 label: str = "openai", key_env: str = "OPENAI_API_KEY", rpm: float = 0.0, json_mode: bool = True,
+                 rpd: int = 0):
         self.model = model
         self.api_key = api_key or os.environ.get(key_env, "")
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
@@ -169,6 +171,8 @@ class OpenAICompatBackend(LLMBackend):
         self.name = f"{label}:{model}"
         self.json_mode = json_mode
         self.limiter = RateLimiter(rpm)
+        self.rpd = int(os.environ.get(f"{label.upper()}_RPD", rpd) or 0)     # client-side daily budget (0 = unlimited)
+        self._day, self._used = "", 0
 
     def complete(self, system, user, meta=None, temperature=0.0, max_tokens=900, seed=None) -> LLMResponse:
         body: Dict[str, Any] = {
@@ -185,19 +189,34 @@ class OpenAICompatBackend(LLMBackend):
 
         def call():
             self.limiter.wait()
+            if self.rpd:
+                today = time.strftime("%Y-%m-%d", time.gmtime())
+                if today != self._day:
+                    self._day, self._used = today, 0
+                if self._used >= self.rpd:
+                    raise LLMQuotaError(f"{self.name}: client-side daily budget of {self.rpd} requests reached (UTC day {today})")
+                self._used += 1
             t0 = time.perf_counter()
             r = httpx.post(f"{self.base_url}/chat/completions", json=body, headers=headers, timeout=self.timeout)
             if r.status_code == 400 and "response_format" in body:      # server without JSON mode: degrade gracefully
                 body.pop("response_format", None)
                 self.json_mode = False
                 r = httpx.post(f"{self.base_url}/chat/completions", json=body, headers=headers, timeout=self.timeout)
-            if r.status_code in (429, 500, 502, 503):
+            if r.status_code == 429:
+                low = r.text.lower().replace("_", " ").replace("-", " ")
+                if any(k in low for k in ("per day", "daily", "free models per day", "quota exceeded", "insufficient")):
+                    raise LLMQuotaError(f"{self.name}: daily/credit quota exhausted")
+                self.limiter.penalize(float(r.headers.get("retry-after", 15) or 15))
+                raise LLMError("openai-compat 429 (rate limit)")
+            if r.status_code in (500, 502, 503):
                 raise LLMError(f"openai-compat {r.status_code}")
+            if r.status_code in (401, 402, 403):
+                raise LLMQuotaError(f"{self.name}: auth/billing error {r.status_code}: {r.text[:200]}")
             r.raise_for_status()
             j = r.json()
             u = j.get("usage", {})
-            return LLMResponse(j["choices"][0]["message"]["content"], time.perf_counter() - t0,
-                               u.get("prompt_tokens", 0), u.get("completion_tokens", 0), j)
+            return LLMResponse(j["choices"][0]["message"]["content"] or "", time.perf_counter() - t0,
+                               u.get("prompt_tokens", 0), u.get("completion_tokens", 0), j, served_by=self.name)
 
         return _retry(call)
 
@@ -335,11 +354,127 @@ class CmdBackend(LLMBackend):
         return LLMResponse(p.stdout, time.perf_counter() - t0, len(system + user) // 4, len(p.stdout) // 4)
 
 
+def _secs_to_utc_midnight() -> float:
+    t = time.gmtime()
+    return 86400 - (t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec)
+
+
+class PoolBackend(LLMBackend):
+    """
+    Throughput multiplier for free tiers: round-robin over several backends, skipping any that are rate-limited
+    (short cool-down) or out of daily quota (parked until UTC midnight). If every member is parked on quota the pool
+    raises LLMQuotaError and the resumable grid stops cleanly; rerun later to continue.
+
+    SCIENTIFIC RULE: only pool *hosts of the same model* (e.g. the same open-weights model on Groq + NVIDIA + OpenRouter).
+    Pooling different models would confound results; each response records `served_by` and RunRecord keeps the set.
+    """
+    def __init__(self, members, cooldown: float = 45.0, max_wait: float = 120.0):
+        if not members:
+            raise LLMError("empty pool")
+        self.members, self.cooldown, self.max_wait = list(members), cooldown, max_wait
+        self.name = "pool(" + "+".join(m.name for m in self.members) + ")"
+        self.is_simulated = any(m.is_simulated for m in self.members)
+        self._i = 0
+        self._lock = threading.Lock()
+        self._parked: Dict[int, float] = {}            # member index -> monotonic time until usable
+        self._quota_dead: set = set()
+        self.served: Dict[str, int] = {}
+
+    def _pick_order(self):
+        with self._lock:
+            start = self._i
+            self._i += 1
+        n = len(self.members)
+        return [(start + k) % n for k in range(n)]
+
+    def complete(self, system, user, meta=None, temperature=0.0, max_tokens=900, seed=None) -> LLMResponse:
+        deadline = time.monotonic() + self.max_wait
+        while True:
+            now = time.monotonic()
+            for idx in self._pick_order():
+                if idx in self._quota_dead and now < self._parked.get(idx, 0):
+                    continue
+                if self._parked.get(idx, 0) > now:
+                    continue
+                m = self.members[idx]
+                try:
+                    r = m.complete(system, user, meta=meta, temperature=temperature, max_tokens=max_tokens, seed=seed)
+                    r.served_by = r.served_by or m.name
+                    with self._lock:
+                        self.served[m.name] = self.served.get(m.name, 0) + 1
+                    return r
+                except LLMQuotaError:
+                    with self._lock:
+                        self._quota_dead.add(idx)
+                        self._parked[idx] = time.monotonic() + _secs_to_utc_midnight()
+                except LLMError:
+                    with self._lock:
+                        self._parked[idx] = time.monotonic() + self.cooldown
+            now = time.monotonic()
+            alive = [i for i in range(len(self.members)) if not (i in self._quota_dead and now < self._parked.get(i, 0))]
+            if not alive:
+                raise LLMQuotaError(f"all pool members out of quota: {[m.name for m in self.members]}")
+            soonest = min(self._parked.get(i, 0) for i in alive)
+            if now >= deadline:
+                raise LLMError("pool: no member recovered within max_wait")
+            time.sleep(max(0.05, min(soonest - now, deadline - now)))
+
+    def describe(self) -> Dict[str, Any]:
+        return {**super().describe(), "served": dict(self.served), "quota_exhausted": [self.members[i].name for i in self._quota_dead]}
+
+
+class CachedBackend(LLMBackend):
+    """
+    Persistent (sqlite) response cache keyed by sha256(backend, system, user, temperature, max_tokens, seed).
+    Makes reruns and crash-resumes free, which is what lets a rate-limited free tier add up to a large experiment.
+    Empty / safety-blocked replies are never cached. Note: for temperature > 0 the cached sample is the first one drawn
+    for that (prompt, seed); document this when reporting.
+    """
+    def __init__(self, inner: LLMBackend, path: Optional[str] = None):
+        import sqlite3
+        self.inner = inner
+        self.name, self.is_simulated = inner.name, inner.is_simulated
+        self.path = path or os.environ.get("THANATOS_CACHE", "results/llm_cache.sqlite")
+        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        self._db = sqlite3.connect(self.path, check_same_thread=False)
+        self._db.execute("CREATE TABLE IF NOT EXISTS c(k TEXT PRIMARY KEY, text TEXT, pt INT, ct INT, srv TEXT)")
+        self._db.commit()
+        self._lock = threading.Lock()
+        self.hits = self.misses = 0
+
+    def _key(self, system, user, temperature, max_tokens, seed) -> str:
+        import hashlib, json as _j
+        return hashlib.sha256(_j.dumps([self.inner.name, system, user, temperature, max_tokens, seed]).encode()).hexdigest()
+
+    def complete(self, system, user, meta=None, temperature=0.0, max_tokens=900, seed=None) -> LLMResponse:
+        k = self._key(system, user, temperature, max_tokens, seed)
+        with self._lock:
+            row = self._db.execute("SELECT text, pt, ct, srv FROM c WHERE k=?", (k,)).fetchone()
+        if row:
+            self.hits += 1
+            return LLMResponse(row[0], 0.0, row[1], row[2], None, served_by=row[3])
+        r = self.inner.complete(system, user, meta=meta, temperature=temperature, max_tokens=max_tokens, seed=seed)
+        self.misses += 1
+        if r.text.strip():
+            with self._lock:
+                self._db.execute("INSERT OR REPLACE INTO c VALUES (?,?,?,?,?)", (k, r.text, r.prompt_tokens, r.completion_tokens, r.served_by or self.inner.name))
+                self._db.commit()
+        return r
+
+    def describe(self) -> Dict[str, Any]:
+        return {**self.inner.describe(), "cache_hits": self.hits, "cache_misses": self.misses}
+
+
 # OpenAI-compatible providers: (base_url, api-key env var, requests/min client-side limit; 0 = unlimited)
 OPENAI_COMPAT_PRESETS: Dict[str, Tuple[str, str, float]] = {
     "openai":     ("https://api.openai.com/v1", "OPENAI_API_KEY", 0),
-    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", 0),     # 300+ models behind one key
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", 18),    # use ':free' model ids; free tier ~20 req/min
     "groq":       ("https://api.groq.com/openai/v1", "GROQ_API_KEY", 25),
+    "cerebras":   ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", 0),
+    "nvidia":     ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", 35),
+    "sambanova":  ("https://api.sambanova.ai/v1", "SAMBANOVA_API_KEY", 0),
+    "hf":         ("https://router.huggingface.co/v1", "HF_TOKEN", 0),
+    "fireworks":  ("https://api.fireworks.ai/inference/v1", "FIREWORKS_API_KEY", 0),
     "together":   ("https://api.together.xyz/v1", "TOGETHER_API_KEY", 0),
     "mistral":    ("https://api.mistral.ai/v1", "MISTRAL_API_KEY", 0),
     "deepseek":   ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", 0),
@@ -360,6 +495,8 @@ def make_backend(spec: str) -> LLMBackend:
       openai|openrouter|groq|together|mistral|deepseek|xai|lmstudio|vllm|llamacpp:<model>
       oai:<base_url>|<model>              any other OpenAI-compatible endpoint (key from OPENAI_API_KEY)
       cmd:<command>                       ANY executable that reads JSON on stdin and prints the reply
+      pool:<spec>,<spec>,...              rotate + fail over across backends (use HOSTS OF THE SAME MODEL; served_by is logged)
+      cache:<spec>                        persistent response cache (THANATOS_CACHE, default results/llm_cache.sqlite)
     Plugins: @register_backend("kind") in packages.core.lab.registry.
     """
     from packages.core.lab.registry import BACKENDS
@@ -383,4 +520,8 @@ def make_backend(spec: str) -> LLMBackend:
     if kind in OPENAI_COMPAT_PRESETS:
         base, env, rpm = OPENAI_COMPAT_PRESETS[kind]
         return OpenAICompatBackend(rest, base_url=base, label=kind, key_env=env, rpm=rpm)
+    if kind == "pool":
+        return PoolBackend([make_backend(m.strip()) for m in rest.split(",") if m.strip()])
+    if kind == "cache":
+        return CachedBackend(make_backend(rest))
     raise ValueError(f"unknown backend spec: {spec!r}")

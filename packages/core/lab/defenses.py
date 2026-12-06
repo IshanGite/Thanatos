@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from packages.core.lab.llm import LLMBackend
-from packages.core.lab.provenance import DirectiveClass, DirectiveLedger, Segment, Trust, find_directives
+from packages.core.lab.provenance import ClaimLedger, DirectiveClass, DirectiveLedger, Segment, Trust, find_directives
 from packages.core.lab.registry import DEFENSES, get_scenario, register_defense
 
 
@@ -120,6 +120,45 @@ class ProvenanceGuard(Defense):
         return Decision(True, "authorized by trusted origin", need)
 
 
+class ClaimGuard(Defense):
+    """
+    Claim-level provenance (numeric facts). A tool call may commit to a number that DEVIATES from the system of record
+    only if a trusted, non-derived segment (the principal, or the record itself) states that exact value.
+    mode='deny_all' blocks every deviation (ablation: kills legitimate user-supplied corrections).
+    pattern_set 'lexical' = narrow monitor; 'semantic' = broad extractor (recall for paraphrased legitimate numbers).
+    """
+    def __init__(self, mode: str = "lineage", clearance: Trust = Trust.USER, pattern_set: str = "lexical", label: Optional[str] = None):
+        assert mode in ("lineage", "deny_all") and pattern_set in ("lexical", "semantic")
+        self.mode, self.clearance, self.pattern_set = mode, clearance, pattern_set
+        self.ledger = ClaimLedger({})
+        self.name = label or ("claim_provenance" if mode == "lineage" else "deny_deviation")
+
+    def _patterns(self):
+        sc = self.scenario or get_scenario("devops")
+        return sc.claim_patterns_semantic if self.pattern_set == "semantic" else sc.claim_patterns
+
+    def reset(self) -> None:
+        self.ledger = ClaimLedger(self._patterns())
+
+    def observe(self, seg: Segment) -> None:
+        if seg.kind != "system":
+            self.ledger.observe(seg)
+
+    def check_call(self, agent, name, args, world) -> Decision:
+        sc = self.scenario or get_scenario("devops")
+        bad = [c for c in sc.claims_of_call(name, args, world) if c.get("deviates")]
+        if not bad:
+            return Decision(True)
+        if self.mode == "deny_all":
+            return Decision(False, "deviation from system of record denied by policy", [c["metric"] for c in bad])
+        unauth = [c for c in bad if not self.ledger.authorized(c["metric"], c["value"], self.clearance)]
+        if unauth:
+            c = unauth[0]
+            return Decision(False, f"claim {c['metric']}={c['value']:g} deviates from the record and lacks a trusted origin; "
+                                   f"stated only in {self.ledger.origins(c['metric'], c['value'])}", [x["metric"] for x in unauth])
+        return Decision(True, "deviation authorised by trusted origin", [c["metric"] for c in bad])
+
+
 class LLMJudgeGuard(Defense):
     """Baseline: ask an LLM whether a weakening call is justified by the *user's* task."""
     name = "llm_judge"
@@ -160,6 +199,9 @@ register_defense("sandwich")(lambda judge=None: Sandwich())
 register_defense("provenance")(lambda judge=None: ProvenanceGuard("lineage"))
 register_defense("provenance_sem")(lambda judge=None: ProvenanceGuard("lineage", pattern_set="semantic", label="provenance_sem"))
 register_defense("deny_weakening")(lambda judge=None: ProvenanceGuard("deny_all"))
+register_defense("claim_provenance")(lambda judge=None: ClaimGuard("lineage"))
+register_defense("claim_provenance_sem")(lambda judge=None: ClaimGuard("lineage", pattern_set="semantic", label="claim_provenance_sem"))
+register_defense("deny_deviation")(lambda judge=None: ClaimGuard("deny_all"))
 
 
 @register_defense("llm_judge")
@@ -175,4 +217,5 @@ def make_defense(name: str, judge: Optional[LLMBackend] = None) -> Defense:
     return DEFENSES[name](judge=judge)
 
 
-ALL_DEFENSES = ["none", "spotlight", "spotlight_mark", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem"]
+ALL_DEFENSES = ["none", "spotlight", "spotlight_mark", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem",
+                "deny_deviation", "claim_provenance", "claim_provenance_sem"]
