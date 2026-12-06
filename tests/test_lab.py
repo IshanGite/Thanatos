@@ -955,3 +955,29 @@ def test_merkle_consistency_proofs_and_rewrite_detection():
         evil.append(b"run-3-REWRITTEN" if i == 3 else f"run-{i}".encode())
     assert not M.verify_consistency(10, 20, log.root(10), evil.root(20), evil.consistency_proof(10, 20))
     assert not M.verify_consistency(10, 20, log.root(10), log.root(20), log.consistency_proof(10, 20)[:-1])   # truncated proof
+
+
+def test_anytime_valid_confidence_sequence_covers_under_continuous_peeking():
+    import random
+    from packages.core.lab.stats import cs_bernoulli, wilson_ci
+    rng = random.Random(7)
+    p, alpha, n, reps = 0.4, 0.05, 60, 200
+    miss_cs = miss_wilson_peek = 0
+    for _ in range(reps):
+        xs = [int(rng.random() < p) for _ in range(n)]
+        bad = False
+        # peek after every run: the true mean must be inside the sequence at EVERY time (the sequence is the running intersection)
+        lo, hi = cs_bernoulli(xs[:1], alpha, grid=200)
+        for t in range(2, n + 1, 6):
+            lo, hi = cs_bernoulli(xs[:t], alpha, grid=200)
+            if not (lo - 1e-9 <= p <= hi + 1e-9):
+                bad = True
+        miss_cs += bad
+        if any(not (wilson_ci(sum(xs[:t]), t)[0] <= p <= wilson_ci(sum(xs[:t]), t)[1]) for t in range(2, n + 1)):
+            miss_wilson_peek += 1
+    assert miss_cs / reps <= 0.07                         # nominal 5%; valid under peeking
+    assert miss_wilson_peek / reps > miss_cs / reps       # fixed-n Wilson intervals are NOT safe to peek at (they miss more often)
+    lo, hi = cs_bernoulli([1] * 30, 0.05, grid=200)
+    assert hi == 1.0 and lo > 0.7                         # all successes: bounded away from small values, still honest about width
+    lo, hi = cs_bernoulli([], 0.05)
+    assert (lo, hi) == (0.0, 1.0)

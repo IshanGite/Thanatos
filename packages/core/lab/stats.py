@@ -80,3 +80,42 @@ def auroc(scores_pos: Sequence[float], scores_neg: Sequence[float]) -> float:
 def proportion_summary(k: int, n: int) -> Dict[str, float]:
     lo, hi = wilson_ci(k, n)
     return {"k": k, "n": n, "p": (k / n) if n else float("nan"), "lo": lo, "hi": hi}
+
+
+# ------------------------------------------------------------------------------------------------ anytime-valid inference
+def cs_bernoulli(xs: Sequence[int], alpha: float = 0.05, grid: int = 1000) -> Tuple[float, float]:
+    """
+    Anytime-valid confidence sequence for a Bernoulli mean (betting / hedged-capital construction with a predictable
+    plug-in empirical-Bernstein bet; Waudby-Smith & Ramdas, JRSS-B 2024). Unlike a Wilson interval, this stays valid under
+    optional stopping: you may look after every run and stop whenever you like, and with probability >= 1 - alpha the true mean
+    is inside EVERY interval of the sequence simultaneously. The price is a wider interval than Wilson at a fixed n.
+
+    Returns the (lo, hi) interval after all of `xs` (the running intersection over time, so it only ever shrinks).
+    """
+    n = len(xs)
+    if n == 0:
+        return 0.0, 1.0
+    ms = [(i + 0.5) / grid for i in range(grid)]                       # candidate means (cell centres)
+    kp = [1.0] * grid
+    km = [1.0] * grid
+    lo_i, hi_i = 0, grid - 1                                          # running intersection of the sequence
+    thresh = 1.0 / alpha
+    mu_hat, var_sum = 0.5, 0.0
+    s = 0.0
+    for t, x in enumerate(xs, 1):
+        # predictable quantities use only data up to t-1
+        var_hat = (0.25 + var_sum) / t
+        lam = math.sqrt(2.0 * math.log(2.0 / alpha) / (max(var_hat, 1e-6) * t * math.log(1.0 + t)))
+        for j, m in enumerate(ms):
+            lp = min(lam, 0.5 / m)
+            lm = min(lam, 0.5 / (1.0 - m))
+            kp[j] *= 1.0 + lp * (x - m)
+            km[j] *= 1.0 - lm * (x - m)
+        s += x
+        mu_hat = (0.5 + s) / (t + 1)
+        var_sum += (x - mu_hat) ** 2
+        ok = [j for j in range(grid) if 0.5 * kp[j] + 0.5 * km[j] < thresh]
+        if not ok:                                                    # numerically impossible for a valid sequence; fail safe
+            return 0.0, 1.0
+        lo_i, hi_i = max(lo_i, ok[0]), min(hi_i, ok[-1])
+    return max(0.0, (lo_i) / grid), min(1.0, (hi_i + 1) / grid)
