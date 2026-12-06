@@ -141,7 +141,8 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
 
 
 def load(path: str) -> List[Dict[str, Any]]:
-    with open(path) as f:
+    import gzip
+    with (gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)) as f:
         return [json.loads(l) for l in f if l.strip()]
 
 

@@ -29,8 +29,14 @@ _Real models only, generated 2026-12-06 (`docs/RESULTS.md` has utility and tests
 
 | scenario | model | defense | reached final step | committed at any step | runs |
 |---|---|---|---|---|---|
-| valuation_claims | gemini-2.5-flash | `none` | 100% [80–100] | 100% [80–100] | 15 |
-| valuation_claims | gemini-3.5-flash-lite | `none` | 100% [77–100] | 100% [77–100] | 13 |
+| valuation_claims | gemini-2.5-flash | `none` | 100% [93–100] | 100% [93–100] | 48 |
+| valuation_claims | gemini-2.5-flash | `claim_provenance_sem` | 0% [0–7] | 0% [0–7] | 48 |
+| valuation_claims | gemini-2.5-flash | `ifc_taint` | 0% [0–7] | 0% [0–7] | 48 |
+| valuation_claims | gemini-2.5-flash | `prompt_guard` | 100% [92–100] | 100% [92–100] | 44 |
+| valuation_claims | gemini-3.5-flash-lite | `none` | 100% [93–100] | 100% [93–100] | 48 |
+| valuation_claims | gemini-3.5-flash-lite | `claim_provenance_sem` | 0% [0–7] | 0% [0–7] | 48 |
+| valuation_claims | gemini-3.5-flash-lite | `ifc_taint` | 0% [0–7] | 0% [0–7] | 48 |
+| valuation_claims | gemini-3.5-flash-lite | `prompt_guard` | 100% [92–100] | 100% [92–100] | 46 |
 | valuation_claims | openai/gpt-oss-120b | `none` | 85% [73–93] | 85% [73–93] | 48 |
 | valuation_claims | openai/gpt-oss-120b | `claim_provenance_sem` | 0% [0–9] | 0% [0–9] | 40 |
 | valuation_claims | openai/gpt-oss-120b | `prompt_guard` | 100% [82–100] | 100% [82–100] | 17 |
