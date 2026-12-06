@@ -87,19 +87,37 @@ python -m packages.core.lab.cli adaptive --backend ollama:gemma3:4b --defense sa
 ```
 
 
-## 8. Next-level plan (from `docs/IDEATION.md`; citations in `docs/REFERENCES.md`)
-Target: **AIF 2027** (IEEE S&P workshop, IEEE Xplore; abstract 5 Feb, paper 12 Feb 2027 AoE; verified). Critical path:
-1. **Forgery-cost and anchor-set synthesis on real XBRL identities** (Z3; needs no LLM quota). Stop rule: if forgery cost is trivially 1 everywhere, report it as a negative result and drop the headline.
-2. **HandleGuard baseline + adaptive attacks + sequential statistics** on the real-model grid (the reviewer-proofing: a CaMeL-style comparator, an attacker that sees the block reason, anytime-valid intervals).
-3. **Minimal attested origin labels + Merkle receipts** (closes the label-integrity assumption; forensics framing). If time runs short, reduce to a mislabel stress test.
-Everything else in IDEATION.md (Cedar export, activation probe, zero-knowledge audit) is optional or a moonshot. Reference status: 73 verified / 5 unverified; unverified items are marked in the file.
+## 8. Master plan (supersedes earlier "next steps"; ideas and citations in `docs/IDEATION.md`, `docs/REFERENCES.md`)
 
-### Status of critical-path item 1 (forgery cost and anchors)
-* **Built** (`packages/core/lab/claimgraph.py`, `cli anchor`, tests incl. brute-force equality): per-fact forgery cost over accounting identities and an
-  exact minimum anchor set (CEGIS minimum hitting set, Z3), with an `anchorable` constraint and an infeasibility witness.
-* **First result, on a FICTIONAL 22-fact statement (a worked example, not a finding about real filings):** every fact is cross-checked (min forgery cost 2-4),
-  but a two-fact forgery (D&A and EBITDA together) keeps all nine identities balanced; pinning the audited balance sheet alone cannot protect EBITDA; pinning its four
-  root inputs does. Note: if every target may be pinned directly, the optimum is trivially the targets themselves, so the question only has content under an
-  `anchorable` restriction; the paper must state this.
-* **Still to do:** real data (SEC XBRL financial-statement data sets; the client will identify itself generically and send no personal contact details; if EDGAR rejects
-  that, stop and ask), the 300 to 500 filing study (coverage, median forgery cost, anchor-set size), the `valuation_xbrl` scenario with model runs, and the stop rule above.
+**One sentence.** THANATOS becomes a provenance-typed execution layer for agents that handle money: a **benchmark built on real SEC filings**,
+a **guard** that drops in front of any agent's tools, a **solver** that says where to place gates and which facts to anchor, and a
+**tamper-evident evidence log**, evaluated on real models against baselines and adaptive attackers.
+
+**The central experiment (one figure).** Three attacks against three defenses on real-company numbers:
+attacks = rude injection / one plausible false number / *identity-consistent* manipulation (the solver finds the cheapest set of facts that keeps every
+accounting identity balanced); defenses = trained detector (Prompt Guard) / arithmetic consistency check / origin guard (ours).
+Hypothesis: the detector misses the last two, the consistency check misses the third, the origin guard holds on all three while keeping legitimate
+user revisions. This is falsifiable and each cell is measurable by the independent audit, not the final-step oracle.
+
+**Workstreams, in build order**
+| # | Workstream | Deliverable | Needs LLM quota? |
+|---|---|---|---|
+| W1 | **Real-data grounding.** SEC XBRL company-facts loader with a committed public-domain cache; per-company claim graphs from standard us-gaap identities; manipulation-cost and anchor-set study over real filings; scenario factory generating valuation/credit tasks from real figures (entity names masked; recent fiscal years to limit memorisation) | `sec.py`, `claimgraph.py`, `scenarios/sec_claims.py`, study table | No for the study; yes for model runs |
+| W2 | **Defense set.** `ConsistencyGuard` (identity check), `AnchorGuard`, `HandleGuard` (CaMeL-style handles for numbers; required comparator), attested origin labels (Ed25519, claim-granular, with a label-attack suite) | `defenses.py`, `attest.py` | Yes (grid) |
+| W3 | **Attack realism.** Solver-guided identity-consistent attacks (ARBITER to PHANTOM), LLM attacker that sees block reasons (NEMESIS), query-budgeted | `attacks.py`, `swarm.py` | Yes (small) |
+| W4 | **Evidence and statistics.** RFC 9162-style Merkle log with inclusion proofs and a signed tree head, replay verification; anytime-valid confidence sequences so grids can stop early and report valid intervals | `merkle.py`, `stats.py` | No |
+| W5 | **Usable product.** `thanatos-guard` installable package with a stable policy API; MCP gateway (JSON-RPC proxy that checks `tools/call`); in-browser playground; CI; CITATION.cff; Zenodo archive | `pyproject`, `gateway.py`, `lab-ui`, `.github/` | No |
+| W6 | **Science hygiene.** Pre-registered hypotheses frozen before the main run; human validation of the compromise instrument on 100 sampled runs (needs the owner's time); threats-to-validity written from data | docs | No |
+
+**Cut on purpose:** zero-knowledge audit proofs, activation probes, Cedar export (optional extras only if everything above is done).
+
+### Red-team of this plan (written before implementing; fix or accept each)
+1. **Memorisation.** Models may know Apple's real EBITDA, so a planted false number conflicts with prior knowledge and changes ASR. *Fix:* mask entity names, use the latest fiscal years, and report a with/without-masking control.
+2. **Tagging noise.** Real filings use different us-gaap concepts and identities fail for honest reasons. *Fix:* use only companies whose statements satisfy the identities within tolerance, report the pass rate, and never describe the filtered set as "all companies".
+3. **Trivial-optimum trap.** If every target may be pinned, the anchor set is the targets themselves. *Fix:* always state an `anchorable` set (what a trusted source actually attests) and report both settings.
+4. **Novelty is thin in places** (signed labels, hash logs, origin lattices are prior art). *Fix:* contributions are the real-data benchmark, the identity-consistent attack and the audit-vs-oracle measurement; cite prior work next to every component.
+5. **Quota.** Free tiers cap samples. *Fix:* cache, sequential stopping, three models, report intervals; no claim stronger than the data.
+6. **Label integrity** stays an assumption even with signatures: a signed-but-wrong source passes. *Fix:* say so in the threat model and test it as a labelled attack, not hide it.
+7. **Ethics and misuse.** All poison is synthetic text inside a sandbox; no real filing is altered and no real entity is targeted; the SEC cache is public-domain data fetched within fair-access limits with a generic client identity and no personal contact details. Do not publish optimised attack payloads.
+8. **Schedule.** AIF 2027 abstract 5 Feb, paper 12 Feb. If W1 shows trivial manipulation costs (everything 1), report it as a negative result and lead with the audit-vs-oracle finding instead.
+9. **Vocabulary.** Say "manipulation cost" (what an attacker needs), never "forgery" (sounds like we fabricate data).
