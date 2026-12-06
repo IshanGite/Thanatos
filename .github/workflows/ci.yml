@@ -1,0 +1,23 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install (only what the tests import)
+        run: pip install pytest "z3-solver>=4.12" "networkx>=3.3" "pydantic>=2.8" "fastapi>=0.112" httpx
+      - name: Test (no network, no API keys)
+        run: python -m pytest -p no:warnings -q

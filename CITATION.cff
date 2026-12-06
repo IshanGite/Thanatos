@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use THANATOS, please cite it as below."
+title: "THANATOS: origin-tracked guardrails for AI agent pipelines in finance and tech"
+type: software
+version: 0.2.0
+date-released: 2026-12-06
+license: MIT
+repository-code: "https://github.com/IshanGite/Thanatos"
+authors:
+  - family-names: Gite
+    given-names: Ishan
+  - family-names: Gupta
+    given-names: Harsh
+  - family-names: Gode
+    given-names: Omkar
+  - family-names: Dewangan
+    given-names: Ayush
+keywords:
+  - prompt injection
+  - fact poisoning
+  - provenance
+  - multi-agent systems
+  - LLM agents
+  - formal verification
+  - finance
