@@ -59,7 +59,7 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 | Finance scenarios: trading_desk, deal_diligence, finance | ✅ (sim-validated; real-model runs pending) |
 | **Real-LLM pilot** (`results/pilot_gemma3_4b.jsonl`) | ⏳ running in background |
 | Multi-model main grid (≥3 models, 30 trials) | ⬜ TODO |
-| Second scenario (finance or healthcare RAG) for external validity | ⬜ TODO |
+| Second and third domains for external validity (finance + valuation/credit fact-poisoning) | ⬜ TODO |
 | Claim-level provenance + `valuation_claims` scenario (numeric fact poisoning) | ✅ sim-validated (directive guard blind, claim guard 0 ASR); real-model runs pending |
 | Free-tier multi-provider testing: `pool:`/`cache:` backends, presets, quota handling, `plan`/`power` CLI | ✅ mock-tested; live runs need your keys |
 | SMT consistency check over claims (arithmetic constraints, e.g. EV = multiple × EBITDA) | ⬜ future work |

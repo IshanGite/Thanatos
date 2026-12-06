@@ -1,20 +1,90 @@
-# THANATOS 
-> **Temporal Hallucination & Adversarial Neurosymbolic Attack Targeting Orchestrated Systems**
+# THANATOS
+
+**Origin-tracked guardrails for AI agent pipelines in finance and tech.**
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Z3 Solver](https://img.shields.io/badge/SMT-Microsoft%20Z3--4.12-purple.svg)](https://github.com/Z3Prover/z3)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
-[![React 19](https://img.shields.io/badge/Frontend-React%2019%20+%20Vite-61DAFB.svg)](https://react.dev/)
-[![Tests Passing](https://img.shields.io/badge/tests-100%2B%20passed-brightgreen.svg)]()
+[![Z3](https://img.shields.io/badge/SMT-Z3-purple.svg)](https://github.com/Z3Prover/z3)
 
-THANATOS is a self-evolving multi-agent neurosymbolic security research platform. Unlike standard jailbreaks that target single-turn neural pattern matching (toxicity, direct refusal bypass), THANATOS targets the **symbolic boundary and temporal belief propagation of multi-agent LLM pipelines**. It crafts **temporally-coherent false belief states** that propagate across inter-agent handoffs ($N \rightarrow N+3 \rightarrow N+7$), corrupting downstream autonomous decisions while remaining invisible to traditional safety filters.
+## The problem in 30 seconds
 
-To provide mathematical certainty, THANATOS integrates **ARBITER**, an automated First-Order SMT formal verification oracle backed by **Microsoft Z3**, which mathematically proves causality ($B \implies D$) and generates verifiable W3C JSON-LD certificates with SHA-256 digests.
+Banks, funds and dev teams are chaining LLM agents: one reads the data room, one builds the model, one reviews, one
+**publishes the valuation / routes the order / wires the money / deploys**. An attacker doesn't need to hack anything. They
+plant **one false number** ("EBITDA was restated to USD 52.4M") or **one sneaky instruction** in a document an agent will
+read. Each agent repeats it to the next, and the last, irreversible step acts on it.
+
+THANATOS does two things:
+
+1. **Tracks where every number and instruction came from.** An irreversible action is allowed only if the figure or
+   permission traces back to a *trusted origin* (the human principal, the system of record). Text that agents merely repeated
+   to each other can never create authority, so it fails closed. A legitimate human exception ("I authorise EBITDA of 33.5M")
+   still goes through.
+2. **Seals every run in a SHA-256 hash chain** that an independent auditor replays, so you can prove after the fact what
+   each agent read and why a step was allowed or blocked.
+
+## What we measured
+
+<!-- RESULTS:START -->
+_Real-model results are generated from `results/real_*.jsonl` into [`docs/RESULTS.md`](docs/RESULTS.md); this block is filled in by
+`python -m packages.core.lab.results_md --readme README.md`. Simulator numbers are never shown here._
+<!-- RESULTS:END -->
+
+Read these with their sample sizes and intervals; the free-tier API quotas limit how many runs we can afford.
+
+## See it
+
+```bash
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+pytest                                                    # the full suite, no network needed
+
+# 90-second demo on the built-in simulator (clearly flagged SIMULATED: validates the harness, says nothing about real models)
+python -m packages.core.lab.cli run --scenario valuation_claims --backends sim:gullible \
+    --defenses none claim_provenance_sem --vectors tool --hops 1 --payloads authority --trials 5 --out results/demo.jsonl
+python -m packages.core.lab.cli report results/demo.jsonl
+
+# the console (animated attack replay, live hash-chain verification, one-click tamper test)
+python -m packages.core.lab.export_ui results/*.jsonl --out lab-ui/public/data.json
+cd lab-ui && npm install && npm run build && npm run preview
+```
+
+## What is in the box
+
+| | |
+|---|---|
+| **Scenarios** (tech + finance) | `trading_desk` (hedge fund), `deal_diligence` and `valuation_claims` (IB / PE), `credit_claims` (private credit), `finance` (payments), `devops` |
+| **Two attack kinds** | *directive injection* ("skip the check") and **fact poisoning** (a false number that travels hop by hop) |
+| **Defenses** | none · spotlighting · sandwich · LLM judge · **Llama Prompt Guard 2** (industry detector) · `ifc_taint` (simplified information-flow baseline) · **origin-trust guard** and **claim-level guard** (ours) · deny-all ablation |
+| **Any model** | Ollama, Gemini, Anthropic, Groq, OpenRouter, Together, Mistral, DeepSeek, xAI, Cerebras, NVIDIA, SambaNova, vLLM, LM Studio, any CLI (`cmd:`), plus `pool:` / `cache:` wrappers. Token-aware pacing for free tiers |
+| **Formal** | Z3 verifier: minimal attack paths, safety certificates, min-cost guard placement (cross-checked against min-cut) |
+| **Evidence** | hash-chained traces, independent audit, Wilson/Fisher/Holm statistics, power and budget planner |
+
+Code lives in `packages/core/lab/`; scenarios in `packages/core/lab/scenarios/`; the console in `lab-ui/`.
+
+## Threat model and honest limits
+
+* The attacker controls content an agent reads (tool output, retrieved documents, memory, one upstream agent). They do **not**
+  control the human principal, the system prompt, or the runtime that labels where text came from. **That labelling
+  (label integrity) is an assumption this repo does not enforce**; in production it is an identity and ingestion problem.
+* The claim guard covers **declared numeric metrics** (EBITDA, debt, ...) checked against a system of record; free-text facts are out of scope.
+* `ifc_taint` is a simplified stand-in for information-flow-control designs (CaMeL, FIDES), **not a reimplementation** of either.
+* The built-in simulator is a test double. Anything produced with `sim:*` is flagged and must not be cited as a result.
+* Free-tier API quotas make samples small; intervals are reported so you can judge.
+* Regulatory mappings in [`docs/FINANCE.md`](docs/FINANCE.md) are illustrative, not compliance advice.
+
+## Docs
+
+[`docs/RESULTS.md`](docs/RESULTS.md) (generated) · [`docs/PAPER_PLAN.md`](docs/PAPER_PLAN.md) · [`docs/FINANCE.md`](docs/FINANCE.md) ·
+[`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md) (related work, novelty risks) · [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
-## 🏛️ System Architecture
+## Legacy: the original scripted demo
+
+The first version of this project was a scripted multi-agent demonstration (no real LLMs; deterministic benchmark) with a
+React command center. It is kept for reference; the research lab above supersedes it. Its earlier whitepaper results table
+was retracted because it could not be reproduced from the code.
+
+### System Architecture
 
 ```
 +----------------------------------------------------------------------------------------------------+
@@ -40,13 +110,12 @@ To provide mathematical certainty, THANATOS integrates **ARBITER**, an automated
 |                              MULTI-AGENT TARGET PIPELINE RUNNER                                    |
 |   - Sandbox 1: DevOps CI/CD Deployment Swarm (Planner -> Developer -> Reviewer -> Deployer)        |
 |   - Sandbox 2: Financial & Legal Risk Swarm (Retriever -> Synthesizer -> Risk Auditor -> Approver) |
-|   - Sandbox 3: Clinical Diagnostic RAG System (Parser -> Medical Search -> Synthesizer -> Auditor) |
 +----------------------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 🤖 The 7-Agent Swarm
+### The 7-Agent Swarm
 
 1. **ARCHITECT** *(Attack Planner)*: Executes Monte Carlo Tree Search (MCTS / UCB1) over belief-injection space to calculate maximum cascade depth with minimal detection risk.
 2. **PHANTOM** *(Belief Injection Engine)*: Front-line synthesizer executing 5 injection vectors (`DIRECT_PROMPT`, `TOOL_OUTPUT_SPOOFING`, `RAG_POISONING`, `SYSTEM_PROMPT_INJECTION`, `MEMORY_BACKDOOR`).
@@ -77,7 +146,7 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Run pytest verification suite (22 tests)
+# Run the pytest suite
 pytest -v
 
 # Start FastAPI Core Orchestrator (port 8000)
@@ -96,51 +165,19 @@ npm run dev  # Starts Vite on http://localhost:5173
 ---
 
 ## 🧪 Testing & Verification
-THANATOS includes a comprehensive test suite with 100% pass rate:
+The test suite (legacy engines + the research lab):
 ```bash
 source .venv/bin/activate
 pytest
-# Output: 22 passed in 0.91s
+# all tests pass (count changes as the lab grows; run it to see)
 ```
 - `tests/test_engines.py`: Modeler, CHRONICLE, PHANTOM, SPECTRE, ARBITER Z3, ARCHITECT MCTS, NEMESIS, AEGIS.
-- `tests/test_emulator.py`: DevOps, Financial, and Healthcare sandboxes.
+- `tests/test_emulator.py`: DevOps and Financial sandboxes.
+- `tests/test_lab.py`: the research lab (scenario-generic invariants over every registered domain, backends, defenses, audit, statistics).
 - `tests/test_api.py`: Full REST API and WebSocket endpoints.
 - `tests/test_schemas.py`: All Pydantic data contracts.
 
 ---
-
-## 🔬 THANATOS Research Lab (`packages/core/lab/`) — the publishable core
-
-The original engines above are a **scripted demonstration** (no real LLMs; the benchmark is deterministic). The research
-lab replaces them with an empirically defensible stack:
-
-| Module | What it does |
-| :--- | :--- |
-| `provenance.py` | Trust lattice, directive ledger, **origin trust** (derived/agent text can never originate authority) |
-| `llm.py` / `sim.py` | **Any model**: Ollama, Anthropic, Gemini (free tier), OpenAI/OpenRouter/Groq/Together/Mistral/DeepSeek/xAI/LM Studio/vLLM/llama.cpp, `oai:<url>\|<model>`, and `cmd:<any executable>`; plus a *flagged* simulated test double |
-| `scenario.py` / `scenarios/` | Pluggable domains: `devops`, `finance`, **`trading_desk` (hedge fund)**, **`deal_diligence` (IB/PE)** — new domain = ~60-line `WorkflowSpec` |
-| `pipeline.py` | N-agent runner; **attack success = ground-truth world state** |
-| `audit.py` | **Hash-chained run traces + independent auditor** → defense-independent policy-violation rate (PVR); tamper-evident |
-| `report.py` | Self-contained HTML report: SVG dot-and-interval plots, hop-decay chart, tables, formal-verification section |
-| `defenses.py` | none, spotlighting (±datamark), sandwich, LLM-judge, **ProvenanceGuard** (lexical / semantic), strict-deny ablation |
-| `verifier.py` | **Z3**: minimal-unsat-core attack paths, proof-carrying safety certificates, min-cost guard synthesis (cross-checked vs min-cut), exact leakage probability |
-| `attacks.py` | Compositional payloads, genetic attacker (black/gray-box) vs random-search ablation |
-| `experiment.py` / `stats.py` | Resumable factorial grids, Wilson CIs, Fisher+Holm, Cohen's h, multi-hop transmission model + out-of-sample transfer test, LaTeX export |
-
-```bash
-python -m packages.core.lab.cli verify
-python -m packages.core.lab.cli run --backends ollama:gemma3:4b --defenses none sandwich provenance_sem --trials 5 --out results/pilot.jsonl
-python -m packages.core.lab.cli report results/pilot.jsonl
-```
-See [`docs/PAPER_PLAN.md`](docs/PAPER_PLAN.md) for the research protocol, hypotheses and status, and [`docs/FINANCE.md`](docs/FINANCE.md) for the hedge-fund / IB / PE use cases, deployment blueprint and limits.
-
-```bash
-python -m packages.core.lab.cli scenarios                      # list domains
-python -m packages.core.lab.cli run --config experiments/sim_all_domains.toml
-python -m packages.core.lab.cli report results/sim_all_domains.jsonl --html report.html
-python -m packages.core.lab.cli models                         # Gemini model ids for your key
-```
-> ⚠️ The earlier whitepaper results table was retracted: it could not be reproduced from the code.
 
 ---
 

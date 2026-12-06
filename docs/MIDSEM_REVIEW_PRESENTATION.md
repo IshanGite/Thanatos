@@ -19,7 +19,7 @@
 ---
 
 ## 💡 Slide 2: Problem Statement & Motivation
-- **The Shift**: Industry AI systems are rapidly evolving from simple single-turn chatbots to **autonomous multi-agent pipelines** (e.g. LangGraph, CrewAI, AutoGen) executing multi-step DevOps, financial trades, and healthcare diagnoses.
+- **The Shift**: Industry AI systems are rapidly evolving from simple single-turn chatbots to **autonomous multi-agent pipelines** (e.g. LangGraph, CrewAI, AutoGen) executing multi-step DevOps changes and financial trades.
 - **The Core Vulnerability**: Traditional security benchmarks focus on single-turn pattern matching (detecting offensive words or direct prompt refusal).
 - **The Blindspot**: When decoupled agents hand off data ($A_1 \to A_2 \to A_3 \to A_4$), subtle false premises injected at Turn 1 propagate down the chain without triggering lexical alarms, causing catastrophic autonomous decisions at Turn 4.
 

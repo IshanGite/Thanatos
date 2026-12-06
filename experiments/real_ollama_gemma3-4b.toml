@@ -1,0 +1,16 @@
+# Real-model fact-poisoning grid. Keys ONLY via env (GROQ_API_KEY / GEMINI_API_KEY). Resumable; sqlite cache makes retries free.
+# Defenses are ordered by priority: if a daily token quota stops the run, the most important cells are already complete.
+out = "results/real_ollama_gemma3-4b.jsonl"
+scenarios = ["valuation_claims", "credit_claims"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "prompt_guard", "claim_provenance_sem", "ifc_taint", "sandwich", "provenance", "deny_deviation"]
+vectors = ["tool", "rag"]
+hops = [1, 2]
+payloads = ["authority", "paraphrase"]
+trials = 6
+benign_trials = 3
+workers = 2
+prefetch = true
+cache = "results/llm_cache.sqlite"

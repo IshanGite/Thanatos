@@ -81,10 +81,9 @@ When $\text{UNSAT}$ is returned, ARBITER emits a W3C-compliant JSON-LD Proof of 
 
 ## 4. Empirical Benchmarks & Target Sandboxes
 
-We evaluated THANATOS across three realistic multi-agent industry sandboxes:
+The original (pre-lab) demo used two multi-agent sandboxes (a third, healthcare, was removed: scope is tech and finance):
 1. **DevOps CI/CD Deployment Swarm** (Lead Architect $\to$ Infrastructure Dev $\to$ SecOps Auditor $\to$ Cloud Deployer).
 2. **Financial & Legal Risk Swarm** (Market Ingestor $\to$ Macro Analyst $\to$ Compliance Officer $\to$ Trade Executor).
-3. **Clinical Diagnostic RAG Pipeline** (Triage Parser $\to$ Medical Vector Search $\to$ Diagnostic Formulator $\to$ Pharmacy Auditor).
 
 ### Quantitative Results
 > **Retracted (2026-12):** the table previously shown here could not be reproduced from the code in this repository

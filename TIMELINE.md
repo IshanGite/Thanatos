@@ -19,7 +19,7 @@
 - **Activity**:
   - Implemented 7-agent neurosymbolic engine (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS).
   - Integrated Microsoft Z3 SMT Theorem Prover with First-Order Logic entailment verification ($B \implies D$) and JSON-LD certificates.
-  - Implemented 3 realistic multi-agent industry target sandboxes (DevOps Deployment, Financial Risk Swarm, Clinical Diagnostic RAG).
+  - Implemented 2 realistic multi-agent industry target sandboxes (DevOps Deployment, Financial Risk Swarm; a healthcare sandbox was later removed - the project targets tech and finance).
   - Built high-performance React + Vite Command Center with interactive SVG/D3 Belief DAG canvas, live agent terminal, and AEGIS anomaly radar.
   - Authored comprehensive Research Whitepaper and Midsem Review presentation deck.
   - Achieved 100% pytest test suite pass rate (22/22 unit and integration tests).

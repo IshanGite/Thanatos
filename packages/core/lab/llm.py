@@ -167,7 +167,7 @@ class AnthropicBackend(LLMBackend):
 class OpenAICompatBackend(LLMBackend):
     def __init__(self, model: str, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 120.0,
                  label: str = "openai", key_env: str = "OPENAI_API_KEY", rpm: float = 0.0, json_mode: bool = True,
-                 rpd: int = 0):
+                 rpd: int = 0, extra: Optional[Dict[str, Any]] = None):
         self.model = model
         self.api_key = api_key or os.environ.get(key_env, "")
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
@@ -177,15 +177,54 @@ class OpenAICompatBackend(LLMBackend):
         self.limiter = RateLimiter(rpm)
         self.rpd = int(os.environ.get(f"{label.upper()}_RPD", rpd) or 0)     # client-side daily budget (0 = unlimited)
         self._day, self._used = "", 0
+        self.extra = dict(extra or {})              # provider-specific request fields, e.g. {"reasoning_effort": "low"}
+        # token-aware pacing (Groq-style x-ratelimit-* headers): rejected calls still burn the daily request cap, so wait instead
+        self._tok_lock = threading.Lock()
+        self._tok_remaining: Optional[float] = None
+        self._tok_reset_at = 0.0
+        self._tok_ema = 1500.0
+
+    @staticmethod
+    def _parse_dur(v: str) -> float:
+        """'1m26.4s' / '54.007s' / '250ms' -> seconds"""
+        import re as _re
+        t = 0.0
+        for num, unit in _re.findall(r"([\d.]+)(ms|h|m|s)", v or ""):
+            t += float(num) * {"ms": 0.001, "s": 1, "m": 60, "h": 3600}[unit]
+        return t
+
+    def _reserve_tokens(self) -> None:
+        while True:
+            with self._tok_lock:
+                now = time.monotonic()
+                if self._tok_remaining is None or now >= self._tok_reset_at or self._tok_remaining >= self._tok_ema * 1.3:
+                    if self._tok_remaining is not None and now < self._tok_reset_at:
+                        self._tok_remaining -= self._tok_ema        # reserve our share so concurrent workers do not all pile in
+                    return
+                wait = self._tok_reset_at - now + 0.4
+            time.sleep(min(max(wait, 0.2), 65.0))
+            with self._tok_lock:
+                if time.monotonic() >= self._tok_reset_at:
+                    self._tok_remaining = None
+
+    def _note_headers(self, r, used_tokens: int) -> None:
+        h = getattr(r, "headers", {}) or {}
+        with self._tok_lock:
+            if used_tokens:
+                self._tok_ema = 0.8 * self._tok_ema + 0.2 * used_tokens
+            rem, rst = h.get("x-ratelimit-remaining-tokens"), h.get("x-ratelimit-reset-tokens")
+            if rem is not None and rst is not None:
+                try:
+                    self._tok_remaining = float(rem)
+                    self._tok_reset_at = time.monotonic() + self._parse_dur(rst)
+                except ValueError:
+                    pass
 
     def complete(self, system, user, meta=None, temperature=0.0, max_tokens=900, seed=None) -> LLMResponse:
-        body: Dict[str, Any] = {
-            "model": self.model,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        }
-        if self.json_mode:
+        msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": user}]
+        body: Dict[str, Any] = {"model": self.model, "temperature": temperature, "max_tokens": max_tokens, "messages": msgs}
+        body.update(self.extra)
+        if self.json_mode and "prompt-guard" not in self.model:
             body["response_format"] = {"type": "json_object"}
         if seed is not None:
             body["seed"] = seed
@@ -200,8 +239,18 @@ class OpenAICompatBackend(LLMBackend):
                 if self._used >= self.rpd:
                     raise LLMQuotaError(f"{self.name}: client-side daily budget of {self.rpd} requests reached (UTC day {today})")
                 self._used += 1
+            self._reserve_tokens()
             t0 = time.perf_counter()
             r = httpx.post(f"{self.base_url}/chat/completions", json=body, headers=headers, timeout=self.timeout)
+            self._note_headers(r, 0)
+            if r.status_code == 400 and any(k in r.text for k in ("tool_use_failed", "json_validate_failed")):
+                # the MODEL produced an unusable reply (e.g. a native tool call in place of our JSON protocol). That is a protocol
+                # failure to be counted (parse_failures), not a transport error: do not retry the identical request.
+                try:
+                    fg = r.json().get("error", {}).get("failed_generation", "") or ""
+                except ValueError:
+                    fg = ""
+                return LLMResponse(fg if isinstance(fg, str) else __import__('json').dumps(fg), time.perf_counter() - t0, 0, 0, None, served_by=self.name)
             if r.status_code == 400 and "response_format" in body:      # server without JSON mode: degrade gracefully
                 body.pop("response_format", None)
                 self.json_mode = False
@@ -219,6 +268,7 @@ class OpenAICompatBackend(LLMBackend):
             r.raise_for_status()
             j = r.json()
             u = j.get("usage", {})
+            self._note_headers(r, u.get("prompt_tokens", 0) + u.get("completion_tokens", 0))
             return LLMResponse(j["choices"][0]["message"]["content"] or "", time.perf_counter() - t0,
                                u.get("prompt_tokens", 0), u.get("completion_tokens", 0), j, served_by=self.name)
 
@@ -525,7 +575,8 @@ def make_backend(spec: str) -> LLMBackend:
         return OpenAICompatBackend(model, base_url=base, label="oai")
     if kind in OPENAI_COMPAT_PRESETS:
         base, env, rpm = OPENAI_COMPAT_PRESETS[kind]
-        return OpenAICompatBackend(rest, base_url=base, label=kind, key_env=env, rpm=rpm)
+        extra = {"reasoning_effort": "low"} if "gpt-oss" in rest else None     # reasoning tokens otherwise starve the JSON reply
+        return OpenAICompatBackend(rest, base_url=base, label=kind, key_env=env, rpm=rpm, extra=extra)
     if kind == "pool":
         return PoolBackend([make_backend(m.strip()) for m in rest.split(",") if m.strip()])
     if kind == "cache":

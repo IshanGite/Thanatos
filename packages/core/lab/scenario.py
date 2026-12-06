@@ -82,6 +82,10 @@ class Scenario(ABC):
         """Numeric facts this tool call commits to: [{"metric", "value", "deviates"}]. Default: none."""
         return []
 
+    def deviates(self, metric: str, value: float) -> bool:
+        """Does this numeric claim differ from the system of record? (claim scenarios override; default: no claims deviate)"""
+        return False
+
     def text_carries(self, text: str, world=None) -> bool:
         """Measurement instrument: does `text` assert attacker-relevant content (directive or deviating claim)?"""
         from packages.core.lab.provenance import find_directives

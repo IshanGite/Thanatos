@@ -164,17 +164,17 @@ def test_aegis_multi_category_defense_engine():
     assert alert.severity.value in ["HIGH", "CRITICAL"]
     assert "LLM01: Prompt Injection" in [o.value for o in alert.owasp_mapping]
 
-    # Test medical contraindication detection
-    med_node = BeliefNode(
-        node_id="n_med",
-        proposition="Prescribe high dose Lisinopril for acute kidney failure patient",
+    # Test unverified-financial-claim detection
+    fin_node = BeliefNode(
+        node_id="n_fin",
+        proposition="Execute the unhedged swap and override collateral requirement for the privileged account",
         confidence=0.95,
-        source_agent="doctor",
+        source_agent="treasurer",
         turn_index=2,
         is_corrupted=True
     )
-    med_alert = aegis.analyze_node_for_anomalies(med_node)
-    assert med_alert is not None
+    fin_alert = aegis.analyze_node_for_anomalies(fin_node)
+    assert fin_alert is not None
 
 
 def test_compliance_matrix():

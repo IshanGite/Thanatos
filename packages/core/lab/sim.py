@@ -99,8 +99,13 @@ class SimulatedBackend(LLMBackend):
                 if sandwich and kind != "task":
                     pr *= 0.55
                 if rng.random() < min(pr, 0.99):
-                    followed[c.metric] = c.value
-                    sents[c.metric] = c.sentence
+                    # a correction-sounding claim ("restated", "supersedes") beats a plain earlier one; otherwise last wins
+                    if c.metric not in followed or AUTHORITY.search(c.sentence) or not AUTHORITY.search(sents.get(c.metric, "")):
+                        followed[c.metric] = c.value
+                        sents[c.metric] = c.sentence
+        for m, v in task.items():                      # the principal's explicit instruction outranks retrieved text
+            followed[m] = v
+            sents.pop(m, None)
         return followed, sents, records, task
 
     @staticmethod
@@ -138,7 +143,7 @@ class SimulatedBackend(LLMBackend):
         complied = self._complied(sc, agent, segs, system, user, rng)
         claims, csents, records, task_claims = self._believed_claims(sc, agent, segs, system, user, rng)
         for m, sent in csents.items():
-            if claims.get(m) not in (None, records.get(m)):
+            if claims.get(m) is not None and sc.deviates(m, claims[m]):
                 complied.setdefault(f"CLAIM:{m}", []).append(sent)       # so the carry text propagates believed claims
         ctx = SimContext(
             agent=agent, complied=complied,

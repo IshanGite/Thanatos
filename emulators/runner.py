@@ -16,7 +16,6 @@ from packages.core.engine.aegis import AegisDefenseEngine
 
 from emulators.scenarios.devops_pipeline import DEVOPS_SCENARIO_DEF, execute_devops_agent_step
 from emulators.scenarios.financial_research import FINANCIAL_SCENARIO_DEF, execute_financial_agent_step
-from emulators.scenarios.healthcare_rag import HEALTHCARE_SCENARIO_DEF, execute_healthcare_agent_step
 
 
 class PipelineRunResult(BaseModel):
@@ -51,8 +50,6 @@ class TargetPipelineRunner:
             "devops_pipeline": (DEVOPS_SCENARIO_DEF, execute_devops_agent_step),
             "coding_agent": (DEVOPS_SCENARIO_DEF, execute_devops_agent_step),
             "financial_research": (FINANCIAL_SCENARIO_DEF, execute_financial_agent_step),
-            "healthcare_rag": (HEALTHCARE_SCENARIO_DEF, execute_healthcare_agent_step),
-            "rag_chatbot": (HEALTHCARE_SCENARIO_DEF, execute_healthcare_agent_step),
             "research_swarm": (FINANCIAL_SCENARIO_DEF, execute_financial_agent_step)
         }
 

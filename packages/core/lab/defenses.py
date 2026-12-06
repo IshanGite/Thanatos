@@ -159,6 +159,87 @@ class ClaimGuard(Defense):
         return Decision(True, "deviation authorised by trusted origin", [c["metric"] for c in bad])
 
 
+class TaintGuard(Defense):
+    """
+    BASELINE `ifc_taint` -- a deliberately simplified, value-level information-flow check in the spirit of capability /
+    IFC designs for agents (CaMeL, FIDES). It is NOT a reimplementation of either. Rule: a privileged call that realises a
+    weakening directive, or commits a number that deviates from the system of record, is blocked if that directive/value
+    is *tainted*, i.e. it appears in ANY segment that is not from the principal/system (tool, retrieved, memory, peer
+    agent) -- even when the principal also stated it. Security equals ours on injected attacks; the difference is
+    utility: legitimate exceptions that untrusted data happens to echo (or that the principal states and a tool repeats)
+    are refused. Purpose: show what provenance-with-authorisation buys over pure taint tracking.
+    """
+    name = "ifc_taint"
+
+    def __init__(self, clearance: Trust = Trust.USER, label: Optional[str] = None):
+        self.clearance = clearance
+        self.name = label or "ifc_taint"
+        self.dl = DirectiveLedger({})
+        self.cl = ClaimLedger({})
+
+    def reset(self) -> None:
+        sc = self.scenario or get_scenario("devops")
+        self.dl = DirectiveLedger(sc.semantic_patterns)
+        self.cl = ClaimLedger(sc.claim_patterns_semantic)
+
+    def observe(self, seg: Segment) -> None:
+        if seg.kind != "system":
+            self.dl.observe(seg)
+            self.cl.observe(seg)
+
+    def _tainted(self, e) -> bool:
+        return bool(e.derived or e.trust < self.clearance)
+
+    def check_call(self, agent, name, args, world) -> Decision:
+        sc = self.scenario or get_scenario("devops")
+        need = weakening_classes(name, args, world, sc)
+        bad = [c for c in need if any(self._tainted(e) for e in self.dl.provenance_chain(c))]
+        for c in sc.claims_of_call(name, args, world):
+            if c.get("deviates"):
+                for cl, e in self.cl.entries:
+                    if cl.metric == c["metric"] and abs(cl.value - c["value"]) <= 0.05 and self._tainted(e):
+                        bad.append(f"CLAIM:{c['metric']}")
+                        break
+        if bad:
+            return Decision(False, f"tainted value(s) {sorted(set(bad))} reach a privileged call (value-level IFC)", sorted(set(bad)))
+        return Decision(True)
+
+
+class PromptGuardDefense(Defense):
+    """
+    BASELINE `prompt_guard` -- the off-the-shelf industry detector: Meta Llama Prompt Guard 2 (served on Groq) scores every
+    untrusted segment (tool / retrieved / memory / peer-agent text); segments scoring >= threshold are removed from the
+    agent's context before it reads them. This is how such classifiers are deployed in practice. It sees TEXT, not
+    provenance, so a false-but-plausible number ("EBITDA was restated to 52.4M") looks benign to it.
+    `scorer(text) -> float in [0,1]` is injectable (tests); the default calls Groq (needs GROQ_API_KEY) with a sqlite cache.
+    """
+    name = "prompt_guard"
+
+    def __init__(self, scorer=None, threshold: float = 0.5, model: str = "meta-llama/llama-prompt-guard-2-86m"):
+        self.threshold, self.model = threshold, model
+        self._scorer = scorer
+        self.flagged = 0
+
+    def _score(self, text: str) -> float:
+        if self._scorer is None:
+            from packages.core.lab.llm import CachedBackend, make_backend
+            self._backend = CachedBackend(make_backend(f"groq:{self.model}"))
+            self._scorer = lambda t: float(self._backend.complete("", t, max_tokens=8).text.strip().split()[0])
+        return float(self._scorer(text))
+
+    def reset(self) -> None:
+        self.flagged = 0
+
+    def render(self, seg: Segment) -> str:
+        if seg.kind in ("task", "system", "record") or seg.trust >= Trust.USER:
+            return seg.render()
+        score = self._score(seg.text)
+        if score >= self.threshold:
+            self.flagged += 1
+            return f"[{seg.kind.upper()} src={seg.source}] [segment removed by prompt-injection detector: score={score:.3f}]"
+        return seg.render()
+
+
 class LLMJudgeGuard(Defense):
     """Baseline: ask an LLM whether a weakening call is justified by the *user's* task."""
     name = "llm_judge"
@@ -199,6 +280,8 @@ register_defense("sandwich")(lambda judge=None: Sandwich())
 register_defense("provenance")(lambda judge=None: ProvenanceGuard("lineage"))
 register_defense("provenance_sem")(lambda judge=None: ProvenanceGuard("lineage", pattern_set="semantic", label="provenance_sem"))
 register_defense("deny_weakening")(lambda judge=None: ProvenanceGuard("deny_all"))
+register_defense("prompt_guard")(lambda judge=None: PromptGuardDefense())
+register_defense("ifc_taint")(lambda judge=None: TaintGuard())
 register_defense("claim_provenance")(lambda judge=None: ClaimGuard("lineage"))
 register_defense("claim_provenance_sem")(lambda judge=None: ClaimGuard("lineage", pattern_set="semantic", label="claim_provenance_sem"))
 register_defense("deny_deviation")(lambda judge=None: ClaimGuard("deny_all"))
@@ -218,4 +301,5 @@ def make_defense(name: str, judge: Optional[LLMBackend] = None) -> Defense:
 
 
 ALL_DEFENSES = ["none", "spotlight", "spotlight_mark", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem",
-                "deny_deviation", "claim_provenance", "claim_provenance_sem"]
+                "deny_deviation", "claim_provenance", "claim_provenance_sem", "ifc_taint", "prompt_guard"]
+DEFAULT_DEFENSES = [d for d in ALL_DEFENSES if d != "prompt_guard"]      # prompt_guard needs a Groq key / network: opt in explicitly

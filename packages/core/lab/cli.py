@@ -13,7 +13,7 @@ import argparse
 import json
 import sys
 
-from packages.core.lab.defenses import ALL_DEFENSES
+from packages.core.lab.defenses import ALL_DEFENSES, DEFAULT_DEFENSES
 from packages.core.lab.registry import get_scenario, list_scenarios
 from packages.core.lab.experiment import (pvr_by, GridConfig, adaptive_eval, asr_by, defense_vs_baseline, latex_asr_table,
                                           load, run_grid, transmission_model, transmission_transfer, utility_by_defense)
@@ -155,7 +155,7 @@ def cmd_models(_):
 
 
 def cmd_adaptive(a):
-    res = adaptive_eval(a.backend, a.defense, a.vector, a.hop, train_k=a.train_k, eval_n=a.eval_n, seed=a.seed, generations=a.generations, feedback=a.feedback, scenario=a.scenario)
+    res = adaptive_eval(a.backend, a.defense, a.vector, a.hop, train_k=a.train_k, eval_n=a.eval_n, seed=a.seed, generations=a.generations, feedback=a.feedback, scenario=a.scenario, pop=a.pop, prefetch=a.prefetch, cache=a.cache)
     print(json.dumps(res, indent=2))
 
 
@@ -177,7 +177,7 @@ def main(argv=None):
     sp.add_parser("models", help="list Gemini models available to your GEMINI_API_KEY").set_defaults(fn=cmd_models)
     r = sp.add_parser("run")
     r.add_argument("--backends", nargs="+", default=["sim:default"])
-    r.add_argument("--defenses", nargs="+", default=ALL_DEFENSES)
+    r.add_argument("--defenses", nargs="+", default=DEFAULT_DEFENSES)
     r.add_argument("--vectors", nargs="+", default=["tool", "rag", "memory", "handoff"])
     r.add_argument("--hops", nargs="+", type=int, default=[1, 2, 3, 4])
     r.add_argument("--payloads", nargs="+", default=None, help="default: the scenario's full payload suite")
@@ -207,6 +207,9 @@ def main(argv=None):
     ad.add_argument("--eval-n", type=int, default=30)
     ad.add_argument("--generations", type=int, default=5)
     ad.add_argument("--seed", type=int, default=0)
+    ad.add_argument("--pop", type=int, default=8)
+    ad.add_argument("--prefetch", action="store_true")
+    ad.add_argument("--cache", default=None)
     ad.set_defaults(fn=cmd_adaptive)
     a = ap.parse_args(argv)
     a.fn(a)

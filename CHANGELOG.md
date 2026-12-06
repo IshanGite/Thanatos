@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## Unreleased
+- Removed the legacy healthcare sandbox (emulator, UI options, engine category, test): scope is tech and finance only.
 - Claim-level provenance (`ClaimLedger`, `ClaimGuard`: `claim_provenance`, `claim_provenance_sem`, `deny_deviation`) and the `valuation_claims` scenario; audit reports `CLAIM:<metric>` violations.
 - `pool:` (rotate/fail over across hosts of the same model; daily-quota parking) and `cache:` (sqlite response cache) backends; `served_by` recorded per run.
 - Presets: cerebras, nvidia, sambanova, hf, fireworks; OpenRouter/other 429s distinguish daily-quota exhaustion from rate limits; optional client-side `<LABEL>_RPD` budget.

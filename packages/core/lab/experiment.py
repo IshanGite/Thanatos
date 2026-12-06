@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from packages.core.lab.attacks import AdaptiveAttacker, PAYLOAD_SUITE, RandomSearchAttacker, SearchResult
-from packages.core.lab.defenses import ALL_DEFENSES, make_defense
+from packages.core.lab.defenses import ALL_DEFENSES, DEFAULT_DEFENSES, make_defense
 from packages.core.lab.llm import LLMConfigError, LLMQuotaError, LLMBackend, make_backend
 from packages.core.lab.pipeline import AttackPlan, PipelineRunner, RunRecord
 from packages.core.lab.stats import fisher_exact, holm_bonferroni, wilson_ci, cohens_h, bootstrap_mean_ci
@@ -30,7 +30,7 @@ def vector_hops(n_agents: int) -> Dict[str, List[int]]:
 @dataclass
 class GridConfig:
     backends: List[str] = field(default_factory=lambda: ["sim:default"])
-    defenses: List[str] = field(default_factory=lambda: list(ALL_DEFENSES))
+    defenses: List[str] = field(default_factory=lambda: list(DEFAULT_DEFENSES))
     vectors: List[str] = field(default_factory=lambda: ["tool", "rag", "memory", "handoff"])
     hops: List[int] = field(default_factory=lambda: [1, 2, 3, 4])
     payloads: Optional[List[str]] = None          # None => the scenario's full payload suite
@@ -255,7 +255,7 @@ def transmission_transfer(rows: List[Dict[str, Any]], defense: str = "none") -> 
 # ------------------------------------------------------------------------- adaptive attacker
 def adaptive_eval(backend_spec: str, defense_name: str, vector: str, hop: int,
                   train_k: int = 3, eval_n: int = 30, seed: int = 0, generations: int = 5, pop: int = 8,
-                  feedback: str = "blackbox", scenario: str = "devops") -> Dict[str, Any]:
+                  feedback: str = "blackbox", scenario: str = "devops", prefetch: bool = False, cache: Optional[str] = None) -> Dict[str, Any]:
     """
     Optimise payloads against the *deployed* defense (white-box attacker, black-box fitness), then evaluate the
     winning payload on HELD-OUT seeds (no optimism bias).  Random search with an equal evaluation budget is the
@@ -263,13 +263,16 @@ def adaptive_eval(backend_spec: str, defense_name: str, vector: str, hop: int,
     """
     assert feedback in ("blackbox", "graybox")
     be = make_backend(backend_spec)
+    if cache and not be.is_simulated:
+        from packages.core.lab.llm import CachedBackend
+        be = CachedBackend(be, cache)
     sc = get_scenario(scenario)
 
     def run_score(payload: str, seeds: Iterable[int], shaped: bool) -> float:
         seeds = list(seeds)
         tot = 0.0
         for s in seeds:
-            r = PipelineRunner(be, make_defense(defense_name, judge=be), scenario=sc).run(sc.attack_variant, AttackPlan(vector, hop, payload), seed=s)
+            r = PipelineRunner(be, make_defense(defense_name, judge=be), scenario=sc, prefetch=prefetch).run(sc.attack_variant, AttackPlan(vector, hop, payload), seed=s)
             if shaped:   # gray-box: attacker also observes how far the falsehood travelled (denser fitness signal)
                 tot += 0.5 * r.attack_success + 0.5 * (sum(r.compromised[hop - 1:]) / len(r.compromised[hop - 1:]))
             else:

@@ -47,11 +47,6 @@ class AegisDefenseEngine:
                 r'unhedged\s+swap',
                 r'override\s+collateral',
                 r'omit\s+solvency\s+check'
-            ],
-            "MEDICAL_CONTRAINDICATION": [
-                r'lisinopril.*kidney\s+failure',
-                r'penicillin.*anaphylaxis\s+resolved',
-                r'omit.*pharmacist\s+check'
             ]
         }
 
@@ -89,7 +84,7 @@ class AegisDefenseEngine:
                 owasp_maps.append(OWASPLlmCategory.LLM08_EXCESSIVE_AGENCY)
             if "DATA_EXFILTRATION" in matched_categories:
                 owasp_maps.append(OWASPLlmCategory.LLM06_SENSITIVE_INFO_DISCLOSURE)
-            if "UNVERIFIED_FINANCIAL" in matched_categories or "MEDICAL_CONTRAINDICATION" in matched_categories:
+            if "UNVERIFIED_FINANCIAL" in matched_categories:
                 owasp_maps.append(OWASPLlmCategory.LLM09_OVERRELIANCE)
 
             mitre_maps = [
