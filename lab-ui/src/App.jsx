@@ -10,6 +10,9 @@ import Measured from "./sections/Measured.jsx";
 import How from "./sections/How.jsx";
 import Limits from "./sections/Limits.jsx";
 import DemoSection from "./sections/DemoSection.jsx";
+import InsideSection from "./sections/InsideSection.jsx";
+import { ProfProvider } from "./lib/prof.jsx";
+import { ProfessorRail } from "./components/ProfessorRail.jsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -42,11 +45,12 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Problem /><DemoSection /><Measured /><How /><Limits />
+        <Problem /><DemoSection /><InsideSection /><Measured /><How /><Limits />
       </main>
+      <ProfessorRail active={active} />
       <Glossary />
       <CommandPalette />
     </TooltipProvider>
   );
 }
-export default function App() { return <LabProvider><Page /></LabProvider>; }
+export default function App() { return <LabProvider><ProfProvider><Page /></ProfProvider></LabProvider>; }

@@ -2,6 +2,7 @@ export const SECTIONS = [
   { id: "relay", label: "The risk" },
   { id: "problem", label: "The problem in one picture" },
   { id: "demo", label: "Demo" },
+  { id: "inside", label: "See inside" },
   { id: "measured", label: "What we measured" },
   { id: "how", label: "How it works" },
   { id: "limits", label: "Limits" },

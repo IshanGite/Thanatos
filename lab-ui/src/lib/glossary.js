@@ -28,5 +28,11 @@ export const GLOSSARY = [
   { id: "real", plain: "Real model", gloss: "A real AI model produced this, not a scripted stand-in.", tech: "REAL" },
   { id: "sim", plain: "Simulated", gloss: "Scripted stand-in agents run by the harness. Useful for coverage, never mixed with real results.", tech: "SIMULATED" },
   { id: "labels", plain: "We trust the channel labels", gloss: "We assume the system tags each message's source honestly. If an attacker can forge the label, the check fails.", tech: "label-integrity assumption" },
+  { id: "mcts", plain: "Planning by trial", gloss: "Try a few options, see which pay off, and spend more attempts on the promising ones.", tech: "Monte Carlo tree search (UCT)" },
+  { id: "mincut", plain: "Fewest checkpoints", gloss: "The cheapest set of checkpoints that cuts every route from outside text to a point of no return.", tech: "minimum cut / guard placement" },
+  { id: "merkle", plain: "Public log of runs", gloss: "Fingerprints of many runs combined into one root. A short path of hashes proves a run is inside.", tech: "Merkle tree (RFC 9162)" },
+  { id: "temporal", plain: "Origin must come first", gloss: "A number can only be authorised by something seen earlier in the same run.", tech: "temporal non-retroactivity" },
+  { id: "identity", plain: "Accounting rule", gloss: "An equation every real statement obeys, for example profit plus depreciation equals EBITDA.", tech: "accounting identity" },
+  { id: "solver", plain: "Solver", gloss: "A program that searches for numbers satisfying a set of equations, or proves none exist.", tech: "Z3 SMT solver" },
 ];
 export const gl = (id) => GLOSSARY.find((g) => g.id === id);

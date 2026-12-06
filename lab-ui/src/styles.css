@@ -54,6 +54,7 @@
   --poison: #ff4a3d;
   --poison-t: #ff6b5e;
   --seal: #c3ccdb;
+  --struct: #8aa0c8;
   --agent: #98a4b8;
   --blue: #98a4b8;
   --amber: #7c889c;
@@ -346,3 +347,15 @@ p, li, figcaption { text-wrap: pretty; }
 @media (max-width: 760px) {.hero-flat { padding: 26vh 2vw 56vh; }
  }
 
+
+/* ---- PROFESSOR MODE rail ---- */
+.prof { position: fixed; z-index: 60; right: 0; top: var(--bar, 56px); bottom: 0; width: 344px; background: #090d14; border-left: 1px solid var(--hair2); display: flex; flex-direction: column; }
+body.prof-on main, body.prof-on footer { padding-right: 344px; }
+@media (max-width: 1099px) {
+  .prof { top: auto; left: 0; width: auto; max-height: 46vh; border-left: 0; border-top: 1px solid var(--hair2); }
+  body.prof-on main, body.prof-on footer { padding-right: 0; padding-bottom: 44vh; }
+}
+.struct-line { stroke: var(--struct); }
+
+svg[data-sans] text { font-family: var(--font-sans); }
+svg[data-sans] text.mono, svg[data-sans] .mono text { font-family: var(--font-mono); }

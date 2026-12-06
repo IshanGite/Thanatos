@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/parity.test.mjs tests/merkle.test.mjs tests/replay.test.mjs",
+    "test": "node --test tests/parity.test.mjs tests/merkle.test.mjs tests/replay.test.mjs tests/inside.test.mjs",
     "export": "cd .. && . .venv/bin/activate && python -m packages.core.lab.export_ui results/real_*.jsonl results/pilot_gemma3_4b.jsonl results/sim_all_domains.jsonl results/sim_valuation_claims.jsonl --out lab-ui/public/data.json --traces-out lab-ui/public/traces.json"
   },
   "dependencies": {
@@ -29,6 +29,7 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "d3-array": "^3.2.5",
+    "d3-hierarchy": "^3.1.3",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "gsap": "^3.15.1",

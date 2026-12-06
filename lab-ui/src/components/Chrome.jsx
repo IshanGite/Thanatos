@@ -10,6 +10,8 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Kbd } from "./kit.jsx";
+import { Switch } from "@/components/ui/switch";
+import { useProf } from "../lib/prof.jsx";
 
 export function useActiveSection(ready = true) {
   const [active, setActive] = useState("relay");
@@ -33,6 +35,7 @@ export function useActiveSection(ready = true) {
 
 export function TopBar() {
   const { data, setGlossary, setPalette } = useLab();
+  const { on, setOn } = useProf();
   const real = realSets(data);
   const totalRuns = real.reduce((a, d) => a + d.n_runs, 0);
   const models = new Set(real.flatMap((d) => d.backends)).size;
@@ -44,6 +47,9 @@ export function TopBar() {
         <TooltipContent>Headline numbers come from real model runs. Simulated runs are shown separately and always labelled.</TooltipContent>
       </Tooltip>
       <span className="sp" />
+      <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-[var(--ink2)] transition-colors hover:text-foreground">
+        <Switch checked={on} onCheckedChange={setOn} aria-label="Professor mode" /><span className="hide-s">Professor mode</span>
+      </label>
       <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" onClick={() => scrollToId("demo")}>Demo</Button>
       <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setGlossary(true)}>Glossary <Kbd>G</Kbd></Button>
       <Button size="sm" variant="outline" className="font-mono text-[11px] uppercase tracking-wider" onClick={() => setPalette(true)} aria-label="Search and jump">Search <Kbd className="hide-s">{"\u2318"}K</Kbd></Button>
@@ -108,6 +114,7 @@ export function Glossary() {
 
 export function CommandPalette() {
   const { palette, setPalette, setGlossary } = useLab();
+  const { on: profOn, setOn: setProf } = useProf();
   useEffect(() => {
     const k = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); return; }
@@ -129,6 +136,7 @@ export function CommandPalette() {
         </CommandGroup>
         <CommandGroup heading="Do">
           <CommandItem onSelect={() => go(() => setGlossary(true))}>Open the glossary<CommandShortcut>G</CommandShortcut></CommandItem>
+          <CommandItem onSelect={() => go(() => setProf(!profOn))}>{profOn ? "Turn professor mode off" : "Turn professor mode on"}</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Words">
           {GLOSSARY.map((t) => (<CommandItem key={t.id} value={`word ${t.plain} ${t.tech}`} onSelect={() => go(() => setGlossary(t.id))}>{t.plain}<CommandShortcut>{t.tech}</CommandShortcut></CommandItem>))}

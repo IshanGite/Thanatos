@@ -14,6 +14,7 @@ import json
 import os
 from typing import Any, Dict, List
 
+from packages.core.lab import audit as _audit
 from packages.core.lab import merkle as M
 from packages.core.lab.claimgraph import _solve_manipulation, anchor_set, cost_profile
 from packages.core.lab.sec import UNIVERSE, graph, statement
@@ -43,7 +44,8 @@ def swarm_section(scenario: str = "valuation_claims", budget: int = 40, seed: in
     dfd = keep["defended"][0]
     events = [{"i": i, "t": e["t"], "kind": e.get("kind") or e.get("name"), "source": e.get("source") or e.get("agent"),
                "text": _clip(e.get("text", "")) if e["t"] == "seg" else "", "hash": e["h"][:12],
-               "claims": e.get("claims") if e["t"] == "call" else None} for i, e in enumerate(und.trace)]
+               "claims": e.get("claims") if e["t"] == "call" else None,
+               "c": _audit._canon(e), "h_full": e["h"]} for i, e in enumerate(und.trace)]
     all_runs = keep["undefended"] + keep["defended"]
     leaves = [M.leaf_hash(r.trace_root.encode()) for r in all_runs]
     idx = all_runs.index(und)
@@ -63,7 +65,7 @@ def swarm_section(scenario: str = "valuation_claims", budget: int = 40, seed: in
         "spectre": rep["spectre"],
         "aegis": rep["aegis"],
         "nemesis": rep["nemesis"],
-        "chronicle": {"events": events, "runs": len(all_runs), "root": log.root().hex(), "run_index": idx,
+        "chronicle": {"events": events, "genesis": _audit.GENESIS, "trace_root": und.trace_root, "runs": len(all_runs), "root": log.root().hex(), "run_index": idx,
                       "leaf": leaves[idx].hex(), "proof": [p.hex() for p in proof], "size": len(all_runs),
                       "temporal": {"nodes": [{"id": n, **{k: v for k, v in d.items() if k in ("time", "kind", "source", "trust", "event")}} for n, d in dag.nodes(data=True)],
                                    "edges": [{"src": u, "dst": v, **d} for u, v, d in dag.edges(data=True)],
