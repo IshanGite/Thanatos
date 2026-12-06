@@ -8,11 +8,9 @@ import Doors from "./Doors.jsx";
 import Decay from "./Decay.jsx";
 import Seal from "./Seal.jsx";
 import Replay from "./Replay.jsx";
-import Roles from "./Roles.jsx";
 
 const emb = (C) => () => <EmbedCtx.Provider value={true}><C /></EmbedCtx.Provider>;
 const ITEMS = [
-  { id: "roles", title: "The seven roles", render: () => <Roles /> },
   { id: "blind", title: "Why text detectors miss it", render: emb(Blind) },
   { id: "gate", title: "The fix: ask who said it", render: emb(Gate) },
   { id: "doors", title: "Safe and still useful", render: emb(Doors) },

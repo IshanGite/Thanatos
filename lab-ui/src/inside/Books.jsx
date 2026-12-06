@@ -130,7 +130,7 @@ export default function Books({ sec, onNarr }) {
 
         {!narrow ? (
           <div ref={box} className="relative">
-            <svg data-sans viewBox="0 0 1040 525" className="block h-auto w-full" role="group" aria-label={`Statement of ${nice(s.name)} drawn as a graph: ${used.size} figures linked by ${s.identities.length} accounting rules`}>
+            <svg data-sans viewBox="0 0 1040 540" className="block h-auto w-full" role="group" aria-label={`Statement of ${nice(s.name)} drawn as a graph: ${used.size} figures linked by ${s.identities.length} accounting rules`}>
               {s.identities.map((idn) => {
                 const [ix, iy] = IPOS[idn.name] || [0, 0]; const r = res.find((x) => x.name === idn.name);
                 return idn.terms.map(([f]) => POS[f] && <line key={idn.name + f} x1={ix} y1={iy} x2={POS[f][0]} y2={POS[f][1]} stroke={r.ok ? (covered ? NODE.mint : NODE.struct) : NODE.red} strokeOpacity={r.ok ? (covered ? 0.7 : 0.45) : 0.95} strokeWidth={r.ok ? 1.3 : 2.4} />);

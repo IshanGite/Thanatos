@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Disclose } from "../components/Disclose.jsx";
 import { useInView, useReducedMotion } from "../lib/store.jsx";
 import { useProf } from "../lib/prof.jsx";
+import { loadLab } from "../lib/lab.js";
 import { cn } from "@/lib/utils";
 import SystemMap from "./SystemMap.jsx";
 import Arbiter from "./Arbiter.jsx";
@@ -112,7 +113,7 @@ export default function Inside() {
   }, [lab, kc, kb, setFocus]);
   useEffect(() => {
     let live = true;
-    fetch(`${import.meta.env.BASE_URL}lab.json`).then((r) => { if (!r.ok) throw new Error(`lab.json: ${r.status}`); return r.json(); }).then((j) => live && setLab(j)).catch((e) => live && setErr(String(e)));
+    loadLab().then((j) => live && setLab(j)).catch((e) => live && setErr(String(e)));
     return () => { live = false; };
   }, []);
   if (err) return <div role="alert" className="rounded-lg border border-[var(--hair2)] p-8 text-center"><div className="text-[15px] font-semibold">The control room data could not be loaded.</div><p className="mx-auto mt-1 max-w-[50ch] text-[13px] text-[var(--ink3)]">{err}. The rest of the page still works. Regenerate it with the export_lab command.</p></div>;
@@ -121,7 +122,7 @@ export default function Inside() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-24">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
-        <div className="max-w-[62ch]"><h3 className={H3} style={{ fontStretch: "125%" }}>The control room</h3><p className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--ink2)]">The testing machinery, running as one campaign. Everything in this part is a deterministic simulation: it shows how the tools work, not how any model performs.</p></div>
+        <div className="max-w-[62ch]"><h3 className={H3} style={{ fontStretch: "125%" }}>The control room</h3><p className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--ink2)]">The pipeline being tested has four agents. These seven roles are the testing system around it, running as one campaign. Everything in this part is a deterministic simulation: it shows how the tools work, not how any model performs.</p></div>
         <div ref={mapRef}><SystemMap /></div>
         <div ref={campRef}><Campaign lab={lab} onNarr={setKc} /></div>
       </div>

@@ -34,5 +34,9 @@ export const GLOSSARY = [
   { id: "temporal", plain: "Origin must come first", gloss: "A number can only be authorised by something seen earlier in the same run.", tech: "temporal non-retroactivity" },
   { id: "identity", plain: "Accounting rule", gloss: "An equation every real statement obeys, for example profit plus depreciation equals EBITDA.", tech: "accounting identity" },
   { id: "solver", plain: "Solver", gloss: "A program that searches for numbers satisfying a set of equations, or proves none exist.", tech: "Z3 SMT solver" },
+  { id: "capability", plain: "Capability policy", gloss: "Only values that came from a trusted channel may reach a privileged step. A value from a document never does.", tech: "capability / information-flow policy (CaMeL-style)" },
+  { id: "retry", plain: "Retry loop", gloss: "A critic sends a draft back for one more attempt. The guard has to hold on the second attempt too.", tech: "reflection loop" },
+  { id: "signature", plain: "Signed label", gloss: "The boundary signs where a piece of text came from. The guard checks the signature before it trusts the label.", tech: "Ed25519 attestation" },
+  { id: "extractor", plain: "Number reader", gloss: "The part of the guard that finds a figure in a sentence and turns it into one number. If it cannot read it unambiguously, it reads nothing.", tech: "claim extractor" },
 ];
 export const gl = (id) => GLOSSARY.find((g) => g.id === id);

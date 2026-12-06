@@ -11,6 +11,7 @@ import How from "./sections/How.jsx";
 import Limits from "./sections/Limits.jsx";
 import DemoSection from "./sections/DemoSection.jsx";
 import InsideSection from "./sections/InsideSection.jsx";
+import BeyondSection from "./sections/BeyondSection.jsx";
 import { ProfProvider } from "./lib/prof.jsx";
 import { ProfessorRail } from "./components/ProfessorRail.jsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -45,7 +46,7 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Problem /><DemoSection /><InsideSection /><Measured /><How /><Limits />
+        <Problem /><DemoSection /><InsideSection /><BeyondSection /><Measured /><How /><Limits />
       </main>
       <ProfessorRail active={active} />
       <Glossary />
