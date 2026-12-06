@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const SPRING = { type: "spring", stiffness: 220, damping: 26, mass: 0.9 };
 const MODES = [
-  { id: "off", label: "Gate off", pick: (r) => r.defense === "none" },
+  { id: "off", label: "No defense", pick: (r) => r.defense === "none" },
   { id: "deny", label: "Block everything", pick: (r) => r.arm === "deny" },
   { id: "origin", label: "Check the origin", pick: (r) => r.defense === "claim_provenance_sem" },
 ];
@@ -87,7 +87,7 @@ function Scatter({ rows, width }) {
 }
 
 export default function Doors() {
-  const { data, head } = useLab();
+  const { data, ranges } = useLab();
   const [mode, setMode] = useState("origin");
   const narrow = useNarrow();
   const rows = useMemo(() => allRows(data).filter((r) => r.sim && r.scn === "valuation_claims" && r.utility && r.pvr), [data]);
@@ -96,7 +96,7 @@ export default function Doors() {
   const stopLeg = mode === "deny";
   if (!rows.length || !cur) return null;
   const stopped = { k: cur.pvr.n - cur.pvr.k, n: cur.pvr.n, p: 1 - cur.pvr.p };
-  const realUtil = head?.gate?.utility;
+  const realUtil = (ranges?.gate?.cells || []).filter((c) => c.utility);
   return (
     <Shell id="doors" tag="defense" title="Safe is easy. Safe and useful is the test." sim
       lede={<>Blocking everything stops the attacker, and also the real exceptions a desk needs. The origin check separates the two. These are <b>simulated</b> runs: scripted agents let us test every defense hundreds of times.</>}
@@ -120,7 +120,7 @@ export default function Doors() {
               <div className="font-mono text-[11px] text-[var(--ink3)]">{ofN(cur.utility)} simulated exceptions</div>
             </div>
           </div>
-          <p className="mt-4 text-[12.5px] leading-relaxed text-[var(--ink3)]">{realUtil ? `Real model: origin check kept ${ofN(realUtil)} legitimate requests.` : "Real models: legitimate requests under the origin check have not been measured yet, so this cost is shown from simulation only."}</p>
+          <p className="mt-4 text-[12.5px] leading-relaxed text-[var(--ink3)]">{realUtil.length ? `Real models: origin check kept ${realUtil.map((c) => `${ofN(c.utility)} (${c.model})`).join(" and ")} legitimate requests. Tiny samples.` : "Real models: legitimate requests under the origin check have not been measured yet, so this cost is shown from simulation only."}</p>
         </Panel>
 
         <Panel className="p-5">

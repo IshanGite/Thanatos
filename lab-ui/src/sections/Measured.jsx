@@ -3,9 +3,9 @@ import { scaleLinear } from "@visx/scale";
 import { ParentSize } from "@visx/responsive";
 import { motion } from "motion/react";
 import { useLab, useReducedMotion } from "../lib/store.jsx";
-import { gapRows, ofN, pct, rangeText } from "../lib/data.js";
+import { gapRows, ofN, nEachLabel, fmtN } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
-import { BigPct } from "../components/common.jsx";
+import { BigRange, PerModel } from "../components/common.jsx";
 import { Disclose } from "../components/Disclose.jsx";
 import { ResultsTable } from "./Results.jsx";
 
@@ -38,22 +38,22 @@ function Dumbbell({ rows, width }) {
 }
 
 export default function Measured() {
-  const { data, head } = useLab();
+  const { data, ranges } = useLab();
   const rows = useMemo(() => gapRows(data), [data]);
-  if (!head) return null;
-  const u = head.undef.asr, g = head.gate?.asr;
+  if (!ranges?.undef) return null;
+  const U = ranges.undef, G = ranges.gate;
   return (
     <Shell id="measured" title="What we measured" lede="Real model runs, with and without the origin check.">
       <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <BigPct p={u.p} className="numeral text-[clamp(88px,9vw,140px)] leading-[0.9]" style={{ color: "var(--poison)" }} />
-          <div className="mt-3 text-[15px]">No defense</div>
-          <div className="mt-1 font-mono text-[12px] text-[var(--ink3)]">{ofN(u)} · likely {rangeText(u)} · {head.model}</div>
+        <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
+          <BigRange R={U} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--poison)" }} />
+          <div className="mt-6 text-[15px]">No defense</div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--ink3)]">{U.count} real models &middot; {nEachLabel(U)} <PerModel R={U} /></div>
         </div>
-        {g && <div className="lg:col-span-4">
-          <BigPct p={g.p} className="numeral text-[clamp(88px,9vw,140px)] leading-[0.9]" style={{ color: "var(--verified)" }} />
-          <div className="mt-3 text-[15px]">Origin check</div>
-          <div className="mt-1 font-mono text-[12px] text-[var(--ink3)]">{ofN(g)} · likely {rangeText(g)} · same model</div>
+        {G && <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
+          <BigRange R={G} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--verified)" }} />
+          <div className="mt-6 text-[15px]">Origin check</div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--ink3)]">{G.count} real models &middot; {nEachLabel(G)} <PerModel R={G} /></div>
         </div>}
       </div>
 

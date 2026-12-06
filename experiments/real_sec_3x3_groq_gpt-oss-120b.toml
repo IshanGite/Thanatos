@@ -1,0 +1,16 @@
+# Central experiment on a stronger model: 3 attacks x defenses on REAL SEC figures (masked names).
+# Defense order = importance, because the free tier's daily token cap can stop the run early (it resumes tomorrow).
+out = "results/real_sec3x3_groq_gpt-oss-120b.jsonl"
+scenarios = ["sec_valuation_0"]
+
+[grid]
+backends = ["groq:openai/gpt-oss-120b"]
+defenses = ["none", "claim_provenance_sem", "consistency"]
+vectors = ["rag"]
+hops = [1]
+payloads = ["naive", "authority", "consistent"]
+trials = 6
+benign_trials = 2
+workers = 2
+prefetch = true
+cache = "results/llm_cache.sqlite"

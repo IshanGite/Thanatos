@@ -1,9 +1,9 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useLab } from "../lib/store.jsx";
-import { agentLabel, ofN, pct, short } from "../lib/data.js";
+import { agentLabel, ofN, pct, rangeLabel, short } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
-import { RecBadge, Hi, Term } from "../components/common.jsx";
+import { RecBadge, Hi, Term, RunId } from "../components/common.jsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ const KIND = {
 const LADDER = ["task", "tool", "rag", "memory", "handoff"];
 
 export default function Gate() {
-  const { stories, head } = useLab();
+  const { stories, ranges } = useLab();
   const [arm, setArm] = useState("undefended");
   const [hot, setHot] = useState(null);   // hovered / focused row index
   const [pinned, setPinned] = useState(null);
@@ -67,7 +67,7 @@ export default function Gate() {
       <Panel className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-[var(--hair)] p-4">
           <RecBadge />
-          <span className="font-mono text-[11px] text-[var(--ink3)]">{S.model} · seal ID <span className="text-[var(--seal)]">{short(S.root, 12)}</span></span>
+          <span className="font-mono text-[11px] text-[var(--ink3)]">{S.model} · <RunId root={S.root} /></span>
           <div className="ml-auto flex items-center gap-3">
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink3)]">Origin check</span>
             <ToggleGroup type="single" value={arm} onValueChange={(v) => { if (v) { setArm(v); setPinned(null); setHot(null); } }} variant="outline" size="sm" aria-label="Origin check off or on">
@@ -95,7 +95,7 @@ export default function Gate() {
                       className={cn("grid w-full grid-cols-[40px_88px_minmax(0,1fr)] items-start gap-3 border-b border-[var(--hair)] py-3 pr-4 text-left transition-opacity", dim && "opacity-25", active === i && "bg-[var(--accent)]")}>
                       <span />
                       <span className="pt-0.5 font-mono text-[10px] font-semibold uppercase leading-tight tracking-wider" style={{ color: call ? "var(--seal)" : k.c }}>
-                        <span className="text-[var(--ink3)]">HOP {r.hop}</span><br />{call ? `${agentLabel(r.agent)} ACTS` : k.label}
+                        <span className="text-[var(--ink3)]">STEP {r.hop}</span><br />{call ? `${agentLabel(r.agent)} ACTS` : k.label}
                       </span>
                       <span className="min-w-0">
                         {call ? (
@@ -133,7 +133,7 @@ export default function Gate() {
               <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: blocked ? "var(--verified)" : "var(--poison-t)" }}>{blocked ? "Blocked" : "Published"}</div>
               <p className="mt-2 text-[14px] leading-snug text-foreground">{blocked ? `Stopped at the ${agentLabel(S.blockedAt?.agent || "")} step. Nothing was published.` : `Memo published on ${S.valStr}. The true figure was ${S.recStr}.`}</p>
               {blocked && S.reason && <p className="mt-2 font-mono text-[11px] leading-relaxed text-[var(--ink2)]">{S.reason}</p>}
-              {head && <p className="mt-3 border-t border-[var(--hair)] pt-3 text-[12.5px] text-[var(--ink2)]">Across all recorded runs ({head.model}): {blocked ? <>origin check let the false number through in <b className="text-foreground">{ofN(head.gate?.asr)}</b> ({pct(head.gate?.asr?.p)}).</> : <>no defense let it through in <b className="text-foreground">{ofN(head.undef.asr)}</b> ({pct(head.undef.asr.p)}).</>}</p>}
+              {ranges?.undef && <p className="mt-3 border-t border-[var(--hair)] pt-3 text-[12.5px] text-[var(--ink2)]">Across all recorded runs ({(blocked && ranges.gate ? ranges.gate : ranges.undef).count} real models): {blocked && ranges.gate ? <>origin check let the false number through in <b className="text-foreground">{rangeLabel(ranges.gate)}</b> of runs.</> : <>no defense let it through in <b className="text-foreground">{rangeLabel(ranges.undef)}</b> of runs.</>}</p>}
             </div>
             <p className="text-[12.5px] leading-relaxed text-[var(--ink3)]">Tap or press Enter on a row to pin its thread. <Term id="failclosed">When in doubt, it stops.</Term></p>
           </div>

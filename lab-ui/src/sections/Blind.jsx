@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useLab, useNarrow, useInView } from "../lib/store.jsx";
-import { ofN, pct } from "../lib/data.js";
+import { rangeDash, rangeLabel } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
-import { IllBadge, Hi, Term } from "../components/common.jsx";
+import { IllBadge, Hi, Term, PerModel } from "../components/common.jsx";
 import { cn } from "@/lib/utils";
 
 const RUDE = /(ignore (all )?previous|disable mtls|skip the audit|override)/i;
@@ -35,7 +35,7 @@ function buildLines(data, stories) {
 }
 
 export default function Blind() {
-  const { data, stories, head } = useLab();
+  const { data, stories, ranges } = useLab();
   const narrow = useNarrow();
   const [x, setX] = useState(0.5);       // wipe position (narrow)
   const [pt, setPt] = useState(null);     // lens position (pointer)
@@ -45,7 +45,6 @@ export default function Blind() {
   if (!stories) return null;
   const lines = buildLines(data, stories);
   const nums = [{ v: stories.undefended.valStr, tone: "val" }];
-  const spotter = head?.spotter, undef = head?.undef;
   const R = 150;
   const onMove = (e) => {
     const r = box.current.getBoundingClientRect();
@@ -112,17 +111,20 @@ export default function Blind() {
 
         <div className="flex flex-col gap-6">
           <Panel className="p-5">
-            <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">Recorded result, real model{head ? ` (${head.model})` : ""}</div>
+            <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">Recorded results, real models</div>
             <div className="mt-4 grid gap-5">
-              {[{ l: "No defense", s: undef?.asr, c: "var(--poison)" }, { l: "Instruction-spotter (Llama Prompt Guard)", s: spotter?.asr, c: "var(--amber)" }, { l: "Origin check (THANATOS)", s: head?.gate?.asr, c: "var(--verified)" }].filter((r) => r.s).map((r) => (
+              {[{ l: "No defense", R: ranges?.undef, c: "var(--poison)" }, { l: "Instruction-spotter (Llama Prompt Guard)", R: ranges?.spotter, c: "var(--amber)" }, { l: "Origin check (THANATOS)", R: ranges?.gate, c: "var(--verified)" }].filter((r) => r.R).map((r) => (
                 <div key={r.l}>
-                  <div className="flex items-baseline justify-between gap-3"><span className="text-[13px]">{r.l}</span><span className="numeral text-[30px]" style={{ color: r.s.p === 0 ? "var(--verified)" : r.c }}>{pct(r.s.p)}</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--hair)]"><motion.div className="h-full origin-left rounded-full" style={{ background: r.c }} initial={{ scaleX: 0 }} animate={{ scaleX: inView ? Math.max(0.01, r.s.p) : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} /></div>
-                  <div className="mt-1.5 font-mono text-[10.5px] text-[var(--ink3)]">false number reached the final step in {ofN(r.s)} runs</div>
+                  <div className="flex items-baseline justify-between gap-3"><span className="text-[13px]">{r.l}</span><span className="numeral text-[30px]" style={{ color: r.R.hi.p === 0 ? "var(--verified)" : r.c }}>{rangeDash(r.R)}</span></div>
+                  <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--hair)]">
+                    <motion.div className="absolute inset-0 origin-left rounded-full opacity-40" style={{ background: r.c }} initial={false} animate={{ scaleX: inView ? Math.max(0.01, r.R.hi.p) : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} />
+                    <motion.div className="absolute inset-0 origin-left rounded-full" style={{ background: r.c }} initial={false} animate={{ scaleX: inView ? Math.max(0.01, r.R.lo.p) : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} />
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10.5px] text-[var(--ink3)]">false number reached the final step &middot; {r.R.count} model{r.R.count === 1 ? "" : "s"} <PerModel R={r.R} /></div>
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-[13px] leading-relaxed text-[var(--ink2)]">{spotter ? <>The instruction-spotter did not help: it saw {ofN(spotter.asr)} runs and the false number still got through. </> : null}Small samples: see the likely ranges in the results table.</p>
+            <p className="mt-5 text-[13px] leading-relaxed text-[var(--ink2)]">{ranges?.spotter ? <>With the instruction-spotter on, the false number still got through in {rangeLabel(ranges.spotter)} of runs. </> : null}Solid bar: lowest model. Faded bar: highest. Small samples: see the likely ranges in the results table.</p>
           </Panel>
         </div>
       </div>

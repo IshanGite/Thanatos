@@ -10,8 +10,18 @@ const K = new Uint32Array([
 ]);
 const rotr = (x, n) => (x >>> n) | (x << (32 - n));
 
+/** SHA-256 of raw bytes (Uint8Array) -> Uint8Array(32). */
+export function sha256Bytes(bytes) {
+  const h = sha256Words(bytes);
+  const out = new Uint8Array(32);
+  const dv = new DataView(out.buffer);
+  h.forEach((x, i) => dv.setUint32(i * 4, x));
+  return out;
+}
 export function sha256Hex(str) {
-  const bytes = new TextEncoder().encode(str);
+  return Array.from(sha256Words(new TextEncoder().encode(str)), (x) => x.toString(16).padStart(8, "0")).join("");
+}
+function sha256Words(bytes) {
   const l = bytes.length;
   const padded = new Uint8Array(((l + 9 + 63) >> 6) << 6);
   padded.set(bytes);
@@ -40,7 +50,7 @@ export function sha256Hex(str) {
     }
     H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
   }
-  return Array.from(H, (x) => x.toString(16).padStart(8, "0")).join("");
+  return H;
 }
 
 /** Re-derive h_i = SHA256(h_{i-1} || canonical_json(event_i)) for a list of {c, h} (c = canonical JSON string). */

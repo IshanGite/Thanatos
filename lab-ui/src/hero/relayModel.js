@@ -2,7 +2,8 @@
 // recorded pair (undefended vs defended, same cell). Everything that is camera / staging is labelled ILLUSTRATION.
 
 export const BEATS = [0, 0.16, 0.34, 0.58, 0.78, 1];
-export const BEAT_NAMES = ["Relay", "Plant", "Spread", "Gate off", "Gate on"];
+export const BEAT_NAMES = ["Relay", "Plant", "Spread", "Check off", "Check on"];
+export const EXIT_AT = 0.9; // scroll progress where the scene is finished and the clean exit (fade to page background) begins
 export const XS = [-7.8, -2.6, 2.6, 7.8];
 export const XV = 13.4; // vault ring
 export const GX = 1.75; // gate offset from chamber centre

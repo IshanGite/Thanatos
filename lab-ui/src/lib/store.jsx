@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { headline, loadData, storyOf } from "./data.js";
+import { armRange, headline, loadData, storyOf } from "./data.js";
 
 const Ctx = createContext(null);
 export const useLab = () => useContext(Ctx);
@@ -46,6 +46,8 @@ export function LabProvider({ children }) {
   useEffect(() => { loadData().then(setData).catch((e) => setErr(String(e))); }, []);
 
   const head = useMemo(() => (data ? headline(data) : null), [data]);
+  // Headline numbers are ranges across all real models (see armRange), never one model's best case.
+  const ranges = useMemo(() => (data ? { undef: armRange(data, "none"), gate: armRange(data, "gate"), spotter: armRange(data, "spotter") } : null), [data]);
   // The replayed pair comes from the SAME cell as the headline number (same dataset, model and scenario), so the story and the statistic never disagree.
   const pair = useMemo(() => {
     const ps = data?.pairs || [];
@@ -56,7 +58,7 @@ export function LabProvider({ children }) {
   const openGlossary = useCallback((t = true) => setGlossary(t), []);
   const markSim = useCallback((on) => setSimInView((n) => Math.max(0, n + (on ? 1 : -1))), []);
 
-  const value = useMemo(() => ({ data, err, pair, stories, head, glossary, setGlossary, openGlossary, palette, setPalette, tour, setTour, simInView, markSim }),
-    [data, err, pair, stories, head, glossary, openGlossary, palette, tour, simInView, markSim]);
+  const value = useMemo(() => ({ data, err, pair, stories, head, ranges, glossary, setGlossary, openGlossary, palette, setPalette, tour, setTour, simInView, markSim }),
+    [data, err, pair, stories, head, ranges, glossary, openGlossary, palette, tour, simInView, markSim]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

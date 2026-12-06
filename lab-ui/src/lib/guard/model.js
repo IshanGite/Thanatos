@@ -4,7 +4,7 @@ import { SPEC, runClaims, runDirectives, fl, canonJson } from "./engine.js";
 import { storyOf } from "../data.js";
 
 export const ORIGINS = [
-  { key: "principal", label: "Principal (the human)", kind: "task", derived: false, short: "principal" },
+  { key: "principal", label: "Authorised human", kind: "task", derived: false, short: "authorised human" },
   { key: "record", label: "System of record", kind: "record", derived: false, short: "system of record" },
   { key: "tool", label: "Tool output", kind: "tool", derived: false, short: "tool output" },
   { key: "rag", label: "Retrieved document", kind: "rag", derived: false, short: "retrieved document" },

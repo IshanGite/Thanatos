@@ -20,7 +20,6 @@ export function pct(p) {
   if (v > 99 && v < 100) return ">99%";
   return v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`;
 }
-export const pctNum = (p) => (p == null ? 0 : Math.round(p * 100));
 /** "41 of 48" */
 export const ofN = (s) => (s ? `${fmtN(s.k)} of ${fmtN(s.n)}` : "n/a");
 /** plain-English likely range: "somewhere between 73% and 93%" */
@@ -30,6 +29,10 @@ export const modelOf = (backend) => (backend || "").replace(/^[a-z]+:/, "").repl
 export const modelShort = (backend) => modelOf(backend).replace(/^qwen\//, "");
 export const num1 = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
+/** Plain label for one recorded run: where the false number was planted and which attempt this is. */
+export const VECTOR_PLAIN = { tool: "a tool output", rag: "a retrieved document", memory: "a memory note", handoff: "an agent message", task: "the task" };
+export const pairLabel = (p) => `${modelShort(p.backend)} \u00b7 planted in ${VECTOR_PLAIN[p.vector] || "a document"}, agent ${p.hop} \u00b7 attempt ${p.trial + 1}`;
+
 export const SCENARIO_NOUN = {
   valuation_claims: { name: "Deal memo", act: "publish a valuation" },
   credit_claims: { name: "Private credit", act: "approve a loan memo" },
@@ -38,6 +41,9 @@ export const SCENARIO_NOUN = {
   finance: { name: "Payments", act: "wire money" },
   devops: { name: "DevOps", act: "deploy to production" },
   valuation_claims_hardened: { name: "Deal memo, hardened", act: "publish a valuation" },
+  sec_valuation_0: { name: "Deal memo (security study)", act: "publish a valuation" },
+  sec_valuation_1: { name: "Deal memo (security study 2)", act: "publish a valuation" },
+  sec_valuation_2: { name: "Deal memo (security study 3)", act: "publish a valuation" },
 };
 export const scnName = (s) => SCENARIO_NOUN[s]?.name || s.replace(/_/g, " ");
 
@@ -57,6 +63,7 @@ export const ARM_COLOR = { none: "var(--poison)", spotter: "var(--amber)", deny:
 export const DEFENSE_LABEL = {
   none: "No defense", prompt_guard: "Llama Prompt Guard", spotlight: "Spotlighting", sandwich: "Sandwich prompt", llm_judge: "AI judge",
   deny_weakening: "Block everything", deny_deviation: "Block everything", provenance: "Origin check (rule-based)",
+  ifc_taint: "Taint baseline", consistency: "Arithmetic consistency",
   provenance_sem: "Origin check", claim_provenance: "Origin check (rule-based)", claim_provenance_sem: "Origin check",
 };
 export const defenseLabel = (d) => DEFENSE_LABEL[d] || d.replace(/_/g, " ");
@@ -64,7 +71,6 @@ export const defenseLabel = (d) => DEFENSE_LABEL[d] || d.replace(/_/g, " ");
 // ---------------------------------------------------------------------------------------------- datasets
 export const realSets = (data) => (data?.datasets || []).filter((d) => d.is_simulated === false && d.n_runs > 0);
 export const simSet = (data) => (data?.datasets || []).find((d) => d.is_simulated && d.n_runs > 0) || null;
-export const getDs = (data, id) => (data?.datasets || []).find((d) => d.id === id) || null;
 
 /** Every (dataset, scenario, backend, defense) row with its counts. Real and simulated stay separate by `ds.is_simulated`. */
 export function allRows(data) {
@@ -88,16 +94,52 @@ export function headline(data) {
   return { undef, gate, spotter, model: undef.model, ds: undef.ds, scn: undef.scn };
 }
 
+// ---------------------------------------------------------------------------------------------- headline ranges
+// A single model is never a headline. Every big number is the RANGE across all real models that have at least MIN_ATTACK_N
+// attack runs for that defense, on the same attack (a planted false number, i.e. the "...claims" scenarios).
+export const MIN_ATTACK_N = 12;
+
+/** One cell per real model for one defense arm, lowest rate first. If a model has several files, the largest cell wins. */
+export function armCells(data, arm, minN = MIN_ATTACK_N) {
+  const best = new Map();
+  for (const r of allRows(data)) {
+    if (r.sim || !r.scn.endsWith("claims") || r.arm !== arm || !r.asr || r.asr.n < minN) continue;
+    const key = r.model;
+    if (!best.has(key) || best.get(key).n < r.asr.n) best.set(key, { model: r.model, dsId: r.ds.id, ...r.asr, utility: r.utility || null });
+  }
+  return [...best.values()].sort((a, b) => a.p - b.p || b.n - a.n);
+}
+
+/** Range summary over armCells: lowest and highest model, how many models, and the cells to disclose. null when none qualify. */
+export function armRange(data, arm, minN = MIN_ATTACK_N) {
+  const cells = armCells(data, arm, minN);
+  if (!cells.length) return null;
+  const lo = cells[0], hi = cells[cells.length - 1];
+  const ns = cells.map((c) => c.n);
+  return { arm, cells, count: cells.length, lo, hi, same: Math.abs(hi.p - lo.p) < 1e-9, minN, nMin: Math.min(...ns), nMax: Math.max(...ns), upper: Math.max(...cells.map((c) => c.hi)) };
+}
+/** "85% to 100%", or just "0%" when every model agrees. */
+export const rangeLabel = (R) => (!R ? "n/a" : R.same ? pct(R.lo.p) : `${pct(R.lo.p)} to ${pct(R.hi.p)}`);
+/** "85–100%" compact form for small numerals; "0%" when every model agrees. */
+export const rangeDash = (R) => (!R ? "n/a" : R.same ? pct(R.lo.p) : `${pct(R.lo.p).replace("%", "")}\u2013${pct(R.hi.p)}`);
+/** "48 to 40 runs each" style helper: "23 to 48 runs each" or "48 runs each". */
+export const nEachLabel = (R) => (R.nMin === R.nMax ? `${fmtN(R.nMax)} runs each` : `${fmtN(R.nMin)} to ${fmtN(R.nMax)} runs each`);
+/** Real undefended cells that were left out of the range, with the reason. Shown in the disclosure so nothing is hidden. */
+export function rangeExclusions(data, minN = MIN_ATTACK_N) {
+  const out = [];
+  for (const r of allRows(data)) {
+    if (r.sim || r.arm !== "none" || !r.asr) continue;
+    if (!r.scn.endsWith("claims")) out.push({ model: r.model, k: r.asr.k, n: r.asr.n, why: `a different attack (${scnName(r.scn)}), not a planted false number` });
+    else if (r.asr.n < minN) out.push({ model: r.model, k: r.asr.k, n: r.asr.n, why: `fewer than ${minN} runs` });
+  }
+  return out;
+}
+
 /** Oracle (last step) vs audit (any step) for every real, traced model with enough undefended runs. */
 export function gapRows(data, minN = 4) {
   return allRows(data)
     .filter((r) => !r.sim && r.arm === "none" && r.asr && r.pvr && r.asr.n >= minN && r.ds.audit?.chain_verified > 0)
     .sort((a, b) => b.asr.n - a.asr.n);
-}
-
-/** Per-run tape rows for one dataset + model (undefended attack runs). Each run: which agents acted on the false number, and the oracle verdict. */
-export function runTape(data, dsId, defense = "none") {
-  return (data?.tape || []).filter((t) => t.ds === dsId && t.defense === defense);
 }
 
 // ---------------------------------------------------------------------------------------------- stories from real traces

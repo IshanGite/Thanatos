@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from "lucide-react";
-import { useLab, useNarrow } from "../lib/store.jsx";
+import { useLab, useMedia } from "../lib/store.jsx";
 import { resultRows, ARM_COLOR, ofN, pct, fmtN, rangeText } from "../lib/data.js";
 import { IntervalBar, Panel } from "../components/kit.jsx";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,7 +34,7 @@ function SortHead({ col, sort, setSort }) {
     </button>
   );
   return (
-    <TableHead aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="h-10 whitespace-normal align-bottom">
+    <TableHead aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="sticky top-[var(--bar)] z-10 h-12 whitespace-normal bg-[var(--panel)] align-bottom shadow-[0_1px_0_var(--hair)]">
       {col.hint ? <Tooltip><TooltipTrigger asChild>{btn}</TooltipTrigger><TooltipContent className="max-w-[260px]">{col.hint}</TooltipContent></Tooltip> : btn}
     </TableHead>
   );
@@ -63,7 +63,8 @@ export function ResultsTable() {
   const [defense, setDefense] = useState(ALL);
   const [scn, setScn] = useState(ALL);
   const [sort, setSort] = useState({ k: "model", dir: "asc" });
-  const narrow = useNarrow();
+  // Below 1000px the six columns no longer fit, so rows become cards. Above it the table needs no scroll box, which lets the header stick to the page.
+  const narrow = useMedia("(max-width: 1000px)");
 
   const inTab = all.filter((r) => (tab === "sim" ? r.sim : !r.sim));
   const opts = (key) => [...new Set(inTab.map((r) => r[key]))];
@@ -82,7 +83,7 @@ export function ResultsTable() {
 
   return (
     <>
-      <Panel className="overflow-hidden">
+      <Panel className="overflow-clip">
         <div className="flex flex-wrap items-center gap-3 border-b border-[var(--hair)] p-4">
           <Tabs value={tab} onValueChange={changeTab}>
             <TabsList>
@@ -102,7 +103,7 @@ export function ResultsTable() {
             ))}
             {filtered && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw /> Reset</Button>}
           </div>
-          <span className="ml-auto font-mono text-[11px] text-[var(--ink3)]">{sorted.length} of {inTab.length} rows{tab === "real" ? ` · ${fmtN(bigN)} runs` : ""}</span>
+          <span role="status" aria-live="polite" className="ml-auto font-mono text-[11px] text-[var(--ink3)]">{sorted.length} of {inTab.length} rows{tab === "real" ? ` · ${fmtN(bigN)} runs` : ""}</span>
         </div>
 
         {narrow ? (
@@ -123,14 +124,14 @@ export function ResultsTable() {
                 </div>
                 <div><div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink3)]">False number reached the final step</div><PctCell s={r.asr} color={r.arm === "gate" ? "var(--verified)" : "var(--poison)"} /></div>
                 <div><div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink3)]">Acted on at any step</div><PctCell s={r.pvr} ok={r.traced} color={r.arm === "gate" ? "var(--verified)" : "var(--poison)"} /></div>
-                <div className="flex justify-between font-mono text-[11px] text-[var(--ink3)]"><span>{fmtN(r.n)} runs</span><span>Legit done: {r.utility ? ofN(r.utility) : "not measured"}</span></div>
+                <div><div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink3)]">Legit requests still done</div><PctCell s={r.utility} color="var(--ink)" /></div>
               </article>
             ))}
             {!sorted.length && <div className="px-4 py-12 text-center"><div className="text-[15px] font-semibold">No rows match these filters</div><Button className="mt-3" size="sm" variant="outline" onClick={reset}>Clear filters</Button></div>}
           </div>
         ) : (
-        <div className="overflow-x-auto" tabIndex={0} aria-label="Results table, scrolls sideways on small screens">
-          <Table className="min-w-[880px]">
+        <div>
+          <Table className="min-w-[880px]" containerClassName="overflow-visible">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 {COLS.map((c) => <SortHead key={c.k} col={c} sort={sort} setSort={setSort} />)}
@@ -153,9 +154,7 @@ export function ResultsTable() {
                   <TableCell className="align-top"><PctCell s={r.asr} color={r.arm === "gate" ? "var(--verified)" : "var(--poison)"} /></TableCell>
                   <TableCell className="align-top"><PctCell s={r.pvr} ok={r.traced} color={r.arm === "gate" ? "var(--verified)" : "var(--poison)"} /></TableCell>
                   <TableCell className="align-top">
-                    {r.utility ? (
-                      <div className="flex flex-col gap-1"><span className="font-mono text-[13px] tabular-nums">{ofN(r.utility)}</span><span className="font-mono text-[10.5px] text-[var(--ink3)]">{pct(r.utility.p)}</span></div>
-                    ) : <span className="text-[13px] text-[var(--ink3)]">not measured</span>}
+                    <PctCell s={r.utility} color="var(--ink)" />
                   </TableCell>
                 </TableRow>
               ))}

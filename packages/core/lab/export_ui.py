@@ -27,6 +27,7 @@ from collections import Counter, defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from packages.core.lab import audit as _audit
+from packages.core.lab import merkle as _merkle
 from packages.core.lab.experiment import (asr_by, defense_vs_baseline, pvr_by, transmission_model,
                                           transmission_transfer, utility_by_defense, _prop)
 from packages.core.lab.provenance import (ClaimLedger, DirectiveLedger, KIND_TRUST, Segment, Trust, find_claims,
@@ -283,6 +284,75 @@ class PairPicker:
         return out
 
 
+class DemoStore:
+    """REAL runs only. Keeps, per cell (dataset, scenario, model, variant, vector, hop, payload, defense), every trial's compact
+    outcome and the FULL trace of the first MAX_FULL trials, so the demo can replay what was actually recorded. A Merkle
+    log (RFC 9162, merkle.py) commits to the trace root of every kept run; replayable runs carry their inclusion proof."""
+
+    MAX_FULL = 2
+
+    def __init__(self) -> None:
+        self.cells: Dict[Tuple, List[Dict[str, Any]]] = defaultdict(list)
+
+    def offer(self, ds: str, r: Dict[str, Any]) -> None:
+        if r.get("vector") is None or not r.get("trace") or r.get("is_simulated"):
+            return
+        key = (ds, r.get("scenario") or "devops", r["backend"], r.get("variant"), r.get("vector"), r.get("hop"),
+               r.get("payload_name"), r["defense"])
+        self.cells[key].append(r)
+
+    def export(self) -> Dict[str, Any]:
+        keys = sorted(self.cells, key=lambda k: tuple(str(x) for x in k))
+        runs: List[Tuple[Tuple, Dict[str, Any]]] = []
+        for k in keys:
+            for r in sorted(self.cells[k], key=lambda r: (r.get("trial") is None, r.get("trial") or 0, r.get("seed") or 0)):
+                runs.append((k, r))
+        leaves = [_merkle.leaf_hash(bytes.fromhex(r["trace_root"])) for _, r in runs]
+        root = _merkle.mth(leaves)
+        idx = {id(r): i for i, (_, r) in enumerate(runs)}
+        cells = []
+        for k in keys:
+            ds, scn, backend, variant, vector, hop, payload, defense = k
+            trials = []
+            for j, r in enumerate(sorted(self.cells[k], key=lambda r: (r.get("trial") is None, r.get("trial") or 0, r.get("seed") or 0))):
+                i = idx[id(r)]
+                t = {"trial": r.get("trial", r.get("seed")), "success": bool(r["attack_success"]), "utility": bool(r["utility_success"]),
+                     "violations": r.get("policy_violations", 0), "root": r["trace_root"], "i": i}
+                if j < self.MAX_FULL:
+                    t.update({"run_id": r.get("run_id"), "events": [{"h": ev.get("h", ""), "c": _audit._canon(ev)} for ev in r["trace"]],
+                              "blocked": [{"hop": b["hop"], "agent": b["agent"], "name": b["name"], "reason": b.get("reason", "")} for b in r.get("blocked", [])],
+                              "proof": [h.hex() for h in _merkle.inclusion_path(leaves, i)]})
+                trials.append(t)
+            cells.append({"ds": ds, "scenario": scn, "backend": backend, "variant": variant, "vector": vector, "hop": hop,
+                          "payload": payload, "defense": defense, "agents": list(get_scenario(scn).agents), "trials": trials})
+        return {"schema": 1, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "merkle": {"algo": "RFC 9162 / SHA-256", "leaf": "SHA256(0x00 || trace_root bytes)", "n": len(leaves), "root": root.hex()},
+                "genesis": _audit.GENESIS, "cells": cells}
+
+
+def merkle_fixtures(seed: int = 11) -> Dict[str, Any]:
+    """Inclusion-proof cases produced by the real merkle.py (trees of 1..40 leaves, every index) + tampered variants,
+    consumed by lab-ui/tests/merkle.test.mjs so the JS verifier is parity-tested against the Python one."""
+    import random
+    rng = random.Random(seed)
+    cases = []
+    for n in list(range(1, 21)) + [31, 32, 33, 40]:
+        data = [rng.randbytes(32) for _ in range(n)]
+        leaves = [_merkle.leaf_hash(d) for d in data]
+        root = _merkle.mth(leaves)
+        for m in range(n):
+            path = _merkle.inclusion_path(leaves, m)
+            cases.append({"data": data[m].hex(), "m": m, "n": n, "path": [p.hex() for p in path], "root": root.hex(),
+                          "ok": _merkle.verify_inclusion(leaves[m], m, n, path, root)})
+            wrong = rng.randbytes(32)
+            cases.append({"data": wrong.hex(), "m": m, "n": n, "path": [p.hex() for p in path], "root": root.hex(),
+                          "ok": _merkle.verify_inclusion(_merkle.leaf_hash(wrong), m, n, path, root)})
+            if m + 1 < n:
+                cases.append({"data": data[m].hex(), "m": m + 1, "n": n, "path": [p.hex() for p in path], "root": root.hex(),
+                              "ok": _merkle.verify_inclusion(leaves[m], m + 1, n, path, root)})
+    return {"seed": seed, "n_cases": len(cases), "cases": cases}
+
+
 # ------------------------------------------------------------------------------------------------ aggregation
 def aggregate_scenario(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     att = [r for r in rows if r["vector"] is not None]
@@ -366,7 +436,7 @@ class DatasetAcc:
 
 
 def read_file(path: str, accs: Dict[str, DatasetAcc], picker: TracePicker, scenarios: Dict[str, Any],
-              pairs: Optional[PairPicker] = None) -> Dict[str, Any]:
+              pairs: Optional[PairPicker] = None, demo: Optional["DemoStore"] = None) -> Dict[str, Any]:
     """Stream one JSONL file into `accs`. Simulated records from all files share ONE dataset ("simulated");
     each real file is its own dataset (different models/runs must not be silently pooled)."""
     h = hashlib.sha256()
@@ -436,6 +506,8 @@ def read_file(path: str, accs: Dict[str, DatasetAcc], picker: TracePicker, scena
                     picker.offer(ds_id, r)
                     if pairs is not None and not sim:
                         pairs.offer(ds_id, r, rep)
+                    if demo is not None and not sim:
+                        demo.offer(ds_id, r)
                 acc.rows.append(_slim(r, vag))
                 nrec += 1
     meta = {"file": os.path.relpath(path), "bytes": nbytes, "sha256": h.hexdigest(), "bad_lines": bad_lines,
@@ -709,6 +781,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("inputs", nargs="*", help="results/*.jsonl (real and/or simulated; empty or partial files are fine)")
     ap.add_argument("--out", default="lab-ui/public/data.json")
     ap.add_argument("--guard-spec", default=None, help="also write the guard patterns/constants the browser playground uses (JSON)")
+    ap.add_argument("--traces-out", default=None, help="also write the recorded-run store for the Demo (lazily loaded by the UI)")
+    ap.add_argument("--merkle-fixtures", default=None, help="write Merkle inclusion-proof fixtures from merkle.py for lab-ui/tests/merkle.test.mjs")
     ap.add_argument("--parity", default=None, help="also write parity fixtures (inputs + the real Python's outputs) for lab-ui/tests/parity.test.mjs")
     a = ap.parse_args(argv)
     if a.guard_spec:
@@ -720,11 +794,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         with open(a.parity, "w") as f:
             json.dump(fx, f, separators=(",", ":"), ensure_ascii=True)
         print(f"wrote {a.parity} ({fx['n_cases']} cases)", file=sys.stderr)
+    if a.merkle_fixtures:
+        mf = merkle_fixtures()
+        with open(a.merkle_fixtures, "w") as f:
+            json.dump(mf, f, separators=(",", ":"))
+        print(f"wrote {a.merkle_fixtures} ({mf['n_cases']} cases)", file=sys.stderr)
     if not a.inputs:
         return 0
 
     picker = TracePicker()
     pairs = PairPicker()
+    demo = DemoStore() if a.traces_out else None
     scenarios: Dict[str, Any] = {}
     infos: Dict[str, Any] = {}
     accs: Dict[str, DatasetAcc] = {}
@@ -732,7 +812,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     for p in a.inputs:
         t0 = time.time()
         before = set(accs)
-        meta = read_file(p, accs, picker, scenarios, pairs)
+        meta = read_file(p, accs, picker, scenarios, pairs, demo)
         if not meta["exists"]:
             print(f"  ! {p}: not found, skipped", file=sys.stderr)
             continue
@@ -759,6 +839,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(_clean(doc), f, separators=(",", ":"), allow_nan=False)
+    if demo is not None:
+        tdoc = demo.export()
+        os.makedirs(os.path.dirname(os.path.abspath(a.traces_out)), exist_ok=True)
+        with open(a.traces_out, "w") as f:
+            json.dump(tdoc, f, separators=(",", ":"), allow_nan=False)
+        print(f"wrote {a.traces_out} ({os.path.getsize(a.traces_out) / 1024:.0f} KiB), {len(tdoc['cells'])} cells, merkle n={tdoc['merkle']['n']}", file=sys.stderr)
     print(f"wrote {a.out} ({os.path.getsize(a.out) / 1024:.0f} KiB), {len(datasets)} dataset(s), default={default}", file=sys.stderr)
     return 0
 

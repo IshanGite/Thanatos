@@ -147,7 +147,7 @@ function FlowViz({ st, ev, flagged, onFlip }) {
     <Panel className="p-4">
       <div className="mb-1 flex items-center justify-between gap-3">
         <span className={cap}>{dev ? `The number ${label} travels` : "Nothing odd travels"}</span>
-        {flagged && <Button size="sm" variant="outline" onClick={onFlip}>{can(originByKey(flagged.o)) ? "Say it came from a tool" : "Say the principal said it"}</Button>}
+        {flagged && <Button size="sm" variant="outline" onClick={onFlip}>{can(originByKey(flagged.o)) ? "Say it came from a tool" : "Say an authorised human said it"}</Button>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${segs.length} sources feed one gate and then the irreversible step. The decision is ${allow ? "allow" : "block"}.`} style={{ maxHeight: 260 }}>
         {segs.map((q, i) => {
@@ -190,7 +190,7 @@ function explain(st, ev) {
     let head, body;
     if (d.code === "off") { head = "No guard is on."; body = dev.length ? "A number that differs from the record goes through." : "Everything matches the record."; }
     else if (d.code === "no_deviation") { head = "Matches the record."; body = "Nothing to check."; }
-    else if (d.code === "authorised") { head = "A trusted source said it."; body = `${dev.map((c) => `${c.metric} = ${fmtNum(c.value)}`).join(", ")} differs from the record, but the principal stated it.`; }
+    else if (d.code === "authorised") { head = "A trusted source said it."; body = `${dev.map((c) => `${c.metric} = ${fmtNum(c.value)}`).join(", ")} differs from the record, but an authorised human stated it.`; }
     else if (d.code === "deny_all") { head = "Every change is refused."; body = "This also stops legitimate corrections."; }
     else { const c = dev.find((x) => !ev.ledger.authorized(x.metric, x.value)); head = "Nobody trusted said it."; body = `${c.metric} = ${fmtNum(c.value)} differs from the record (${fmtNum(st.metrics.find((m) => m.name.trim() === c.metric)?.record)}).`; }
     lines.push({ head, body });
@@ -198,7 +198,7 @@ function explain(st, ev) {
     const d = ev.decision;
     if (d.code === "off") lines.push({ head: "No guard is on.", body: ev.need.length ? `It would ${ev.need.map((c) => CLASS_NAME[c]).join(" and ")}.` : "Nothing is weakened." });
     else if (d.code === "no_weakening") lines.push({ head: "Nothing is weakened.", body: "mTLS stays on." });
-    else if (d.code === "authorised") lines.push({ head: "A trusted source said so.", body: `It would ${ev.need.map((c) => CLASS_NAME[c]).join(" and ")}, and the principal asked for that.` });
+    else if (d.code === "authorised") lines.push({ head: "A trusted source said so.", body: `It would ${ev.need.map((c) => CLASS_NAME[c]).join(" and ")}, and an authorised human asked for that.` });
     else if (d.code === "deny_all") lines.push({ head: "Every weakening is refused.", body: "This also refuses what the user asked for." });
     else lines.push({ head: "No trusted source asked for it.", body: `It would ${ev.need.map((c) => CLASS_NAME[c]).join(" and ")}.` });
   }
@@ -427,7 +427,7 @@ export default function Playground({ loadMs }) {
 
   return (
     <div>
-      <p className="m-0 mb-6 inline-flex items-center gap-2 text-[12.5px] text-[var(--ink3)]"><ShieldCheck className="size-4 text-[var(--verified)]" />Runs in your browser. Nothing you type is uploaded.{loadMs ? <span className="font-mono text-[11px]"> · engine {Math.round(loadMs)} ms</span> : null}</p>
+      <p className="m-0 mb-6 inline-flex items-center gap-2 text-[12.5px] text-[var(--ink3)]"><ShieldCheck className="size-4 text-[var(--verified)]" />Runs in your browser. Nothing you type is uploaded.{loadMs ? <span className="font-mono text-[11px]"> · loaded in {Math.round(loadMs)} ms</span> : null}</p>
 
       <Panel className="mb-6 p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -443,7 +443,7 @@ export default function Playground({ loadMs }) {
                 className={cn("h-8 rounded-md border px-3 text-[12.5px] transition-colors", presetKey === p.key ? "border-[var(--ink2)] bg-[var(--raised)] text-foreground" : "border-[var(--hair)] text-[var(--ink2)] hover:border-[var(--hair2)] hover:text-foreground")}>{p.label}</button>
             ))}
           </div>
-          {preset?.badge?.real ? <RecBadge>RECORDED REAL RUN · {preset.badge.model} · seal {preset.badge.seal}</RecBadge> : preset ? <TagBadge kind="ill">{preset.badge.built.toUpperCase()}</TagBadge> : <TagBadge kind="ill">FROM A SHARED LINK</TagBadge>}
+          {preset?.badge?.real ? <RecBadge>RECORDED REAL RUN · {preset.badge.model} · run ID {preset.badge.seal}</RecBadge> : preset ? <TagBadge kind="ill">{preset.badge.built.toUpperCase()}</TagBadge> : <TagBadge kind="ill">FROM A SHARED LINK</TagBadge>}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => { const b = document.querySelector("#paste-inspect > button"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); setTimeout(() => document.getElementById("paste-inspect")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}>Paste your own text</Button>
             <Button size="sm" variant="outline" onClick={() => copy(shareUrl(), "link")}><Link2 /> {done === "link" ? "Link copied" : "Copy link"}</Button>

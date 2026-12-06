@@ -22,7 +22,7 @@ export function Shell({ id, title, lede, sim, children, className }) {
   return (
     <section id={id} ref={ref} className={cn("sec", className)}>
       <div className="wrap">
-        <header className="mb-12 max-w-[720px]">
+        <header className="mb-16 max-w-[720px]">
           <h2 className="h-l">{title}</h2>
           {lede && <p className="lede mt-5">{lede}</p>}
           {sim && <div className="mt-4"><SimBadge /></div>}
@@ -51,15 +51,5 @@ export function IntervalBar({ s, color = "var(--poison)", w = 160, h = 20, label
       <line x1={x(s.lo)} x2={x(s.lo)} y1={h / 2 - 5} y2={h / 2 + 5} stroke="#e8edf5" strokeWidth={1.5} opacity={0.85} />
       <line x1={x(s.hi)} x2={x(s.hi)} y1={h / 2 - 5} y2={h / 2 + 5} stroke="#e8edf5" strokeWidth={1.5} opacity={0.85} />
     </svg>
-  );
-}
-
-export function Stat({ label, value, sub, tone, className }) {
-  return (
-    <div className={cn("min-w-0", className)}>
-      <div className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--ink3)]">{label}</div>
-      <div className={cn("numeral mt-2 text-[56px]", tone === "bad" && "text-[var(--poison-t)]", tone === "good" && "text-[var(--verified)]")}>{value}</div>
-      {sub && <div className="mt-2 text-[13px] text-[var(--ink2)]">{sub}</div>}
-    </div>
   );
 }

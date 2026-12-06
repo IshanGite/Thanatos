@@ -9,7 +9,7 @@ import Problem from "./sections/Problem.jsx";
 import Measured from "./sections/Measured.jsx";
 import How from "./sections/How.jsx";
 import Limits from "./sections/Limits.jsx";
-import Try from "./sections/Try.jsx";
+import DemoSection from "./sections/DemoSection.jsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -42,7 +42,7 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Problem /><Measured /><Try /><How /><Limits />
+        <Problem /><DemoSection /><Measured /><How /><Limits />
       </main>
       <Glossary />
       <CommandPalette />

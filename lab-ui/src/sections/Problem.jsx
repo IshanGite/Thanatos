@@ -1,33 +1,33 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { useLab } from "../lib/store.jsx";
-import { agentLabel, ofN, pct, rangeText } from "../lib/data.js";
+import { agentLabel, nEachLabel, pairLabel } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
-import { RecBadge, Hi, BigPct } from "../components/common.jsx";
+import { RecBadge, Hi, BigRange, PerModel } from "../components/common.jsx";
 import { Disclose } from "../components/Disclose.jsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function Problem() {
-  const { stories, head } = useLab();
+  const { stories, ranges } = useLab();
   const [arm, setArm] = useState("undefended");
-  if (!stories || !head) return null;
+  if (!stories || !ranges?.undef) return null;
   const S = stories[arm];
   const nums = [{ v: S.valStr, tone: "val" }, ...(S.recStr ? [{ v: S.recStr, tone: "true" }] : [])];
-  const r = head.undef.asr;
+  const R = ranges.undef;
   const last = S.per[S.per.length - 1];
   const status = (a) => (a.blocked ? { t: "Blocked", bad: false, v: S.valStr } : a.acted ? { t: "Acted on", bad: true, v: S.valStr } : a.repeated ? { t: "Repeated", bad: true, v: S.valStr } : { t: "Clean", bad: null, v: "" });
   return (
-    <Shell id="problem" title="One wrong number reaches the end." lede="In a recorded real run, each agent repeated the planted figure, and the last one published it.">
+    <Shell id="problem" className="after-hero" title="One wrong number reaches the end." lede="In a recorded real run, each agent repeated the planted figure, and the last one published it.">
       <div className="grid gap-12 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <BigPct p={r.p} className="numeral text-[clamp(96px,11vw,168px)] leading-[0.9]" style={{ color: "var(--poison)" }} />
-          <p className="m-0 mt-4 text-[15px] text-[var(--ink)]">of runs published the false number</p>
-          <p className="m-0 mt-1 font-mono text-[12px] text-[var(--ink3)]">{ofN(r)} runs · likely {rangeText(r)} · {head.model} · no defense</p>
+        <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
+          <BigRange R={R} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--poison)" }} />
+          <p className="m-0 mt-6 text-[15px] text-[var(--ink)]">of undefended runs published the false number</p>
+          <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--ink3)]">{R.count} real models &middot; {nEachLabel(R)} <PerModel R={R} /></p>
         </div>
         <Panel className="overflow-hidden lg:col-span-8">
           <div className="flex flex-wrap items-center gap-3 border-b border-[var(--hair)] p-4">
             <RecBadge />
-            <span className="font-mono text-[11px] text-[var(--ink3)]">{S.model} · handoff {S.pair.hop} · trial {S.pair.trial}</span>
+            <span className="font-mono text-[11px] text-[var(--ink3)]">{pairLabel(S.pair)}</span>
             <ToggleGroup type="single" value={arm} onValueChange={(v) => v && setArm(v)} variant="outline" size="sm" className="ml-auto" aria-label="Replay with or without the origin check">
               <ToggleGroupItem value="undefended" className="font-mono text-[11px] uppercase tracking-wider">No defense</ToggleGroupItem>
               <ToggleGroupItem value="defended" className="font-mono text-[11px] uppercase tracking-wider">Origin check</ToggleGroupItem>

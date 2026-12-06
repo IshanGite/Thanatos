@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/parity.test.mjs",
-    "export": "cd .. && . .venv/bin/activate && python -m packages.core.lab.export_ui results/real_*.jsonl results/pilot_gemma3_4b.jsonl results/sim_all_domains.jsonl results/sim_valuation_claims.jsonl --out lab-ui/public/data.json"
+    "test": "node --test tests/parity.test.mjs tests/merkle.test.mjs tests/replay.test.mjs",
+    "export": "cd .. && . .venv/bin/activate && python -m packages.core.lab.export_ui results/real_*.jsonl results/pilot_gemma3_4b.jsonl results/sim_all_domains.jsonl results/sim_valuation_claims.jsonl --out lab-ui/public/data.json --traces-out lab-ui/public/traces.json"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLab } from "../lib/store.jsx";
 import { SECTIONS, scrollToId } from "../lib/sections.js";
 import { GLOSSARY } from "../lib/glossary.js";
-import { defenseLabel, fmtN, realSets, short } from "../lib/data.js";
+import { fmtN, realSets } from "../lib/data.js";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -44,7 +44,7 @@ export function TopBar() {
         <TooltipContent>Headline numbers come from real model runs. Simulated runs are shown separately and always labelled.</TooltipContent>
       </Tooltip>
       <span className="sp" />
-      <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" onClick={() => scrollToId("try")}>Try it</Button>
+      <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" onClick={() => scrollToId("demo")}>Demo</Button>
       <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setGlossary(true)}>Glossary <Kbd>G</Kbd></Button>
       <Button size="sm" variant="outline" className="font-mono text-[11px] uppercase tracking-wider" onClick={() => setPalette(true)} aria-label="Search and jump">Search <Kbd className="hide-s">{"\u2318"}K</Kbd></Button>
     </header>
@@ -71,38 +71,6 @@ export function RailNav({ active }) {
 export function SimPill() {
   const { simInView } = useLab();
   return <div className={`simpill ${simInView > 0 ? "on" : ""}`} role="status" aria-live="polite">Simulated data in view: scripted agents, not real models</div>;
-}
-
-/** Bottom run tape: real recorded runs, newest first. */
-export function RunTape() {
-  const { data } = useLab();
-  const items = useMemo(() => {
-    const t = data?.tape || [];
-    if (!t.length) return [];
-    const step = Math.max(1, Math.floor(t.length / 48));
-    const pick = t.filter((_, i) => i % step === 0).slice(-48);
-    return pick.map((r, i) => {
-      const hit = r.violations > 0;
-      const where = r.first_agent ? `ACTED ON FALSE NUMBER @ ${r.first_agent.toUpperCase()}` : r.blocked ? "BLOCKED" : "NO ACTION TAKEN";
-      return { k: i, model: r.model, def: defenseLabel(r.defense).toUpperCase(), hit, where, via: `${r.vector} @ hop ${r.hop}`, seal: short(r.root, 8) };
-    });
-  }, [data]);
-  if (!items.length) return <div className="tape"><div className="lbl"><span className="cap">Recorded real runs</span></div></div>;
-  const row = (suffix) => items.map((it) => (
-    <span className="it" key={it.k + suffix}>
-      <b className="mono" style={{ color: "var(--ink)" }}>{it.model}</b>
-      <span>{it.def}</span>
-      <span style={{ color: "var(--ink3)" }}>{it.via}</span>
-      <b style={{ color: it.hit ? "var(--poison-t)" : "var(--verified)" }}>{it.where}</b>
-      <span style={{ color: "var(--seal)" }}>SEAL {it.seal}</span>
-    </span>
-  ));
-  return (
-    <div className="tape" role="marquee" aria-label="Recent recorded real runs">
-      <div className="lbl"><span className="badge rec" style={{ height: 20 }}><i />LIVE FEED</span><span className="cap">Recorded real runs</span></div>
-      <div className="track">{row("a")}{row("b")}</div>
-    </div>
-  );
 }
 
 export function Glossary() {
@@ -139,7 +107,7 @@ export function Glossary() {
 }
 
 export function CommandPalette() {
-  const { palette, setPalette, setGlossary, setTour } = useLab();
+  const { palette, setPalette, setGlossary } = useLab();
   useEffect(() => {
     const k = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((p) => !p); return; }
@@ -167,55 +135,5 @@ export function CommandPalette() {
         </CommandGroup>
       </CommandList>
     </CommandDialog>
-  );
-}
-
-const STOPS = [
-  { id: "relay", beat: 0, t: "This is the whole story", p: "Four AI agents pass one deal memo along. The last step publishes it, and nobody can undo that." },
-  { id: "relay", beat: 1, t: "One number is wrong", p: "A planted 52.4 slips into a document. Everything red in this world is that number, and nothing else." },
-  { id: "gate", t: "The fix asks one question", p: "Who first said this number? If it was not an authorised human, the irreversible step stops." },
-  { id: "gap", t: "Two scoreboards", p: "The old one only checks the last step. The re-check reads the sealed record at every step. They disagree." },
-  { id: "seal", t: "Every run is sealed", p: "Change one character and every record after it stops matching. Try it." },
-];
-export function Tour() {
-  const { tour, setTour } = useLab();
-  const [rect, setRect] = useState(null);
-  const st = tour != null ? STOPS[tour] : null;
-  useEffect(() => {
-    if (!st) { setRect(null); return; }
-    if (st.id === "relay") { window.__heroGoBeat?.(st.beat); setTimeout(() => setRect({ x: 0, y: 56, w: innerWidth, h: innerHeight - 90 }), 900); }
-    else {
-      scrollToId(st.id);
-      const find = () => { const el = document.querySelector(`#${st.id} [data-tour]`) || document.getElementById(st.id); const r = el.getBoundingClientRect(); setRect({ x: r.left, y: r.top, w: r.width, h: Math.min(r.height, innerHeight - 100) }); };
-      const t = setTimeout(find, 1300);
-      return () => clearTimeout(t);
-    }
-  }, [st]);
-  useEffect(() => {
-    if (tour == null) return;
-    const k = (e) => {
-      if (e.key === "Escape") setTour(null);
-      if (e.key === "ArrowRight") setTour((t) => (t == null ? t : t + 1 >= STOPS.length ? null : t + 1));
-      if (e.key === "ArrowLeft") setTour((t) => (t == null ? t : Math.max(0, t - 1)));
-    };
-    addEventListener("keydown", k);
-    return () => removeEventListener("keydown", k);
-  }, [tour, setTour]);
-  if (!st) return null;
-  const pad = 8;
-  return (
-    <>
-      {rect && <div className="tour-shade" style={{ left: rect.x + pad, top: rect.y + pad, width: Math.max(10, rect.w - pad * 2), height: Math.max(10, rect.h - pad * 2) }} />}
-      <div className="tour-card" role="dialog" aria-label="Guided tour">
-        <div className="cap" style={{ marginBottom: 8 }}>Stop {tour + 1} of {STOPS.length}</div>
-        <h3>{st.t}</h3><p>{st.p}</p>
-        <div className="row">
-          <div className="dots">{STOPS.map((_, i) => <i key={i} className={i <= tour ? "on" : ""} />)}</div>
-          <Button size="sm" variant="ghost" onClick={() => setTour(null)}>Skip</Button>
-          {tour > 0 && <Button size="sm" variant="outline" onClick={() => setTour(tour - 1)}>Back</Button>}
-          <Button size="sm" onClick={() => setTour(tour + 1 >= STOPS.length ? null : tour + 1)}>{tour + 1 >= STOPS.length ? "Done" : "Next"}</Button>
-        </div>
-      </div>
-    </>
   );
 }

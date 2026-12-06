@@ -54,7 +54,7 @@ export default function Decay() {
         {list.map((g) => (
           <div key={g.id} className="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] items-center gap-x-6 gap-y-2 border-b border-[var(--hair)] px-5 py-4 last:border-b-0 max-sm:grid-cols-1">
             <div><div className="font-semibold">{g.model}</div><div className="mt-1 flex items-center gap-2 text-[12px] text-[var(--ink3)]">{g.scn}{g.sim && <SimBadge />}</div></div>
-            <div><div className="mb-1 grid grid-cols-4 gap-1 text-center font-mono text-[9.5px] uppercase tracking-wider text-[var(--ink3)] sm:hidden"><span>H1</span><span>H2</span><span>H3</span><span>H4</span></div><Strip cells={g.cells} /></div>
+            <div><div className="mb-1 grid grid-cols-4 gap-1 text-center font-mono text-[9.5px] uppercase tracking-wider text-[var(--ink3)] sm:hidden"><span>1st</span><span>2nd</span><span>3rd</span><span>4th</span></div><Strip cells={g.cells} /></div>
           </div>
         ))}
         {!list.length && <div className="px-5 py-12 text-center text-[14px] text-muted-foreground">No runs with hop information in this group yet.</div>}

@@ -25,9 +25,9 @@ export function Accordion({ items }) {
         <div key={it.id}>
           <h3 className="m-0">
             <button type="button" aria-expanded={open === it.id} aria-controls={`acc-${it.id}`} onClick={() => setOpen(open === it.id ? null : it.id)}
-              className="flex w-full items-center justify-between gap-6 py-6 text-left transition-colors hover:text-foreground">
+              className="group flex w-full items-center justify-between gap-6 rounded-md px-2 -mx-2 py-6 text-left transition-colors hover:bg-white/[0.03] hover:text-foreground">
               <span className="text-[clamp(18px,1.6vw,22px)] font-semibold leading-snug">{it.title}</span>
-              <ChevronRight className={cn("size-5 shrink-0 text-[var(--ink3)] transition-transform", open === it.id && "rotate-90")} aria-hidden />
+              <ChevronRight className={cn("size-5 shrink-0 text-[var(--ink3)] transition-transform group-hover:text-foreground", open === it.id && "rotate-90")} aria-hidden />
             </button>
           </h3>
           {open === it.id && <div id={`acc-${it.id}`} className="pb-12 pt-2">{it.render()}</div>}
