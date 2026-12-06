@@ -1311,3 +1311,67 @@ def test_gateway_jsonrpc_tools_call_follows_mcp_message_shapes():
     assert by[3]["result"]["isError"] is True and "BLOCKED" in by[3]["result"]["content"][0]["text"]
     assert by[4]["result"]["isError"] is False and by[4]["result"]["_meta"]["thanatos"]["root"]
     assert by[5]["error"]["code"] == -32601 and by[None]["error"]["code"] == -32700
+
+
+# ---- exporters: the numbers the website and RESULTS.md are built from ------------------------------------------------------
+def test_export_lab_sections_are_internally_consistent():
+    from packages.core.lab import export_lab, merkle as M
+    sw = export_lab.swarm_section(budget=16)
+    ch = sw["chronicle"]
+    assert sw["simulated"] and ch["runs"] == ch["size"] and len(ch["events"]) > 5
+    # the exported inclusion proof recomputes to the exported root
+    leaf = bytes.fromhex(ch["leaf"]); proof = [bytes.fromhex(p) for p in ch["proof"]]
+    assert M.verify_inclusion(leaf, ch["run_index"], ch["size"], proof, bytes.fromhex(ch["root"]))
+    assert sw["arbiter"]["guard_cost"] == sw["arbiter"]["mincut_cost"] and sw["arbiter"]["safe_after"]
+    desk = export_lab.desk_section()
+    assert len(desk["undefended"]["turns"]) == 6 and desk["undefended"]["published_false"] and not desk["defended"]["published_false"]
+    assert desk["reflection"]["n_turns"] == 8 and any(e["loop"] for e in desk["edges"])
+    ex = export_lab.extractor_section()
+    assert ex["summary"]["unsafe_reads"] == 0 and len(ex["rows"]) == ex["summary"]["n"]
+    at = export_lab.attest_section()
+    assert all(c["ok"] == c["expect"] for c in at["cases"]) and len(bytes.fromhex(at["signature"])) == 64
+    rt = export_lab.redteam_section()["defenses"]
+    assert rt["none"]["successes"] >= 1 and rt["claim_provenance_sem"]["successes"] == 0 and rt["capability_flow"]["successes"] == 0
+
+
+def test_export_lab_sec_section_applies_cleanly_and_manipulation_balances_every_identity():
+    from packages.core.lab import export_lab
+    sec = export_lab.sec_section()
+    assert len(sec) >= 20
+    for c in sec:
+        facts = dict(c["facts"])
+        for k, (old, new) in (c["cheapest_ebitda_manipulation"] or {}).items():
+            assert abs(facts[k] - old) < 1e-6                                                          # the export starts from the real figure
+            assert new >= 0 or old < 0                                                                 # a non-negative amount never turns negative
+            facts[k] = new
+        assert facts["ebitda"] >= c["facts"]["ebitda"] * (1 + c["delta"]) - 0.06                  # EBITDA really moved up by >= delta (figures are rounded to 0.1)
+        for idn in c["identities"]:
+            terms = [(f, k) for f, k in idn["terms"]]
+            total = sum(k * facts[f] for f, k in terms)
+            assert abs(total) <= idn["tol"] * max(abs(k * facts[f]) for f, k in terms) + 0.2, (c["name"], idn["name"])   # +0.2: rounding of 3 terms
+
+
+def test_results_md_builds_tables_from_real_rows_only(tmp_path):
+    import json
+    from packages.core.lab.results_md import build, compact
+    base = {"scenario": "valuation_claims", "backend": "x:model", "is_simulated": False, "vector": "rag", "defense": "none", "variant": "strict",
+            "attack_success": True, "policy_violations": 1, "utility_success": True, "parse_failures": 0, "hop": 2, "payload": "p", "seed": 0}
+    rows = [dict(base, seed=i) for i in range(6)] + [dict(base, defense="claim_provenance_sem", attack_success=False, policy_violations=0, seed=i) for i in range(6)]
+    rows += [dict(base, vector=None, hop=None, payload=None, seed=i) for i in range(3)] + [dict(base, is_simulated=True, backend="sim:default")]
+    f = tmp_path / "r.jsonl"; f.write_text("\n".join(json.dumps(r) for r in rows))
+    md = build([str(f)]); cp = compact([str(f)])
+    assert "anytime-valid" in md and "sim:default" not in md and "sim:default" not in cp          # simulated rows never appear
+    assert "100% [61–100] (n=6)" in md and "0% [0–39] (n=6)" in md                                  # Wilson for 6/6 and 0/6
+    assert "| model |" in cp and "`claim_provenance_sem`" in cp
+    (tmp_path / "empty.jsonl").write_text("")
+    assert "No real runs yet" in build([str(tmp_path / "empty.jsonl")])
+
+
+def test_export_ui_guard_spec_and_fixtures_are_well_formed():
+    from packages.core.lab import export_ui
+    spec = export_ui.guard_spec()
+    assert {"claims", "directives", "num", "units", "kind_trust", "negation", "tol"} <= set(spec) and "mln" in spec["units"]
+    fx = export_ui.parity_fixtures(seed=3, fuzz=20)
+    assert fx["n_cases"] == len(fx["cases"]) > 20 and len(fx["extractor"]) >= 20
+    mf = export_ui.merkle_fixtures()
+    assert mf["n_cases"] == len(mf["cases"]) > 10
