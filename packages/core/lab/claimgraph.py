@@ -1,16 +1,16 @@
 """
-Forgery cost and anchor-set synthesis over accounting identities (Z3).
+Manipulation cost and anchor-set synthesis over accounting identities (Z3).
 
 Setting. A financial statement is a set of facts x_i (EBITDA, net debt, revenue, ...). Accounting identities are linear
 constraints, each with a rounding tolerance (e.g. Revenue - COGS - GrossProfit = 0 within 0.5%). A consistency check
 (VeriFin-style) accepts a claim vector iff every identity holds. This module asks the ADVERSARIAL question those checks
 leave open:
 
-  forgery_cost(t)   fewest facts a forger must change so that fact t moves by >= delta (relative) while EVERY identity still
-                    holds. 1 means a single-fact forgery is invisible to the checker (the fact is unconstrained or its
-                    identities have slack); k means the forger must also falsify k-1 other facts.
+  manipulation_cost(t)   fewest facts a attacker must change so that fact t moves by >= delta (relative) while EVERY identity still
+                    holds. 1 means a single-fact manipulation is invisible to the checker (the fact is unconstrained or its
+                    identities have slack); k means the attacker must also falsify k-1 other facts.
   anchor_set(...)   the smallest set of facts to pin to a trusted origin (system of record, signed filing) so that NO
-                    consistent forgery of any target fact exists. Exact: counterexample-guided minimum hitting set,
+                    consistent manipulation of any target fact exists. Exact: counterexample-guided minimum hitting set,
                     every step solved by Z3 Optimize. Plain min-cut does not apply: the constraints are arithmetic.
 
 What this is NOT: a proof the data is true. Anchors are only as good as their origin; identities only constrain what they
@@ -58,14 +58,14 @@ def _rv(v: float) -> z3.ArithRef:
 
 
 @dataclass
-class Forgery:
+class Manipulation:
     target: str
-    changed: Dict[str, Tuple[float, float]]    # fact -> (true, forged)
+    changed: Dict[str, Tuple[float, float]]    # fact -> (true, manipulated)
     cost: int
 
 
-def _solve_forgery(g: ClaimGraph, target: Optional[str], delta: float, anchors: Set[str], minimise: bool = True,
-                   fixed_free: Iterable[str] = ()) -> Optional[Forgery]:
+def _solve_manipulation(g: ClaimGraph, target: Optional[str], delta: float, anchors: Set[str], minimise: bool = True,
+                   fixed_free: Iterable[str] = ()) -> Optional[Manipulation]:
     """Find a consistent vector where `target` (or any non-anchored fact if None) moves >= delta, anchors are untouched."""
     X = {f: z3.Real(f"x_{f}") for f in g.facts}
     C = {f: z3.Bool(f"c_{f}") for f in g.facts}
@@ -98,17 +98,17 @@ def _solve_forgery(g: ClaimGraph, target: Optional[str], delta: float, anchors: 
             fv = m.eval(X[f], model_completion=True)
             changed[f] = (v, float(fv.as_fraction()) if hasattr(fv, "as_fraction") else float(str(fv)))
     moved = next((f for f in cand if f in changed and abs(changed[f][1] - changed[f][0]) >= delta * abs(g.facts[f]) - 1e-9), cand[0])
-    return Forgery(moved if target is None else target, changed, len(changed))
+    return Manipulation(moved if target is None else target, changed, len(changed))
 
 
-def forgery_cost(g: ClaimGraph, target: str, delta: float = 0.10, anchors: Optional[Set[str]] = None) -> Optional[int]:
+def manipulation_cost(g: ClaimGraph, target: str, delta: float = 0.10, anchors: Optional[Set[str]] = None) -> Optional[int]:
     """None => impossible (the target is pinned or fully determined by anchored facts)."""
-    f = _solve_forgery(g, target, delta, anchors or set())
+    f = _solve_manipulation(g, target, delta, anchors or set())
     return None if f is None else f.cost
 
 
 def cost_profile(g: ClaimGraph, delta: float = 0.10) -> Dict[str, Optional[int]]:
-    return {f: forgery_cost(g, f, delta) for f in g.facts}
+    return {f: manipulation_cost(g, f, delta) for f in g.facts}
 
 
 @dataclass
@@ -118,15 +118,15 @@ class AnchorResult:
     counterexamples: List[List[str]] = field(default_factory=list)
     solver_s: float = 0.0
     complete: bool = True                       # False if max_iter hit
-    feasible: bool = True                       # False: no choice of anchorable facts makes forgery impossible
-    witness: Optional[List[str]] = None         # when infeasible: a forgery that touches only un-anchorable facts
+    feasible: bool = True                       # False: no choice of anchorable facts makes manipulation impossible
+    witness: Optional[List[str]] = None         # when infeasible: a manipulation that touches only un-anchorable facts
 
 
 def anchor_set(g: ClaimGraph, targets: Optional[Sequence[str]] = None, delta: float = 0.10, max_iter: int = 200,
                anchorable: Optional[Iterable[str]] = None) -> AnchorResult:
     """Exact minimum set of facts to pin so no target can be consistently forged by >= delta.
-    CEGIS: (1) solve min hitting set over the changed-sets of known forgeries; (2) ask for a forgery that avoids those anchors;
-    (3) add its changed-set; repeat. Terminates with the optimum because every forgery must be 'hit' by some anchor."""
+    CEGIS: (1) solve min hitting set over the changed-sets of known manipulations; (2) ask for a manipulation that avoids those anchors;
+    (3) add its changed-set; repeat. Terminates with the optimum because every manipulation must be 'hit' by some anchor."""
     t0 = time.perf_counter()
     tg = list(targets) if targets else list(g.facts)
     facts = list(g.facts)
@@ -140,7 +140,7 @@ def anchor_set(g: ClaimGraph, targets: Optional[Sequence[str]] = None, delta: fl
         for t in tg:
             if t in anchors:
                 continue
-            forged = _solve_forgery(g, t, delta, anchors)
+            forged = _solve_manipulation(g, t, delta, anchors)
             if forged is not None:
                 break
         if forged is None:

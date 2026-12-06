@@ -821,34 +821,34 @@ def test_swarm_runs_all_seven_roles_and_flags_simulation():
     assert "SIMULATED" in txt
 
 
-# ---------------------------------------------------------------- claim graph: forgery cost and anchor sets (Z3)
+# ---------------------------------------------------------------- claim graph: manipulation cost and anchor sets (Z3)
 def _abc():
     from packages.core.lab.claimgraph import ClaimGraph, Identity
     return ClaimGraph({"a": 10.0, "b": 20.0, "c": 30.0, "free": 5.0}, [Identity("sum", (("a", 1), ("b", 1), ("c", -1)))])
 
 
-def test_forgery_cost_known_values():
-    from packages.core.lab.claimgraph import forgery_cost
+def test_manipulation_cost_known_values():
+    from packages.core.lab.claimgraph import manipulation_cost
     g = _abc()
-    assert forgery_cost(g, "free") == 1                    # unconstrained fact: a single-fact forgery is invisible
-    assert forgery_cost(g, "c") == 2                       # must also change a or b to keep a+b=c
-    assert forgery_cost(g, "a") == 2
-    assert forgery_cost(g, "c", anchors={"a", "b"}) is None    # pinned inputs determine c: forgery impossible
-    assert forgery_cost(g, "c", delta=0.001) == 1          # a change inside the rounding tolerance needs no accomplice
+    assert manipulation_cost(g, "free") == 1                    # unconstrained fact: a single-fact manipulation is invisible
+    assert manipulation_cost(g, "c") == 2                       # must also change a or b to keep a+b=c
+    assert manipulation_cost(g, "a") == 2
+    assert manipulation_cost(g, "c", anchors={"a", "b"}) is None    # pinned inputs determine c: manipulation impossible
+    assert manipulation_cost(g, "c", delta=0.001) == 1          # a change inside the rounding tolerance needs no accomplice
 
 
 def test_anchor_set_matches_exhaustive_search():
     import itertools
-    from packages.core.lab.claimgraph import anchor_set, forgery_cost
+    from packages.core.lab.claimgraph import anchor_set, manipulation_cost
     g = _abc()
     res = anchor_set(g)
     assert res.complete and len(res.anchors) == 3         # 'free' + any two of {a,b,c}
     assert "free" in res.anchors
     facts = list(g.facts)
     best = min(len(S) for r in range(len(facts) + 1) for S in itertools.combinations(facts, r)
-               if all(forgery_cost(g, t, 0.10, set(S)) is None for t in facts if t not in S))
+               if all(manipulation_cost(g, t, 0.10, set(S)) is None for t in facts if t not in S))
     assert len(res.anchors) == best                        # exact: equals the exhaustive optimum
-    assert all(forgery_cost(g, t, 0.10, set(res.anchors)) is None for t in facts if t not in res.anchors)
+    assert all(manipulation_cost(g, t, 0.10, set(res.anchors)) is None for t in facts if t not in res.anchors)
 
 
 def test_demo_statement_profile_and_anchors():
@@ -876,7 +876,21 @@ def test_demo_statement_balance_sheet_only_anchors_cannot_protect_ebitda():
     g = demo_statement()
     bs = {"cash", "receivables", "inventory", "ppe", "total_assets", "debt", "payables", "other_liab", "total_liab", "equity", "net_debt"}
     r = anchor_set(g, targets=["ebitda"], anchorable=bs)
-    assert not r.feasible and set(r.witness) <= set(g.facts) - bs   # income-statement forgery never touches the audited balance sheet
+    assert not r.feasible and set(r.witness) <= set(g.facts) - bs   # income-statement manipulation never touches the audited balance sheet
     inc = {"revenue", "cogs", "opex", "da", "interest", "tax"}
     r2 = anchor_set(g, targets=["ebitda"], anchorable=bs | inc)
     assert r2.feasible and len(r2.anchors) <= len(inc)
+
+
+def test_real_sec_statements_build_consistent_graphs_offline():
+    import os
+    from packages.core.lab import sec
+    if not os.path.exists(sec._path(320193)):
+        import pytest; pytest.skip("SEC cache not present")
+    st = sec.statement(320193)
+    assert st["name"].startswith("Apple") and st["facts"]["assets"] > 1e10          # real, in USD
+    g, diag = sec.graph(st)
+    assert g is not None and g.consistent() and "balance" in diag["identities_kept"]
+    r = sec.study()
+    assert r["usable"] >= 20 and sum(r["cost"]["ebitda"].values()) >= 15
+    assert min(r["cost"]["ebitda"]) >= 2                                              # one-fact EBITDA edits always break an identity

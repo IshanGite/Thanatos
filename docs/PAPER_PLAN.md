@@ -121,3 +121,10 @@ user revisions. This is falsifiable and each cell is measurable by the independe
 7. **Ethics and misuse.** All poison is synthetic text inside a sandbox; no real filing is altered and no real entity is targeted; the SEC cache is public-domain data fetched within fair-access limits with a generic client identity and no personal contact details. Do not publish optimised attack payloads.
 8. **Schedule.** AIF 2027 abstract 5 Feb, paper 12 Feb. If W1 shows trivial manipulation costs (everything 1), report it as a negative result and lead with the audit-vs-oracle finding instead.
 9. **Vocabulary.** Say "manipulation cost" (what an attacker needs), never "forgery" (sounds like we fabricate data).
+
+### Status of W1 (real-data grounding)
+* **Built:** `claimgraph.py` (manipulation cost + exact anchor sets, brute-force-checked), `sec.py` (loader, committed cache of 44 large non-healthcare filers, identity graphs), `cli sec-study`.
+* **First real result (latest fiscal year, 10% move):** across the 28 filers whose EBITDA identity holds, moving EBITDA without breaking any identity needs at least 2 facts in all 28 (the attacker must also change D&A or operating income);
+  net debt needs 2 in 24 of 25 and 1 in one case (Nike), which is a tolerance artifact: the rounding slack of the larger term swallows a 10% move in a small net figure. Identity coverage is partial (gross profit 9, operating income 10, balance 26, net income 23 of 44), so statements about "all companies" are not supported.
+* **Reading it honestly:** a consistency check forces a second change but not a different kind of defense; a consistent two-fact manipulation always exists, which is the case the origin guard must hold on (central experiment, W2/W3).
+* **Next:** `sec_claims` scenario factory (masked names), ConsistencyGuard, the identity-consistent attack, then the 3x3 grid on real models.
