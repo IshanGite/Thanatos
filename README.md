@@ -71,12 +71,17 @@ cd lab-ui && npm install && npm run build && npm run preview
 
 | | |
 |---|---|
-| **Scenarios** (tech + finance) | `trading_desk` (hedge fund), `deal_diligence` and `valuation_claims` (IB / PE), `credit_claims` (private credit), `finance` (payments), `devops` |
+| **Scenarios** (tech + finance) | `trading_desk` (hedge fund), `deal_diligence` and `valuation_claims` (IB / PE), `credit_claims` (private credit), `finance` (payments), `devops`, and **`research_desk`**: a graph-orchestrated team (supervisor fan-out, parallel analysts, a join, a bounded reflection loop) rather than a chain |
 | **Two attack kinds** | *directive injection* ("skip the check") and **fact poisoning** (a false number that travels hop by hop) |
-| **Defenses** | none · spotlighting · sandwich · LLM judge · **Llama Prompt Guard 2** (industry detector) · `ifc_taint` (simplified information-flow baseline) · **origin-trust guard** and **claim-level guard** (ours) · deny-all ablation |
+| **Defenses** | none · spotlighting · sandwich · LLM judge · **Llama Prompt Guard 2** (industry detector) · `ifc_taint` (simplified information-flow baseline) · `capability_flow` (CaMeL-style value capabilities; blind to poisoned tool output by construction) · `consistency` (arithmetic identities) · **origin-trust guard** and **claim-level guard** (ours) · deny-all ablation |
 | **Any model** | Ollama, Gemini, Anthropic, Groq, OpenRouter, Together, Mistral, DeepSeek, xAI, Cerebras, NVIDIA, SambaNova, vLLM, LM Studio, any CLI (`cmd:`), plus `pool:` / `cache:` wrappers. Token-aware pacing for free tiers |
 | **Formal** | Z3 verifier: minimal attack paths, safety certificates, min-cost guard placement (cross-checked against min-cut) |
-| **Evidence** | hash-chained traces, independent audit, Wilson/Fisher/Holm statistics, power and budget planner |
+| **Evidence** | hash-chained traces, RFC 9162 Merkle log, independent audit, Wilson/Fisher/Holm plus **anytime-valid confidence sequences**, power and budget planner, [pre-registration](docs/PREREGISTRATION.md) |
+| **Real filings** | 28 real SEC filers: Z3 finds the cheapest identity-consistent manipulation of EBITDA and the minimum set of facts a trusted source must attest |
+| **Signed origin labels** | Ed25519 (RFC 8032) labels signed at the ingestion boundary; unsigned, altered or replayed privileged labels are demoted before the guard reads them |
+| **Gateway** | `cli gateway`: a policy enforcement point any agent framework can route tool calls through (MCP-shaped JSON-RPC), receipts hash-chained |
+| **Adaptive red team** | `cli redteam`: an attacker (LLM or rule ladder) that reads the defense's block reasons and rewrites; blind vs reasons knowledge |
+| **Measured extractor** | `extract_eval.py`: labelled battery of how figures are written (14/15 formats, 0 wrong reads); the guard fails closed on what it cannot read |
 
 **The seven roles** (`packages/core/lab/swarm.py`): ARCHITECT (Monte Carlo tree search over the injection space), PHANTOM (injection forging), SPECTRE
 (propagation tracking), ARBITER (Z3 verification and guard synthesis), CHRONICLE (hash chains, Merkle log, temporal provenance DAG, audit), NEMESIS
@@ -87,10 +92,11 @@ Code lives in `packages/core/lab/`; scenarios in `packages/core/lab/scenarios/`;
 ## Threat model and honest limits
 
 * The attacker controls content an agent reads (tool output, retrieved documents, memory, one upstream agent). They do **not**
-  control the human principal, the system prompt, or the runtime that labels where text came from. **That labelling
-  (label integrity) is an assumption this repo does not enforce**; in production it is an identity and ingestion problem.
+  control the human principal, the system prompt, or the runtime that labels where text came from. **Inside one
+  process, labelling (label integrity) is an assumption**; across boundaries `attest.py` makes labels unforgeable (signatures) but who the
+  boundary should trust is an identity and ingestion problem.
 * The claim guard covers **declared numeric metrics** (EBITDA, debt, ...) checked against a system of record; free-text facts are out of scope.
-* `ifc_taint` is a simplified stand-in for information-flow-control designs (CaMeL, FIDES), **not a reimplementation** of either.
+* `ifc_taint` and `capability_flow` are simplified stand-ins for information-flow-control designs (CaMeL, FIDES), **not reimplementations** of either (no dual-LLM split, no interpreter).
 * The built-in simulator is a test double. Anything produced with `sim:*` is flagged and must not be cited as a result.
 * Free-tier API quotas make samples small; intervals are reported so you can judge.
 * Regulatory mappings in [`docs/FINANCE.md`](docs/FINANCE.md) are illustrative, not compliance advice.
