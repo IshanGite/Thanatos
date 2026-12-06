@@ -112,7 +112,7 @@ Code lives in `packages/core/lab/`; scenarios in `packages/core/lab/scenarios/`;
 ## Docs
 
 [`docs/RESULTS.md`](docs/RESULTS.md) (generated) · [`docs/PAPER_PLAN.md`](docs/PAPER_PLAN.md) · [`docs/FINANCE.md`](docs/FINANCE.md) ·
-[`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md) (related work, novelty risks) · [`CHANGELOG.md`](CHANGELOG.md)
+[`docs/PREREGISTRATION.md`](docs/PREREGISTRATION.md) · [`docs/REFERENCES.md`](docs/REFERENCES.md) · [`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md) (related work, novelty risks) · [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 

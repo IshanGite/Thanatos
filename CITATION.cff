@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use THANATOS, please cite it as below."
 title: "THANATOS: origin-tracked guardrails for AI agent pipelines in finance and tech"
 type: software
-version: 0.2.0
+version: 0.3.0
 date-released: 2026-12-06
 license: MIT
 repository-code: "https://github.com/IshanGite/Thanatos"

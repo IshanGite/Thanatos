@@ -9,6 +9,22 @@ All notable changes to this project are documented in this file.
 - Presets: cerebras, nvidia, sambanova, hf, fireworks; OpenRouter/other 429s distinguish daily-quota exhaustion from rate limits; optional client-side `<LABEL>_RPD` budget.
 - CLI: `plan` (calls / hours / days under your rate limits) and `power` (sample size); `run --cache`.
 
+## [0.3.0] - 2026-12-06 (finance and orchestrated systems)
+
+### Added
+- **Graph orchestration**: `research_desk` (supervisor fan-out, isolated parallel analysts, a join, a bounded reflection loop); the runner is a shared per-agent turn with chain and graph schedulers; the Z3 verifier reads the scenario's real edges.
+- **Baselines**: `capability_flow` (CaMeL-style value capabilities, blind to poisoned tool output by construction), `consistency` (arithmetic identities).
+- **Soundness**: `extract_eval.py` (labelled battery; 14/15 formats, 0 wrong reads, fail closed), clause-aware extractor with separators, scales and number words; the browser guard is ported and parity-tested on the same battery.
+- **Trust boundary**: signed origin labels (`attest.py`, Ed25519 per RFC 8032, vectors tested), `AttestedDefense`, the gateway (`gateway.py`; policy enforcement point, hash-chained receipts, MCP-shaped JSON-RPC shim; CLI `gateway`).
+- **Adversary**: `adaptive.py` and CLI `redteam` (attacker that reads block reasons; LLM or rule ladder).
+- **Real data**: 28 real SEC filers with Z3 manipulation cost and exact anchor sets (`claimgraph.py`, `sec.py`, `sec_claims.py`); first real-model results of the central 3x3 comparison.
+- **Evidence**: RFC 9162 Merkle log (`merkle.py`), anytime-valid confidence sequences in `docs/RESULTS.md`, `docs/PREREGISTRATION.md`.
+- **Site**: operable Demo (replay of recorded real runs, side by side, live hash-chain and Merkle verification, tamper, story mode), "See inside" (control room, real company's books, professor mode), "Beyond the chain" (orchestrated desk, attacker that moves second, live number reader, browser-verified signed labels).
+- Repository: LICENSE, CITATION.cff, CI (pytest 3.11/3.12), GitHub Pages deploy.
+
+### Changed
+- `run_grid` retries transient errors per job and resumes; Ollama calls use an 8k context and a 75 s timeout.
+
 ## [2.0.0-lab] - 2026-12-06 (Research Lab)
 
 ### Added
