@@ -85,3 +85,11 @@ python -m packages.core.lab.cli report results/main.jsonl --latex results/tables
 python -m packages.core.lab.cli adaptive --backend ollama:gemma3:4b --defense sandwich --vector tool --hop 1 --eval-n 30
 # frontier model:  --backends anthropic:claude-haiku-5-5   (needs ANTHROPIC_API_KEY)
 ```
+
+
+## 8. Next-level plan (from `docs/IDEATION.md`; citations in `docs/REFERENCES.md`)
+Target: **AIF 2027** (IEEE S&P workshop, IEEE Xplore; abstract 5 Feb, paper 12 Feb 2027 AoE; verified). Critical path:
+1. **Forgery-cost and anchor-set synthesis on real XBRL identities** (Z3; needs no LLM quota). Stop rule: if forgery cost is trivially 1 everywhere, report it as a negative result and drop the headline.
+2. **HandleGuard baseline + adaptive attacks + sequential statistics** on the real-model grid (the reviewer-proofing: a CaMeL-style comparator, an attacker that sees the block reason, anytime-valid intervals).
+3. **Minimal attested origin labels + Merkle receipts** (closes the label-integrity assumption; forensics framing). If time runs short, reduce to a mislabel stress test.
+Everything else in IDEATION.md (Cedar export, activation probe, zero-knowledge audit) is optional or a moonshot. Reference status: 73 verified / 5 unverified; unverified items are marked in the file.
