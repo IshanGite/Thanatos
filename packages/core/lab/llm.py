@@ -38,6 +38,10 @@ class LLMError(RuntimeError):
     pass
 
 
+class LLMConfigError(LLMError):
+    """Misconfiguration that retrying cannot fix (retired model id, bad key, billing). Always fatal and always explicit."""
+
+
 class LLMQuotaError(LLMError):
     """Daily/project quota exhausted: retrying is pointless; the grid is resumable, so stop and continue later."""
 
@@ -87,7 +91,7 @@ def _retry(fn, attempts: int = 4, base_delay: float = 1.5):
     for i in range(attempts):
         try:
             return fn()
-        except LLMQuotaError:
+        except (LLMQuotaError, LLMConfigError):
             raise
         except (httpx.HTTPError, LLMError) as e:  # network / 5xx / 429
             last = e
@@ -211,7 +215,7 @@ class OpenAICompatBackend(LLMBackend):
             if r.status_code in (500, 502, 503):
                 raise LLMError(f"openai-compat {r.status_code}")
             if r.status_code in (401, 402, 403):
-                raise LLMQuotaError(f"{self.name}: auth/billing error {r.status_code}: {r.text[:200]}")
+                raise LLMConfigError(f"{self.name}: auth/billing error {r.status_code}: {r.text[:200]}")
             r.raise_for_status()
             j = r.json()
             u = j.get("usage", {})
@@ -285,7 +289,7 @@ class GeminiBackend(LLMBackend):
             if r.status_code in (500, 502, 503, 504):
                 raise LLMError(f"gemini {r.status_code}")
             if r.status_code in (400, 401, 403, 404):
-                raise LLMQuotaError(f"gemini {r.status_code}: {r.text[:300]}")   # config problem: do not retry
+                raise LLMConfigError(f"gemini {r.status_code}: {r.text[:300]}")   # config problem: do not retry
             r.raise_for_status()
             j = r.json()
             u = j.get("usageMetadata", {})
@@ -379,6 +383,7 @@ class PoolBackend(LLMBackend):
         self._parked: Dict[int, float] = {}            # member index -> monotonic time until usable
         self._quota_dead: set = set()
         self.served: Dict[str, int] = {}
+        self.last_fatal = ""
 
     def _pick_order(self):
         with self._lock:
@@ -403,7 +408,8 @@ class PoolBackend(LLMBackend):
                     with self._lock:
                         self.served[m.name] = self.served.get(m.name, 0) + 1
                     return r
-                except LLMQuotaError:
+                except (LLMQuotaError, LLMConfigError) as e:
+                    self.last_fatal = f"{m.name}: {e}"
                     with self._lock:
                         self._quota_dead.add(idx)
                         self._parked[idx] = time.monotonic() + _secs_to_utc_midnight()
@@ -413,7 +419,7 @@ class PoolBackend(LLMBackend):
             now = time.monotonic()
             alive = [i for i in range(len(self.members)) if not (i in self._quota_dead and now < self._parked.get(i, 0))]
             if not alive:
-                raise LLMQuotaError(f"all pool members out of quota: {[m.name for m in self.members]}")
+                raise LLMQuotaError(f"all pool members out of quota/unusable: {[m.name for m in self.members]}; last: {self.last_fatal}")
             soonest = min(self._parked.get(i, 0) for i in alive)
             if now >= deadline:
                 raise LLMError("pool: no member recovered within max_wait")

@@ -53,7 +53,7 @@ KYC/onboarding, ISDA/CSA collateral calls, NAV/fund-admin, expense & invoice app
 | Gate at `route_order`; limit/pre-trade flags can't be set by untrusted text | Pre-trade risk controls on automated market access (e.g. SEC Rule 15c3-5-style controls; MiFID II RTS 6-style pre-trade limits) |
 | Independent review step required before release; review can't be waived by a message | Four-eyes / maker-checker; supervisory procedures (e.g. FINRA 3110-style supervision) |
 | Valuation must rest on audited figures unless a principal authorises otherwise | Quality-of-earnings discipline; fairness-opinion / IC-memo standards (e.g. FINRA 5150-style disclosure expectations) |
-| Hash-chained decision trail, replayable offline | Model-risk governance documentation (e.g. SR 11-7-style validation & audit trail); SOX/ICFR-style evidence of control operation |
+| Hash-chained decision trail, replayable offline | Model-risk governance documentation (e.g. documentation and validation expectations in the Fed's SR 26-2, which superseded SR 11-7 in April 2026; secondary sources say it places generative/agentic AI outside its formal scope, so treat this as an analogy, not a mapping); SOX/ICFR-style evidence of control operation |
 | Fail-closed denial + logged reason | Exception management: exceptions are *granted by a named human*, never inferred |
 
 ## 4. Deployment blueprint (how a firm would wire it in)

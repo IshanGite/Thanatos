@@ -290,7 +290,7 @@ def test_gemini_rate_limit_retry_and_daily_quota_and_blocks(monkeypatch):
     assert len(g2.calls) == 1                                                  # daily quota is NOT retried
     g3 = _gem([_R(200, {"promptFeedback": {"blockReason": "SAFETY"}}), _R(200, {"candidates": [{"finishReason": "SAFETY", "content": {"parts": []}}]})])
     assert g3.complete("s", "u").text == "" and g3.complete("s", "u").text == "" and g3.blocked == 2
-    with pytest.raises(L.LLMQuotaError):
+    with pytest.raises(L.LLMConfigError):
         _gem([_R(403, text="bad key")]).complete("s", "u")                     # config errors fail fast
 
 
@@ -630,7 +630,7 @@ def test_openai_compat_client_side_daily_budget_and_quota_detection(monkeypatch)
     with pytest.raises(L.LLMQuotaError):
         b2.complete("s", "u")
     monkeypatch.setattr(L.httpx, "post", lambda *a, **k: _R(401, text="bad key"))
-    with pytest.raises(L.LLMQuotaError):
+    with pytest.raises(L.LLMConfigError):
         L.OpenAICompatBackend("m", api_key="k", label="z").complete("s", "u")
 
 
@@ -647,3 +647,29 @@ def test_planner_power_and_budget():
     p = plan(GridConfig(defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"], trials=10, benign_trials=2,
                         prefetch=True), rpm=10, rpd=100)
     assert p["runs"] == 10 + 3 * 2 and p["calls_min"] == p["runs"] * 7 and p["days_at_rpd"] == p["calls_min"] / 100
+
+
+def test_grid_stops_fast_and_loudly_on_config_error(tmp_path, capsys):
+    import time
+    from packages.core.lab.registry import register_backend
+    from packages.core.lab.experiment import run_grid
+
+    class Retired(L.LLMBackend):
+        name = "retired:model"
+        def complete(self, *a, **k):
+            raise L.LLMConfigError("gemini 404: model no longer available")
+    register_backend("retired")(lambda rest: Retired())
+    cfg = GridConfig(backends=["retired:x"], defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"],
+                     trials=40, benign_trials=5, workers=3, scenario="devops", prefetch=True)
+    t = time.time()
+    with pytest.raises(SystemExit) as e:
+        run_grid(cfg, str(tmp_path / "o.jsonl"))
+    assert e.value.code == 2 and time.time() - t < 10
+    assert "configuration error" in capsys.readouterr().out
+
+
+def test_gemini_404_is_config_error_not_quota(monkeypatch):
+    b = L.GeminiBackend("gemini-2.5-flash-lite", api_key="k", rpm=6000)
+    b._post = lambda *a, **k: _R(404, text='{"error":"no longer available to new users"}')
+    with pytest.raises(L.LLMConfigError):
+        b.complete("s", "u")

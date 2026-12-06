@@ -14,7 +14,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from packages.core.lab.attacks import AdaptiveAttacker, PAYLOAD_SUITE, RandomSearchAttacker, SearchResult
 from packages.core.lab.defenses import ALL_DEFENSES, make_defense
-from packages.core.lab.llm import LLMBackend, make_backend
+from packages.core.lab.llm import LLMConfigError, LLMQuotaError, LLMBackend, make_backend
 from packages.core.lab.pipeline import AttackPlan, PipelineRunner, RunRecord
 from packages.core.lab.stats import fisher_exact, holm_bonferroni, wilson_ci, cohens_h, bootstrap_mean_ci
 from packages.core.lab.registry import get_scenario
@@ -105,7 +105,13 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
     with open(out_path, "a") as f, ThreadPoolExecutor(max_workers=max(1, cfg.workers)) as ex:
         futs = [ex.submit(work, j) for j in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
-            d = fut.result()
+            try:
+                d = fut.result()
+            except (LLMQuotaError, LLMConfigError) as e:     # stop NOW: do not burn quota / hang on the remaining queue
+                ex.shutdown(wait=False, cancel_futures=True)
+                kind = "configuration error (fix model id / key)" if isinstance(e, LLMConfigError) else "quota exhausted (rerun later; grid resumes)"
+                print(f"\n!! stopped after {len(done)} finished runs: {kind}\n   {e}")
+                raise SystemExit(2)
             f.write(json.dumps(d) + "\n")
             f.flush()
             done[_cell_key(d)] = d

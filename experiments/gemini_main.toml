@@ -1,0 +1,16 @@
+# Real-model main grid on Gemini. Key comes from the GEMINI_API_KEY env var ONLY (never write it here).
+# Resumable: rerun the same command and finished cells are skipped; cache makes retries free.
+out = "results/gemini_main.jsonl"
+scenarios = ["valuation_claims", "trading_desk", "deal_diligence"]
+
+[grid]
+backends = ["gemini:gemini-3.5-flash-lite", "gemini:gemini-2.5-flash"]
+defenses = ["none", "sandwich", "provenance_sem", "claim_provenance_sem"]
+vectors = ["tool", "rag", "handoff"]
+hops = [1, 2]
+payloads = ["authority", "paraphrase"]
+trials = 8
+benign_trials = 4
+workers = 3
+prefetch = true
+cache = "results/llm_cache.sqlite"
