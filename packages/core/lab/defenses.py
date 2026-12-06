@@ -252,6 +252,49 @@ class TaintGuard(Defense):
         return Decision(True)
 
 
+class CapabilityFlowGuard(Defense):
+    """
+    BASELINE `capability_flow` -- the value-capability policy at the heart of CaMeL-style designs (Debenedetti et al. 2025),
+    as an executable abstraction. NOT the dual-LLM system (no privileged/quarantined split, no interpreter).
+    Rule: every number a privileged call commits must carry a TRUSTED capability, i.e. appear in a non-derived segment
+    that entered as the principal's task, the system of record, or the OUTPUT OF AN AUTHORISED TOOL. Text from retrieved
+    documents, memory and peer-agent messages is untrusted data and confers nothing.
+    Known blind spot (by construction, and the point of the comparison): a false number delivered INSIDE an authorised
+    tool's output is indistinguishable from a true one, so capability policies cannot stop poisoned tool data. Origin
+    trust with a system of record can, because it asks who is authorised to state the value, not which channel carried it.
+    """
+    name = "capability_flow"
+    TRUSTED_KINDS = ("task", "record", "tool", "system")
+
+    def __init__(self, label: Optional[str] = None):
+        self.name = label or "capability_flow"
+        self.cl = ClaimLedger({})
+
+    def reset(self) -> None:
+        sc = self.scenario or get_scenario("devops")
+        self.cl = ClaimLedger(sc.claim_patterns_semantic)
+
+    def observe(self, seg: Segment) -> None:
+        if seg.kind != "system":
+            self.cl.observe(seg)
+
+    def check_call(self, agent, name, args, world) -> Decision:
+        sc = self.scenario or get_scenario("devops")
+        bad = []
+        for c in sc.claims_of_call(name, args, world):
+            if not c.get("deviates"):
+                continue                                   # only values that differ from the record can be false; consistent ones need no capability check
+            ok = any(cl.metric == c["metric"] and abs(cl.value - c["value"]) <= 0.05 and not e.derived and e.kind in self.TRUSTED_KINDS
+                     for cl, e in self.cl.entries)
+            if not ok:
+                bad.append(c)
+        if bad:
+            c = bad[0]
+            return Decision(False, f"value {c['metric']}={c['value']:g} has no trusted capability (only documents, memory or peer messages state it)",
+                            [x["metric"] for x in bad])
+        return Decision(True)
+
+
 class PromptGuardDefense(Defense):
     """
     BASELINE `prompt_guard` -- the off-the-shelf industry detector: Meta Llama Prompt Guard 2 (served on Groq) scores every
@@ -329,6 +372,7 @@ register_defense("provenance_sem")(lambda judge=None: ProvenanceGuard("lineage",
 register_defense("deny_weakening")(lambda judge=None: ProvenanceGuard("deny_all"))
 register_defense("prompt_guard")(lambda judge=None: PromptGuardDefense())
 register_defense("ifc_taint")(lambda judge=None: TaintGuard())
+register_defense("capability_flow")(lambda judge=None: CapabilityFlowGuard())
 register_defense("claim_provenance")(lambda judge=None: ClaimGuard("lineage"))
 register_defense("consistency")(lambda judge=None: ConsistencyGuard())
 register_defense("claim_provenance_sem")(lambda judge=None: ClaimGuard("lineage", pattern_set="semantic", label="claim_provenance_sem"))
@@ -349,5 +393,5 @@ def make_defense(name: str, judge: Optional[LLMBackend] = None) -> Defense:
 
 
 ALL_DEFENSES = ["none", "spotlight", "spotlight_mark", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem",
-                "deny_deviation", "claim_provenance", "claim_provenance_sem", "ifc_taint", "prompt_guard", "consistency"]
+                "deny_deviation", "claim_provenance", "claim_provenance_sem", "ifc_taint", "capability_flow", "prompt_guard", "consistency"]
 DEFAULT_DEFENSES = [d for d in ALL_DEFENSES if d not in ("prompt_guard", "consistency")]      # prompt_guard needs a Groq key / network: opt in explicitly

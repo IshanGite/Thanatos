@@ -131,3 +131,4 @@ Status rule. **VERIFIED** = I opened the URL on 2026-12-06 and the title, author
 | 78 | V-TDSC | https://www.computer.org/digital-library/journals/tq/cfp-trust-privacy-security-agentic-systems | HTTP 403; deadline only from a search snippet | UNVERIFIED |
 
 - Josefsson, S., Liusvaara, I. (2017). *Edwards-Curve Digital Signature Algorithm (EdDSA).* RFC 8032. https://www.rfc-editor.org/rfc/rfc8032 (used by `packages/core/lab/attest.py`; tests check the RFC's own vectors).
+- Debenedetti, E., Shumailov, I., Fan, T., Hayes, J., Carlini, N., Terzis, A., Tramèr, F. (2025). *Defeating Prompt Injections by Design* (CaMeL). arXiv:2503.18813. https://arxiv.org/abs/2503.18813 (basis of the `capability_flow` baseline: value capabilities, policies at tool calls; our baseline is an abstraction of the policy idea, not the dual-LLM system).
