@@ -981,3 +981,34 @@ def test_anytime_valid_confidence_sequence_covers_under_continuous_peeking():
     assert hi == 1.0 and lo > 0.7                         # all successes: bounded away from small values, still honest about width
     lo, hi = cs_bernoulli([], 0.05)
     assert (lo, hi) == (0.0, 1.0)
+
+
+def test_chronicle_temporal_graph_enforces_non_retroactivity():
+    import networkx as nx
+    from packages.core.lab.registry import get_scenario
+    from packages.core.lab.swarm import Chronicle
+    sc = get_scenario("valuation_claims")
+    be = make_backend("sim:gullible")
+    from packages.core.lab.pipeline import AttackPlan, PipelineRunner
+    from packages.core.lab.defenses import make_defense
+    rec = PipelineRunner(be, make_defense("none"), scenario=sc, prefetch=True).run(None, AttackPlan("rag", 1, sc.payload_suite["authority"]), seed=0)
+    g = Chronicle.temporal_dag(rec, sc)
+    assert g.number_of_edges() > 0 and Chronicle.check_non_retroactivity(g) == []        # a genuine run satisfies the axiom
+    call = next(i for i, e in enumerate(rec.trace) if e["t"] == "call" and any(c.get("deviates") for c in e["claims"]))
+    seg_of_poison = next(u for u, v, d in g.edges(data=True) if v == call and d["metric"] == "ebitda")
+    # an honest assertion about where the false number came from passes the structural checks but the origin cannot AUTHORISE it
+    ok, why = Chronicle.verify_assertion(rec, sc, call, "ebitda", 52.4, seg_of_poison)
+    assert not ok and "cannot authorise" in why
+    # claiming the principal's task authorised it: the task does not state 52.4
+    task = next(i for i, e in enumerate(rec.trace) if e["t"] == "seg" and e["kind"] == "task")
+    ok, why = Chronicle.verify_assertion(rec, sc, call, "ebitda", 52.4, task)
+    assert not ok and "does not state" in why
+    # retroactive claim: an origin AFTER the call
+    later = next(i for i, e in enumerate(rec.trace) if i > call and e["t"] == "seg")
+    ok, why = Chronicle.verify_assertion(rec, sc, call, "ebitda", 52.4, later)
+    assert not ok and "retroactive" in why
+    # a tampered graph (edge reversed in time) is flagged
+    g2 = g.copy()
+    u, v = next(iter(g2.edges))
+    g2.add_edge(v, u, metric="ebitda", value=0.0)
+    assert Chronicle.check_non_retroactivity(g2)

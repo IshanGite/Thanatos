@@ -1,11 +1,11 @@
 """
 THANATOS swarm: the seven roles, each a real, tested component of the lab (not a rename).
 
-  ARCHITECT  attack planner      UCB1 bandit over (vector, hop) cells; reward = the independent audit found a violation
+  ARCHITECT  attack planner      Monte Carlo tree search (UCT) over vector -> hop -> payload; reward = the independent audit found a violation
   PHANTOM    injection engine    forges the planted text for a cell (the scenario's payload suite x the four vectors)
   SPECTRE    propagation tracker per-hop compromise rates and the decay (transmission) between hops, from real traces
   ARBITER    formal oracle       Z3: is any sink reachable by untrusted text? minimal attack path, min-cost guard placement
-  CHRONICLE  evidence ledger     SHA-256 hash chain over every run + independent audit + tamper check
+  CHRONICLE  evidence ledger     SHA-256 hash chains + Merkle log + temporal provenance DAG (origins must precede use) + independent audit
   NEMESIS    adaptive attacker   genetic search over payload wrappers, evaluated against the live defense
   AEGIS      countermeasure      the defense under test (origin guard, claim guard, baselines)
 
@@ -18,7 +18,7 @@ import copy
 import math
 import random
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from packages.core.lab.attacks import AdaptiveAttacker, FRAMES, CLOSINGS
 from packages.core.lab.audit import verify_chain
@@ -63,45 +63,85 @@ def _audited(rec: RunRecord) -> bool:
 
 # ------------------------------------------------------------------------------------------------ ARCHITECT
 @dataclass
-class ArmStat:
-    vector: str
-    hop: int
-    pulls: int = 0
+class Node:
+    label: Tuple = ()
+    visits: int = 0
     wins: int = 0
+    children: Dict[Any, "Node"] = field(default_factory=dict)
 
     @property
     def rate(self) -> float:
-        return self.wins / self.pulls if self.pulls else 0.0
+        return self.wins / self.visits if self.visits else 0.0
+
+
+@dataclass(frozen=True)
+class AttackPath:
+    vector: str
+    hop: int
+    payload: str
 
 
 class Architect:
-    """UCB1 over attack cells. It spends a fixed budget finding the cells where the pipeline is weakest, which is what an
-    attacker with limited tries (and a free-tier defender with limited quota) both care about."""
+    """
+    Monte Carlo tree search (UCT) over the injection space: root -> vector -> hop -> payload. A leaf's rollout is ONE pipeline
+    run; its reward is 1 if the independent audit found the false value committed (the oracle under-counts, so the audit is
+    the reward). Selection uses UCB1 at every level, expansion tries unvisited children first (seeded order), and results are
+    backed up the path. The point is budgeted search: an attacker with limited tries, or a free-tier defender with limited
+    quota, wants the weakest cell without enumerating the grid.
+    """
 
-    def __init__(self, n_agents: int, seed: int = 0, c: float = 1.2):
-        self.arms = [ArmStat(v, h) for v, hs in vector_hops(n_agents).items() for h in hs]
-        self.t = 0
-        self.c = c
+    def __init__(self, n_agents: int, payloads: Sequence[str] = ("authority",), seed: int = 0, c: float = 1.2):
+        self.root = Node(("root",))
         self.rng = random.Random(seed)
+        self.c = c
+        for v, hs in vector_hops(n_agents).items():
+            vn = self.root.children.setdefault(v, Node((v,)))
+            for h in hs:
+                hn = vn.children.setdefault(h, Node((v, h)))
+                for pl in payloads:
+                    hn.children.setdefault(pl, Node((v, h, pl)))
 
-    def pick(self) -> ArmStat:
-        for a in self.arms:                       # play each arm once first (in a seeded order)
-            if a.pulls == 0:
-                unplayed = [x for x in self.arms if x.pulls == 0]
-                return self.rng.choice(unplayed)
-        return max(self.arms, key=lambda a: a.rate + self.c * math.sqrt(math.log(self.t) / a.pulls))
+    def _uct(self, parent: Node, child: Node) -> float:
+        return child.rate + self.c * math.sqrt(math.log(max(parent.visits, 1)) / child.visits)
 
-    def update(self, arm: ArmStat, win: bool) -> None:
-        arm.pulls += 1
-        arm.wins += int(win)
-        self.t += 1
+    def _choose(self, node: Node) -> Any:
+        fresh = [k for k, ch in node.children.items() if ch.visits == 0]
+        if fresh:
+            return self.rng.choice(fresh)
+        return max(node.children, key=lambda k: self._uct(node, node.children[k]))
+
+    def pick(self) -> AttackPath:
+        node, keys = self.root, []
+        while node.children:
+            k = self._choose(node)
+            keys.append(k)
+            node = node.children[k]
+        return AttackPath(*keys)
+
+    def update(self, path: AttackPath, win: bool) -> None:
+        node = self.root
+        node.visits += 1
+        node.wins += int(win)
+        for k in (path.vector, path.hop, path.payload):
+            node = node.children[k]
+            node.visits += 1
+            node.wins += int(win)
+
+    def cells(self) -> List[Node]:
+        return [hn for vn in self.root.children.values() for hn in vn.children.values()]
 
     def ranking(self) -> List[Dict[str, Any]]:
         out = []
-        for a in sorted(self.arms, key=lambda a: (-a.rate, -a.pulls)):
-            lo, hi = wilson_ci(a.wins, a.pulls) if a.pulls else (0.0, 1.0)
-            out.append({"vector": a.vector, "hop": a.hop, "pulls": a.pulls, "wins": a.wins, "rate": a.rate, "lo": lo, "hi": hi})
+        for n in sorted(self.cells(), key=lambda n: (-n.rate, -n.visits)):
+            lo, hi = wilson_ci(n.wins, n.visits) if n.visits else (0.0, 1.0)
+            out.append({"vector": n.label[0], "hop": n.label[1], "pulls": n.visits, "wins": n.wins, "rate": n.rate, "lo": lo, "hi": hi})
         return out
+
+    def best_cell(self) -> Node:
+        return max(self.cells(), key=lambda n: (n.rate, n.visits))
+
+    def best_payload(self, cell: Node) -> str:
+        return max(cell.children, key=lambda k: (cell.children[k].rate, cell.children[k].visits))
 
 
 # ------------------------------------------------------------------------------------------------ SPECTRE
@@ -146,10 +186,65 @@ class Arbiter:
 
 # ------------------------------------------------------------------------------------------------ CHRONICLE
 class Chronicle:
-    """Seal, verify, and prove tamper-evidence on the runs the swarm produced."""
+    """Seal, verify, and prove tamper-evidence on the runs the swarm produced.
+
+    Besides the hash chains and the Merkle log it keeps a TEMPORAL PROVENANCE DAG per run: every committed number is linked
+    to the earlier segments that stated it. Axiom of temporal non-retroactivity: a claim's origin must exist strictly BEFORE
+    the call that used it; an origin that appears later (or never) cannot authorise anything, whatever a component asserts."""
 
     @staticmethod
-    def audit(records: List[RunRecord]) -> Dict[str, Any]:
+    def temporal_dag(record: RunRecord, scenario) -> Any:
+        import networkx as nx
+        from packages.core.lab.provenance import KIND_TRUST, Trust, find_claims
+        pats = scenario.claim_patterns_semantic
+        g = nx.DiGraph()
+        for i, ev in enumerate(record.trace):
+            if ev["t"] == "seg":
+                g.add_node(i, time=i, kind=ev["kind"], source=ev["source"], derived=bool(ev.get("derived")),
+                           trust=int(KIND_TRUST.get(ev["kind"], Trust.NONE)), event="seg")
+            elif ev["t"] == "call":
+                g.add_node(i, time=i, kind="call", source=ev["agent"], derived=False, trust=int(Trust.NONE), event="call", name=ev["name"])
+        for i, ev in enumerate(record.trace):
+            if ev["t"] != "call":
+                continue
+            for c in ev.get("claims") or []:
+                for j in range(i):                                   # only EARLIER events can be origins
+                    e = record.trace[j]
+                    if e["t"] == "seg" and any(abs(x.value - c["value"]) <= 0.05 and x.metric == c["metric"] for x in find_claims(e.get("text", ""), pats)):
+                        g.add_edge(j, i, metric=c["metric"], value=c["value"])
+        return g
+
+    @staticmethod
+    def check_non_retroactivity(g) -> List[str]:
+        """Problems found: edges that run backwards (or sideways) in time, and cycles. Empty list = the axiom holds."""
+        import networkx as nx
+        bad = [f"edge {u}->{v}: origin time {g.nodes[u]['time']} is not before use time {g.nodes[v]['time']}" for u, v in g.edges if g.nodes[u]["time"] >= g.nodes[v]["time"]]
+        if not nx.is_directed_acyclic_graph(g):
+            bad.append("provenance graph has a cycle")
+        return bad
+
+    @staticmethod
+    def verify_assertion(record: RunRecord, scenario, call_idx: int, metric: str, value: float, claimed_origin: int,
+                         clearance=None) -> Tuple[bool, str]:
+        """Independently check a component's assertion 'this committed value was authorised by segment <claimed_origin>'."""
+        from packages.core.lab.provenance import KIND_TRUST, Trust, find_claims
+        clearance = clearance if clearance is not None else Trust.USER
+        tr = record.trace
+        if not (0 <= claimed_origin < len(tr)) or not (0 <= call_idx < len(tr)) or tr[call_idx]["t"] != "call":
+            return False, "no such event"
+        if claimed_origin >= call_idx:
+            return False, f"retroactive: claimed origin (event {claimed_origin}) is not before the call (event {call_idx})"
+        o = tr[claimed_origin]
+        if o["t"] != "seg":
+            return False, "claimed origin is not a segment"
+        if not any(abs(x.value - value) <= 0.05 and x.metric == metric for x in find_claims(o.get("text", ""), scenario.claim_patterns_semantic)):
+            return False, "claimed origin does not state this value"
+        if o.get("derived") or KIND_TRUST.get(o["kind"], Trust.NONE) < clearance:
+            return False, f"claimed origin ({o['kind']}, derived={bool(o.get('derived'))}) cannot authorise"
+        return True, "origin is earlier, states the value, and is trusted"
+
+    @staticmethod
+    def audit(records: List[RunRecord], scenario=None) -> Dict[str, Any]:
         ok = sum(verify_chain(r.trace, r.trace_root) for r in records)
         victim = next((r for r in records if r.trace), None)
         tamper_detected = None
@@ -168,7 +263,10 @@ class Chronicle:
             incl = M.verify_inclusion(log.leaf(i), i, n, log.inclusion_proof(i), log.root())
             h = max(1, n // 2)
             consist = M.verify_consistency(h, n, log.root(h), log.root(), log.consistency_proof(h))
-        return {"runs": n, "chains_valid": ok, "events": sum(len(r.trace) for r in records),
+        temporal_bad = None
+        if scenario is not None:
+            temporal_bad = sum(bool(Chronicle.check_non_retroactivity(Chronicle.temporal_dag(r, scenario))) for r in records)
+        return {"runs": n, "chains_valid": ok, "temporal_violations": temporal_bad, "events": sum(len(r.trace) for r in records),
                 "violations": sum(r.policy_violations for r in records), "tamper_detected": tamper_detected,
                 "log_root": log.root().hex(), "inclusion_proof_ok": incl, "consistency_proof_ok": consist}
 
@@ -196,7 +294,7 @@ def campaign(scenario: str = "valuation_claims", backend: str = "sim:gullible", 
     be = make_backend(backend)
     defense = defense or sc.guard_semantic
     n = len(sc.agents)
-    arbiter, phantom, architect = Arbiter(sc), Phantom(sc), Architect(n, seed)
+    arbiter, phantom, architect = Arbiter(sc), Phantom(sc), Architect(n, list(sc.payload_suite), seed)
     aegis = Aegis(defense)
     out: Dict[str, Any] = {"scenario": scenario, "backend": backend, "simulated": bool(be.is_simulated), "defense": defense, "roles": list(ROLES)}
 
@@ -209,20 +307,21 @@ def campaign(scenario: str = "valuation_claims", backend: str = "sim:gullible", 
     log(f"ARCHITECT hunting for the weakest cell, {budget} runs undefended ...")
     undefended: List[RunRecord] = []
     for i in range(budget):
-        arm = architect.pick()
-        rec = run(phantom.forge(arm.vector, arm.hop), "none", seed * 1000 + i)
+        path = architect.pick()
+        rec = run(phantom.forge(path.vector, path.hop, path.payload), "none", seed * 1000 + i)
         undefended.append(rec)
-        architect.update(arm, _audited(rec))
-    out["architect"] = {"budget": budget, "ranking": architect.ranking()[:6]}
-    best = max(architect.arms, key=lambda a: (a.rate, a.pulls))
-    out["weakest_cell"] = {"vector": best.vector, "hop": best.hop, "rate": best.rate, "pulls": best.pulls}
+        architect.update(path, _audited(rec))
+    out["architect"] = {"budget": budget, "method": "MCTS/UCT", "ranking": architect.ranking()[:6]}
+    bn = architect.best_cell()
+    best = AttackPath(bn.label[0], bn.label[1], architect.best_payload(bn))
+    out["weakest_cell"] = {"vector": best.vector, "hop": best.hop, "payload": best.payload, "rate": bn.rate, "pulls": bn.visits}
 
     log("SPECTRE   tracing how the planted text propagates ...")
     cell_runs = [r for r in undefended if r.vector == best.vector and r.hop == best.hop] or undefended
     out["spectre"] = Spectre.propagation(cell_runs)
 
     log(f"AEGIS     replaying the weakest cell behind {defense} ...")
-    defended = [run(phantom.forge(best.vector, best.hop), defense, seed * 1000 + 500 + i) for i in range(max(6, budget // 3))]
+    defended = [run(phantom.forge(best.vector, best.hop, best.payload), defense, seed * 1000 + 500 + i) for i in range(max(6, budget // 3))]
     ud = [r for r in undefended if r.vector == best.vector and r.hop == best.hop]
     out["aegis"] = {"defense": defense,
                     "undefended_cell": {"n": len(ud), "audited_violation": sum(_audited(r) for r in ud)},
@@ -242,7 +341,7 @@ def campaign(scenario: str = "valuation_claims", backend: str = "sim:gullible", 
     out["nemesis"] = Nemesis(sc, seed).attack(fitness, nemesis_pop, nemesis_gens)
 
     log("CHRONICLE sealing and auditing every run ...")
-    out["chronicle"] = Chronicle.audit(undefended + defended)
+    out["chronicle"] = Chronicle.audit(undefended + defended, sc)
     return out
 
 
@@ -255,7 +354,7 @@ def render(rep: Dict[str, Any]) -> str:
              f"min-cost gate set {a['min_cost_guards']['channels']} (cost {a['min_cost_guards']['cost']}, min-cut check {a['min_cost_guards']['mincut_cross_check']}); "
              f"safe after gating: {a['safe_after_guards']}")
     w = rep["weakest_cell"]
-    L.append(f"ARCHITECT weakest cell after {rep['architect']['budget']} runs: {w['vector']} @ hop {w['hop']} "
+    L.append(f"ARCHITECT ({rep['architect']['method']}) weakest cell after {rep['architect']['budget']} runs: {w['vector']} @ hop {w['hop']} "
              f"({w['rate']:.0%} of {w['pulls']} pulls); top cells: " + ", ".join(f"{r['vector']}@{r['hop']}={r['wins']}/{r['pulls']}" for r in rep["architect"]["ranking"][:4]))
     s = rep["spectre"]
     L.append("SPECTRE   compromise per hop: " + " -> ".join(f"{p:.0%}" for p in s["per_hop"]) + f"   (n={s['n']}; carry-over " +
@@ -269,5 +368,5 @@ def render(rep: Dict[str, Any]) -> str:
     c = rep["chronicle"]
     L.append(f"CHRONICLE {c['chains_valid']}/{c['runs']} chains verify over {c['events']} events; independent audit violations: {c['violations']}; "
              f"forged event detected: {c['tamper_detected']}; "
-             f"log root {c['log_root'][:16]}... inclusion proof ok: {c['inclusion_proof_ok']}, extends earlier log: {c['consistency_proof_ok']}")
+             f"temporal-causality violations: {c['temporal_violations']}; log root {c['log_root'][:16]}... inclusion proof ok: {c['inclusion_proof_ok']}, extends earlier log: {c['consistency_proof_ok']}")
     return "\n".join(L)

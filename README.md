@@ -78,8 +78,8 @@ cd lab-ui && npm install && npm run build && npm run preview
 | **Formal** | Z3 verifier: minimal attack paths, safety certificates, min-cost guard placement (cross-checked against min-cut) |
 | **Evidence** | hash-chained traces, independent audit, Wilson/Fisher/Holm statistics, power and budget planner |
 
-**The seven roles** (`packages/core/lab/swarm.py`): ARCHITECT (UCB1 attack planner), PHANTOM (injection forging), SPECTRE
-(propagation tracking), ARBITER (Z3 verification and guard synthesis), CHRONICLE (hash-chained evidence and audit), NEMESIS
+**The seven roles** (`packages/core/lab/swarm.py`): ARCHITECT (Monte Carlo tree search over the injection space), PHANTOM (injection forging), SPECTRE
+(propagation tracking), ARBITER (Z3 verification and guard synthesis), CHRONICLE (hash chains, Merkle log, temporal provenance DAG, audit), NEMESIS
 (evolutionary adaptive attacker), AEGIS (the defense under test). Each is a real component of the lab, run together by `cli swarm`.
 
 Code lives in `packages/core/lab/`; scenarios in `packages/core/lab/scenarios/`; the console in `lab-ui/`.
