@@ -721,16 +721,18 @@ def test_grid_survives_transient_errors_and_never_discards_finished_runs(tmp_pat
     import packages.core.lab.experiment as E
     from packages.core.lab.registry import register_backend
     monkeypatch.setattr(E.time, "sleep", lambda s: None)
-    state = {"n": 0}
+    import zlib
+    seen: set = set()
     base = make_backend("sim:gullible")
 
     class Flaky(L.LLMBackend):
         name, is_simulated = "flaky:x", False       # non-simulated => the grid wraps it in the response cache, as in real runs
-        def complete(self, *a, **k):
-            state["n"] += 1
-            if state["n"] % 7 == 0:                     # every 7th call fails transiently (rate-limit window)
+        def complete(self, system, user, *a, **k):
+            key = zlib.crc32((system + "||" + user).encode())
+            if key % 4 == 0 and key not in seen:     # each distinct request fails ONCE (a rate-limit window), then succeeds
+                seen.add(key)
                 raise L.LLMError("openai-compat 429 (rate limit)")
-            return base.complete(*a, **k)
+            return base.complete(system, user, *a, **k)
     register_backend("flaky")(lambda rest: Flaky())
     cfg = GridConfig(backends=["flaky:x"], defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"],
                      trials=6, benign_trials=2, workers=3, scenario="devops", prefetch=True,
