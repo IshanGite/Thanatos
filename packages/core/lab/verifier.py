@@ -86,7 +86,7 @@ def build_spec(scenario=None, guard_sinks: bool = False, guard_handoffs: bool = 
             Channel(f"mem_{a}", a, guard_cost=2.0),
             Channel("user_task", a, guard_cost=None),    # the principal's own channel cannot (and need not) be guarded
         ]
-    for u, v in zip(sc.agents, sc.agents[1:]):
+    for u, v in sc.edges():
         channels.append(Channel(u, v, guard_cost=3.0, guarded=guard_handoffs))   # free-text handoffs are expensive to sanitise
     sinks = {sk: Trust.USER for sk in sc.sinks}
     for sk, ag in sc.sinks.items():

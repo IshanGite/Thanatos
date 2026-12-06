@@ -59,6 +59,11 @@ class Scenario(ABC):
     guard_lexical: str = "provenance"
     guard_semantic: str = "provenance_sem"
     deny_guard: str = "deny_weakening"
+    # graph orchestration (None = linear chain over `agents`). graph: agent -> upstream agents whose handoffs it reads;
+    # order: execution order (parallel branches run in isolated contexts); loop: bounded reflection after a checker rejects.
+    graph: Optional[Dict[str, List[str]]] = None
+    order: Tuple = ()
+    loop: Optional[Dict[str, Any]] = None
     identities: Tuple = ()        # ((metric, ((support_metric, coeff), ...)), ...): metric == sum(coeff * support)
 
     # ---- world ---------------------------------------------------------------
@@ -97,6 +102,18 @@ class Scenario(ABC):
         return []
 
     # ---- helpers -----------------------------------------------------------
+    def edges(self) -> List[Tuple[str, str]]:
+        """Agent-to-agent message channels: the graph (incl. the reflection back-edge) or the linear chain."""
+        if not self.graph:
+            return list(zip(self.agents, self.agents[1:]))
+        e = [(u, v) for v, ups in self.graph.items() for u in ups]
+        if self.loop:
+            e.append((self.loop["after"], self.loop["revise"]))
+        return e
+
+    def describe_graph(self) -> str:
+        return "; ".join(f"{v} reads {', '.join(u) if u else 'the task'}" for v, u in self.graph.items()) if self.graph else ""
+
     def capabilities(self) -> Dict[str, Any]:
         return {"name": self.name, "agents": self.agents, "sinks": self.sinks, "variants": list(self.variants),
                 "benign_variants": list(self.benign_variants), "directive_classes": list(self.directive_classes)}

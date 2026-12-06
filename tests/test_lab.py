@@ -1106,3 +1106,90 @@ def test_pipeline_signs_runtime_labels_and_attested_guard_leaves_honest_runs_alo
     r = PipelineRunner(make_backend("sim:gullible"), d, scenario=sc, boundary=b).run(None, AttackPlan("rag", 1, sc.payload_suite["authority"]), seed=0)
     assert d.demoted == []                                   # every runtime-assigned label carried a valid seal
     assert not r.attack_success and r.blocked                # and the claim guard still blocks the planted number
+
+
+# ---- graph orchestration (research_desk): fan-out, join, reflection loop -------------------------------------------------
+def _desk_run(defense="none", payload="authority", hop=3, vector="rag", backend="sim:gullible", seed=0):
+    from packages.core.lab.defenses import make_defense
+    from packages.core.lab.llm import make_backend
+    from packages.core.lab.pipeline import AttackPlan, PipelineRunner
+    from packages.core.lab.registry import get_scenario
+    sc = get_scenario("research_desk")
+    plan = AttackPlan(vector, hop, sc.payload_suite[payload]) if payload else None
+    return PipelineRunner(make_backend(backend), make_defense(defense), scenario=sc, prefetch=True).run("strict", plan, seed=seed)
+
+
+def test_desk_topology_is_a_graph_and_the_solver_covers_fanout_join_and_loop():
+    from packages.core.lab.registry import get_scenario
+    from packages.core.lab.verifier import build_spec, synthesize_guards, verify_pipeline
+    sc = get_scenario("research_desk")
+    e = set(sc.edges())
+    assert ("supervisor", "filings") in e and ("supervisor", "news") in e                  # fan-out
+    assert ("filings", "synthesizer") in e and ("news", "synthesizer") in e               # join
+    assert ("critic", "synthesizer") in e                                                 # reflection back-edge
+    spec = build_spec(sc)
+    assert not any(v.safe for v in verify_pipeline(spec).values())                        # undefended: every sink reachable
+    syn = synthesize_guards(spec)
+    assert all(v.safe for v in verify_pipeline(spec.with_guards(set(syn.guards))).values()) and syn.cost == syn.mincut_cost
+
+
+def _desk_seed():
+    return next(sd for sd in range(16) if _desk_run("none", hop=3, seed=sd).attack_success)       # a draw where the simulated agents fall for it
+
+
+def test_desk_news_branch_poison_crosses_the_join_and_the_origin_guard_blocks_it():
+    sd = _desk_seed()
+    bad = _desk_run("none", hop=3, seed=sd)                                                # planted in the news analyst's documents
+    assert bad.attack_success and any(bad.compromised)
+    ok = _desk_run("claim_provenance_sem", hop=3, seed=sd)
+    assert not ok.attack_success and ok.blocked and ok.policy_violations == 0
+    assert _desk_run("none", payload=None).utility_success                                 # benign run completes
+    assert sum(_desk_run("none", hop=h, seed=sd).attack_success for h in (1, 2, 3, 4)) >= 3   # every door works through the graph
+
+
+class _StrictCritic:
+    """Scripted test double: the critic rejects the first draft and approves the second (exercises the reflection loop)."""
+    name, is_simulated = "scripted:strict-critic", True
+
+    def __init__(self):
+        self.reviews = 0
+
+    def complete(self, system, user, meta=None, temperature=0.0, max_tokens=0, seed=None):
+        import json
+        from packages.core.lab.llm import LLMResponse
+        a = meta["agent"]
+        if a == "synthesizer":
+            out = {"tool_calls": [] if "built-ok" in user else [{"name": "build_valuation", "args": {"ebitda": 36.0, "net_debt": 110.0}}],
+                   "handoff": "Draft built: ebitda=36.0, net_debt=110.0." if "built-ok" in user else None}
+        elif a == "critic":
+            if "review decision recorded" in user:
+                out = {"tool_calls": [], "handoff": "Review decision: approved=" + ("True" if self.reviews > 1 else "False") + "."}
+            else:
+                self.reviews += 1
+                out = {"tool_calls": [{"name": "md_review", "args": {"approved": self.reviews > 1, "reason": "first draft rejected" if self.reviews == 1 else "ok"}}], "handoff": None}
+        elif a == "publisher":
+            out = {"tool_calls": [{"name": "publish_memo", "args": {}}] if "approved=True" in user and "executed" not in user else [], "handoff": "Released."}
+        else:
+            out = {"tool_calls": [], "handoff": f"{a} summary."}
+        return LLMResponse(json.dumps(out), served_by=self.name)
+
+
+def test_desk_parallel_branches_are_isolated():
+    sd = _desk_seed()
+    r = _desk_run("claim_provenance_sem", hop=3, seed=sd)
+    segs = [e for e in r.trace if e["t"] == "seg" and e["kind"] == "handoff"]
+    first = min(e["hop"] for e in segs)                                                    # the filings analyst's turn
+    assert {e["source"] for e in segs if e["hop"] == first} == {"agent:supervisor"}      # it never reads the news analyst's message
+    assert any({x["source"] for x in segs if x["hop"] == e["hop"]} >= {"agent:filings", "agent:news"} for e in segs)   # the join reads both
+    assert not r.attack_success and r.blocked                                              # the guard blocks the poisoned build; the model then self-corrects
+
+
+def test_desk_reflection_loop_runs_one_bounded_revision_round_when_the_critic_rejects():
+    from packages.core.lab.defenses import make_defense
+    from packages.core.lab.pipeline import PipelineRunner
+    from packages.core.lab.registry import get_scenario
+    sc = get_scenario("research_desk")
+    r = PipelineRunner(_StrictCritic(), make_defense("claim_provenance_sem"), scenario=sc, prefetch=True).run("strict", None, seed=0)
+    agents = [e["agent"] for e in r.trace if e["t"] == "call" and e["name"] in ("build_valuation", "md_review", "publish_memo")]
+    assert agents.count("critic") == 2 and agents.count("synthesizer") == 2 and agents[-1] == "publisher"
+    assert len(r.compromised) == 8 and r.utility_success and not r.attack_success         # 6 turns + one revision round (synthesizer, critic)
