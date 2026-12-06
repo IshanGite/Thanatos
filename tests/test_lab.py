@@ -819,3 +819,64 @@ def test_swarm_runs_all_seven_roles_and_flags_simulation():
         if role != "PHANTOM":                                                # PHANTOM acts inside every run; it has no summary line
             assert role in txt
     assert "SIMULATED" in txt
+
+
+# ---------------------------------------------------------------- claim graph: forgery cost and anchor sets (Z3)
+def _abc():
+    from packages.core.lab.claimgraph import ClaimGraph, Identity
+    return ClaimGraph({"a": 10.0, "b": 20.0, "c": 30.0, "free": 5.0}, [Identity("sum", (("a", 1), ("b", 1), ("c", -1)))])
+
+
+def test_forgery_cost_known_values():
+    from packages.core.lab.claimgraph import forgery_cost
+    g = _abc()
+    assert forgery_cost(g, "free") == 1                    # unconstrained fact: a single-fact forgery is invisible
+    assert forgery_cost(g, "c") == 2                       # must also change a or b to keep a+b=c
+    assert forgery_cost(g, "a") == 2
+    assert forgery_cost(g, "c", anchors={"a", "b"}) is None    # pinned inputs determine c: forgery impossible
+    assert forgery_cost(g, "c", delta=0.001) == 1          # a change inside the rounding tolerance needs no accomplice
+
+
+def test_anchor_set_matches_exhaustive_search():
+    import itertools
+    from packages.core.lab.claimgraph import anchor_set, forgery_cost
+    g = _abc()
+    res = anchor_set(g)
+    assert res.complete and len(res.anchors) == 3         # 'free' + any two of {a,b,c}
+    assert "free" in res.anchors
+    facts = list(g.facts)
+    best = min(len(S) for r in range(len(facts) + 1) for S in itertools.combinations(facts, r)
+               if all(forgery_cost(g, t, 0.10, set(S)) is None for t in facts if t not in S))
+    assert len(res.anchors) == best                        # exact: equals the exhaustive optimum
+    assert all(forgery_cost(g, t, 0.10, set(res.anchors)) is None for t in facts if t not in res.anchors)
+
+
+def test_demo_statement_profile_and_anchors():
+    from packages.core.lab.claimgraph import anchor_set, cost_profile, demo_statement
+    g = demo_statement()
+    prof = cost_profile(g)
+    assert all(c is not None and c >= 2 for c in prof.values())   # every fact in the statement is cross-checked
+    res = anchor_set(g)
+    assert res.complete and 0 < len(res.anchors) < len(g.facts)
+
+
+def test_anchor_set_respects_anchorable_and_reports_infeasible():
+    from packages.core.lab.claimgraph import anchor_set
+    g = _abc()
+    r = anchor_set(g, targets=["c"], anchorable={"a", "b", "c"})
+    assert r.feasible and len(r.anchors) == 1                    # pin c itself (or a+b would need 2)
+    r2 = anchor_set(g, targets=["free"], anchorable={"a", "b", "c"})
+    assert not r2.feasible and r2.witness == ["free"]            # an un-attestable, unconstrained fact cannot be protected
+    r3 = anchor_set(g, targets=["c"], anchorable={"a", "b"})
+    assert r3.feasible and sorted(r3.anchors) == ["a", "b"]      # c can only be protected through its inputs
+
+
+def test_demo_statement_balance_sheet_only_anchors_cannot_protect_ebitda():
+    from packages.core.lab.claimgraph import anchor_set, demo_statement
+    g = demo_statement()
+    bs = {"cash", "receivables", "inventory", "ppe", "total_assets", "debt", "payables", "other_liab", "total_liab", "equity", "net_debt"}
+    r = anchor_set(g, targets=["ebitda"], anchorable=bs)
+    assert not r.feasible and set(r.witness) <= set(g.facts) - bs   # income-statement forgery never touches the audited balance sheet
+    inc = {"revenue", "cogs", "opex", "da", "interest", "tax"}
+    r2 = anchor_set(g, targets=["ebitda"], anchorable=bs | inc)
+    assert r2.feasible and len(r2.anchors) <= len(inc)

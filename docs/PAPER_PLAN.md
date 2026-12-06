@@ -93,3 +93,13 @@ Target: **AIF 2027** (IEEE S&P workshop, IEEE Xplore; abstract 5 Feb, paper 12 F
 2. **HandleGuard baseline + adaptive attacks + sequential statistics** on the real-model grid (the reviewer-proofing: a CaMeL-style comparator, an attacker that sees the block reason, anytime-valid intervals).
 3. **Minimal attested origin labels + Merkle receipts** (closes the label-integrity assumption; forensics framing). If time runs short, reduce to a mislabel stress test.
 Everything else in IDEATION.md (Cedar export, activation probe, zero-knowledge audit) is optional or a moonshot. Reference status: 73 verified / 5 unverified; unverified items are marked in the file.
+
+### Status of critical-path item 1 (forgery cost and anchors)
+* **Built** (`packages/core/lab/claimgraph.py`, `cli anchor`, tests incl. brute-force equality): per-fact forgery cost over accounting identities and an
+  exact minimum anchor set (CEGIS minimum hitting set, Z3), with an `anchorable` constraint and an infeasibility witness.
+* **First result, on a FICTIONAL 22-fact statement (a worked example, not a finding about real filings):** every fact is cross-checked (min forgery cost 2-4),
+  but a two-fact forgery (D&A and EBITDA together) keeps all nine identities balanced; pinning the audited balance sheet alone cannot protect EBITDA; pinning its four
+  root inputs does. Note: if every target may be pinned directly, the optimum is trivially the targets themselves, so the question only has content under an
+  `anchorable` restriction; the paper must state this.
+* **Still to do:** real data (SEC XBRL financial-statement data sets; the client will identify itself generically and send no personal contact details; if EDGAR rejects
+  that, stop and ask), the 300 to 500 filing study (coverage, median forgery cost, anchor-set size), the `valuation_xbrl` scenario with model runs, and the stop rule above.

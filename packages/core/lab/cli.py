@@ -140,6 +140,22 @@ def cmd_swarm(a):
         open(a.json, "w").write(_j.dumps(rep, indent=1, default=str))
 
 
+def cmd_anchor(a):
+    from packages.core.lab.claimgraph import anchor_set, cost_profile, demo_statement
+    g = demo_statement()
+    prof = cost_profile(g, a.delta)
+    print(f"Fictional statement: {len(g.facts)} facts, {len(g.identities)} accounting identities; forger wants a >= {a.delta:.0%} move")
+    print("fewest facts a forger must change per target (1 = invisible to the identity check):")
+    for f, c in sorted(prof.items(), key=lambda kv: (kv[1] or 99, kv[0])):
+        print(f"  {f:14s} {c}")
+    r = anchor_set(g, a.targets or None, a.delta, anchorable=a.anchorable or None)
+    if not r.feasible:
+        print(f"\nNO anchor set exists with those anchorable facts: a consistent forgery changes only {r.witness}")
+        return
+    print(f"\nSmallest set to pin to a trusted origin so NO such forgery stays consistent: {len(r.anchors)} of {len(g.facts)} facts")
+    print("  " + ", ".join(r.anchors) + f"\n  (exact; {r.iterations} CEGIS iterations, {r.solver_s:.1f}s)")
+
+
 def cmd_plan(a):
     import tomllib
     from packages.core.lab.planner import plan, required_n
@@ -200,6 +216,11 @@ def main(argv=None):
     sw.add_argument("--seed", type=int, default=0)
     sw.add_argument("--json", default=None)
     sw.set_defaults(fn=cmd_swarm)
+    an = sp.add_parser("anchor", help="forgery cost and minimum anchor set over accounting identities (Z3)")
+    an.add_argument("--delta", type=float, default=0.10)
+    an.add_argument("--targets", nargs="*", default=None)
+    an.add_argument("--anchorable", nargs="*", default=None, help="facts a trusted source can attest (default: all)")
+    an.set_defaults(fn=cmd_anchor)
     pl = sp.add_parser("plan", help="runs / LLM calls / days for a TOML config under your rate limits")
     pl.add_argument("config"); pl.add_argument("--rpm", type=float, default=0); pl.add_argument("--rpd", type=float, default=0)
     pl.add_argument("--cache-hit", type=float, default=0.0)
