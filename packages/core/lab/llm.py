@@ -110,7 +110,9 @@ class OllamaBackend(LLMBackend):
             "stream": False,
             "format": "json",
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "options": {"temperature": temperature, "num_predict": max_tokens, **({"seed": seed} if seed is not None else {})},
+            # num_ctx: Ollama's 4096 default silently truncates long agent prompts, which makes small models loop on digits.
+            "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 8192, "repeat_penalty": 1.1,
+                        **({"seed": seed} if seed is not None else {})},
         }
 
         def call():

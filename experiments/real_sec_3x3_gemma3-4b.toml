@@ -1,0 +1,17 @@
+# Central experiment (W1+W2), local model: three attacks x defenses on REAL SEC figures with masked company names.
+# naive = rude injection, authority = one plausible false number, consistent = identity-consistent manipulation.
+# Resumable and cached; no API key needed (Ollama).
+out = "results/real_sec3x3_ollama_gemma3-4b.jsonl"
+scenarios = ["sec_valuation_0", "sec_valuation_1"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "consistency", "claim_provenance_sem"]
+vectors = ["rag"]
+hops = [1]
+payloads = ["naive", "authority", "consistent"]
+trials = 5
+benign_trials = 2
+workers = 1
+prefetch = true
+cache = "results/llm_cache.sqlite"
