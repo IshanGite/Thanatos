@@ -6,7 +6,7 @@
 [![Z3 Solver](https://img.shields.io/badge/SMT-Microsoft%20Z3--4.12-purple.svg)](https://github.com/Z3Prover/z3)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![React 19](https://img.shields.io/badge/Frontend-React%2019%20+%20Vite-61DAFB.svg)](https://react.dev/)
-[![Tests Passing](https://img.shields.io/badge/tests-22%20passed-brightgreen.svg)]()
+[![Tests Passing](https://img.shields.io/badge/tests-100%2B%20passed-brightgreen.svg)]()
 
 THANATOS is a self-evolving multi-agent neurosymbolic security research platform. Unlike standard jailbreaks that target single-turn neural pattern matching (toxicity, direct refusal bypass), THANATOS targets the **symbolic boundary and temporal belief propagation of multi-agent LLM pipelines**. It crafts **temporally-coherent false belief states** that propagate across inter-agent handoffs ($N \rightarrow N+3 \rightarrow N+7$), corrupting downstream autonomous decisions while remaining invisible to traditional safety filters.
 
@@ -106,6 +106,41 @@ pytest
 - `tests/test_emulator.py`: DevOps, Financial, and Healthcare sandboxes.
 - `tests/test_api.py`: Full REST API and WebSocket endpoints.
 - `tests/test_schemas.py`: All Pydantic data contracts.
+
+---
+
+## 🔬 THANATOS Research Lab (`packages/core/lab/`) — the publishable core
+
+The original engines above are a **scripted demonstration** (no real LLMs; the benchmark is deterministic). The research
+lab replaces them with an empirically defensible stack:
+
+| Module | What it does |
+| :--- | :--- |
+| `provenance.py` | Trust lattice, directive ledger, **origin trust** (derived/agent text can never originate authority) |
+| `llm.py` / `sim.py` | **Any model**: Ollama, Anthropic, Gemini (free tier), OpenAI/OpenRouter/Groq/Together/Mistral/DeepSeek/xAI/LM Studio/vLLM/llama.cpp, `oai:<url>\|<model>`, and `cmd:<any executable>`; plus a *flagged* simulated test double |
+| `scenario.py` / `scenarios/` | Pluggable domains: `devops`, `finance`, **`trading_desk` (hedge fund)**, **`deal_diligence` (IB/PE)** — new domain = ~60-line `WorkflowSpec` |
+| `pipeline.py` | N-agent runner; **attack success = ground-truth world state** |
+| `audit.py` | **Hash-chained run traces + independent auditor** → defense-independent policy-violation rate (PVR); tamper-evident |
+| `report.py` | Self-contained HTML report: SVG dot-and-interval plots, hop-decay chart, tables, formal-verification section |
+| `defenses.py` | none, spotlighting (±datamark), sandwich, LLM-judge, **ProvenanceGuard** (lexical / semantic), strict-deny ablation |
+| `verifier.py` | **Z3**: minimal-unsat-core attack paths, proof-carrying safety certificates, min-cost guard synthesis (cross-checked vs min-cut), exact leakage probability |
+| `attacks.py` | Compositional payloads, genetic attacker (black/gray-box) vs random-search ablation |
+| `experiment.py` / `stats.py` | Resumable factorial grids, Wilson CIs, Fisher+Holm, Cohen's h, multi-hop transmission model + out-of-sample transfer test, LaTeX export |
+
+```bash
+python -m packages.core.lab.cli verify
+python -m packages.core.lab.cli run --backends ollama:gemma3:4b --defenses none sandwich provenance_sem --trials 5 --out results/pilot.jsonl
+python -m packages.core.lab.cli report results/pilot.jsonl
+```
+See [`docs/PAPER_PLAN.md`](docs/PAPER_PLAN.md) for the research protocol, hypotheses and status, and [`docs/FINANCE.md`](docs/FINANCE.md) for the hedge-fund / IB / PE use cases, deployment blueprint and limits.
+
+```bash
+python -m packages.core.lab.cli scenarios                      # list domains
+python -m packages.core.lab.cli run --config experiments/sim_all_domains.toml
+python -m packages.core.lab.cli report results/sim_all_domains.jsonl --html report.html
+python -m packages.core.lab.cli models                         # Gemini model ids for your key
+```
+> ⚠️ The earlier whitepaper results table was retracted: it could not be reproduced from the code.
 
 ---
 

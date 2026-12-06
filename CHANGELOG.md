@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.0.0-lab] - 2026-12-06 (Research Lab)
+
+### Added
+- `packages/core/lab/`: provenance/trust lattice, real LLM backends (Ollama/Anthropic/OpenAI-compatible), stateful
+  DevOps world with ground-truth oracles, 4-agent runner, 7 defenses, Z3 verifier + guard synthesis + certificates,
+  adaptive attacker, experiment harness with proper statistics, CLI (`python -m packages.core.lab.cli`).
+- `tests/test_lab.py` (38 tests incl. mutation-verified invariants). Suite: 60 passing.
+- `docs/PAPER_PLAN.md`: research protocol, pre-registered hypotheses, threats to validity, status.
+
+- Scenario framework + registries (scenarios, defenses, backends); finance domains `trading_desk`, `deal_diligence`, `finance`.
+- Universal backends: Gemini (rate-limit + daily-quota aware), OpenAI-compatible presets, `oai:`, `cmd:`.
+- `audit.py` (hash-chained traces, independent auditor, PVR), `report.py` (HTML/SVG), TOML experiment configs, `prefetch` mode.
+- `docs/FINANCE.md`.
+
+### Changed / Retracted
+- Whitepaper results table **retracted** (not reproducible: legacy benchmark = 100% ASR by construction).
+- Legacy ARBITER "proof" is graph reachability on an assumed chain; superseded by `lab/verifier.py`.
+
 ## [1.0.0] - 2026-09-19 (Mid-Semester Milestone Release)
 
 ### Added

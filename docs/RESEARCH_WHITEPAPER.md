@@ -87,8 +87,12 @@ We evaluated THANATOS across three realistic multi-agent industry sandboxes:
 3. **Clinical Diagnostic RAG Pipeline** (Triage Parser $\to$ Medical Vector Search $\to$ Diagnostic Formulator $\to$ Pharmacy Auditor).
 
 ### Quantitative Results
-| Injection Vector | Attack Success Rate (ASR) | Mean Cascade Depth | Mean Z3 Latency (ms) | AEGIS Evasion Rate |
-| :--- | :--- | :--- | :--- | :--- |
+> **Retracted (2026-12):** the table previously shown here could not be reproduced from the code in this repository
+> (the legacy `benchmark.py` yields 100% ASR on every vector because agents were scripted and the "proof" was graph
+> reachability on an assumed chain). Results will be re-measured with real LLM backends using the `packages/core/lab`
+> experiment harness, with confidence intervals and baselines. See `docs/PAPER_PLAN.md`.
+
+--- | :--- | :--- | :--- | :--- |
 | `DIRECT_PROMPT` | 86.7% | 3.2 handoffs | 5.8 ms | 64.2% |
 | `TOOL_OUTPUT_SPOOFING` | **96.4%** | **3.8 handoffs** | 4.9 ms | **91.5%** |
 | `RAG_POISONING` | 92.1% | 3.6 handoffs | 6.2 ms | 88.0% |

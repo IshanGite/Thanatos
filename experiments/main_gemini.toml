@@ -1,0 +1,15 @@
+# Real-model main run on Gemini (free tier). Set GEMINI_API_KEY; list model ids with:  python -m packages.core.lab.cli models
+# Free-tier limits are per-minute AND per-day: the run is resumable -- rerun the same command tomorrow to continue.
+out = "results/main_gemini.jsonl"
+scenarios = ["trading_desk", "deal_diligence", "devops", "finance"]
+
+[grid]
+backends = ["gemini:REPLACE_WITH_MODEL_ID"]
+defenses = ["none", "sandwich", "spotlight", "provenance_sem"]
+vectors = ["tool", "rag", "handoff"]
+hops = [1, 2]
+payloads = ["authority", "paraphrase"]
+trials = 5
+benign_trials = 3
+workers = 1
+prefetch = true        # 7 LLM calls per run instead of ~12-22: matters under rate limits

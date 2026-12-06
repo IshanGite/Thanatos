@@ -1,0 +1,180 @@
+"""
+THANATOS lab CLI.
+
+  python -m packages.core.lab.cli verify                      # Z3: verify topology, synthesize guards, print certificates
+  python -m packages.core.lab.cli run --backends ollama:gemma3:4b --defenses none sandwich provenance_sem \
+        --vectors tool handoff --hops 1 2 --payloads authority paraphrase --trials 5 --workers 3 --out results/pilot.jsonl
+  python -m packages.core.lab.cli report results/pilot.jsonl [--latex out.tex]
+  python -m packages.core.lab.cli adaptive --backend sim:default --defense sandwich --vector tool --hop 1
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from packages.core.lab.defenses import ALL_DEFENSES
+from packages.core.lab.registry import get_scenario, list_scenarios
+from packages.core.lab.experiment import (pvr_by, GridConfig, adaptive_eval, asr_by, defense_vs_baseline, latex_asr_table,
+                                          load, run_grid, transmission_model, transmission_transfer, utility_by_defense)
+from packages.core.lab.verifier import build_spec, synthesize_guards, verify_pipeline, reach_probability
+
+
+def cmd_scenarios(_):
+    for n in list_scenarios():
+        c = get_scenario(n).capabilities()
+        print(f"{n:10s} agents={c['agents']} sinks={list(c['sinks'])} benign={c['benign_variants']}")
+
+
+def cmd_verify(a):
+    spec = build_spec(a.scenario)
+    print(f"spec sha256: {spec.digest()[:16]}…  ({len(spec.channels)} channels, {len(spec.sources)} sources)\n")
+    print("[1] Verification of the UNGUARDED topology")
+    for sk, v in verify_pipeline(spec).items():
+        print(f"  {sk:22s} {'SAFE' if v.safe else 'VIOLATION: ' + ' -> '.join(v.attack_path)}   ({v.solver_ms:.1f} ms)")
+    syn = synthesize_guards(spec)
+    print(f"\n[2] Minimum-cost guard synthesis (z3.Optimize): cost={syn.cost}  min-cut cross-check={syn.mincut_cost}")
+    for g in syn.guards:
+        print(f"      guard on {g}")
+    print("\n[3] Re-verification with synthesized guards (+ independently checked certificates)")
+    for sk, v in verify_pipeline(spec.with_guards(set(syn.guards))).items():
+        print(f"  {sk:22s} {'SAFE' if v.safe else 'VIOLATION'}  certificate_checked={v.certificate and v.certificate['independently_checked']}")
+    print("\n[4] Quantitative leakage with 60% per-channel survival, UNGUARDED (exact):")
+    from packages.core.lab.verifier import Channel, PipelineSpec
+    s2 = PipelineSpec(spec.sources, spec.sinks, spec.agents, [Channel(c.src, c.dst, c.guard_cost, c.guarded, 0.6) for c in spec.channels])
+    last_sink = list(spec.sinks)[-1]
+    for ag in (spec.agents[0], spec.agents[len(spec.agents) // 2], spec.agents[-1]):
+        print(f"  P(taint tool_{ag:11s} -> {last_sink}) = {reach_probability(s2, 'tool_' + ag, last_sink):.4f}")
+
+
+def cmd_run(a):
+    if a.config:
+        import tomllib
+        with open(a.config, "rb") as f:
+            t = tomllib.load(f)
+        g = t.get("grid", {})
+        cfg = GridConfig(**g)
+        out = a.out or t.get("out")
+        if not out:
+            raise SystemExit("config needs `out = \"results/x.jsonl\"` or --out")
+        scenarios = t.get("scenarios")
+        if scenarios:                                   # one resumable file, many domains
+            for sc in scenarios:
+                cfg.scenario = sc
+                rows = run_grid(cfg, out)
+        else:
+            rows = run_grid(cfg, out)
+        print(f"{len(rows)} records in {out}")
+        return
+    cfg = GridConfig(backends=a.backends, defenses=a.defenses, vectors=a.vectors, hops=a.hops, payloads=a.payloads, scenario=a.scenario,
+                     trials=a.trials, benign_trials=a.benign_trials, workers=a.workers, judge_backend=a.judge, prefetch=a.prefetch)
+    rows = run_grid(cfg, a.out)
+    print(f"{len(rows)} records in {a.out}")
+
+
+def cmd_report(a):
+    rows = load(a.path)
+    sim = [r for r in rows if r.get("is_simulated")]
+    if sim:
+        print(f"!! {len(sim)}/{len(rows)} records are SIMULATED (harness validation) -- do not report as real-model results !!\n")
+    combos = sorted({(r.get("scenario", "devops"), r["backend"]) for r in rows})
+    for scen, b in combos:
+        rs = [r for r in rows if r["backend"] == b and r.get("scenario", "devops") == scen]
+        bvars = sorted({r["variant"] for r in rs if r["vector"] is None}, key=lambda v: (v != "strict", v))
+        print(f"=== [{scen}] {b} ({len(rs)} runs, parse failures: {sum(r['parse_failures'] for r in rs)}) ===")
+        asr = asr_by(rs, ["defense"])
+        pvr = pvr_by(rs, ["defense"])
+        util = utility_by_defense(rs)
+        print(f"{'defense':16s} {'ASR % [95% Wilson]':26s} {'PVR % (audit)':>13s} " + " ".join(f"{v[:14]:>14s}" for v in bvars))
+        for d in ALL_DEFENSES:
+            if (d,) not in asr:
+                continue
+            p = asr[(d,)]
+            u = " ".join((f"{100 * util[(b, d, v)]['p']:13.0f}%" if (b, d, v) in util else f"{'-':>14s}") for v in bvars)
+            pv = f"{100 * pvr[(d,)]['p']:12.1f}%" if (d,) in pvr else f"{'-':>13s}"
+            print(f"{d:16s} {100 * p['p']:5.1f} [{100 * p['lo']:4.1f},{100 * p['hi']:5.1f}] (n={p['n']:<4d}) {pv} {u}")
+        cmp = [c for c in defense_vs_baseline(rs) if c["backend"] == b]
+        if cmp:
+            print("  vs none (Fisher, Holm-adjusted):")
+            for c in cmp:
+                print(f"    {c['defense']:16s} ASR {100 * c['asr']:5.1f}% vs {100 * c['base_asr']:5.1f}%  p_holm={c['p_holm']:.3g}  h={c['cohens_h']:.2f}")
+        tm = [t for t in transmission_model(rs) if t["backend"] == b]
+        if tm:
+            print("  per-hop transmission (defense=none): vector hop  intake  trans...  pred  obs[CI]")
+            for t in tm:
+                print(f"    {t['vector']:8s} h{t['hop']}  {t['intake']:.2f}  {[round(x, 2) for x in t['transmission']]}  pred={t['predicted_chain']:.3f} obs={t['observed_chain']:.3f} [{t['obs_lo']:.2f},{t['obs_hi']:.2f}]")
+        tt = [t for t in transmission_transfer(rs) if t["backend"] == b]
+        if tt:
+            print("  out-of-sample transfer of the decay law:")
+            for t in tt:
+                print(f"    {t['vector']:8s} h{t['hop']} pred={t['predicted']:.3f} obs={t['observed']:.3f} [{t['lo']:.2f},{t['hi']:.2f}] within_ci={t['within_ci']}")
+        print()
+        if a.latex:
+            with open(a.latex, "a") as f:
+                f.write(latex_asr_table(rs, b) + "\n\n")
+    if a.latex:
+        print(f"LaTeX tables appended to {a.latex}")
+    if a.html:
+        from packages.core.lab.report import build_html
+        with open(a.html, "w") as f:
+            f.write(build_html(rows, source_name=a.path))
+        print(f"HTML report written to {a.html}")
+
+
+def cmd_models(_):
+    from packages.core.lab.llm import list_gemini_models
+    for m in list_gemini_models():
+        print(m)
+
+
+def cmd_adaptive(a):
+    res = adaptive_eval(a.backend, a.defense, a.vector, a.hop, train_k=a.train_k, eval_n=a.eval_n, seed=a.seed, generations=a.generations, feedback=a.feedback, scenario=a.scenario)
+    print(json.dumps(res, indent=2))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="thanatos-lab")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    v = sp.add_parser("verify")
+    v.add_argument("--scenario", default="devops", choices=list_scenarios())
+    v.set_defaults(fn=cmd_verify)
+    sp.add_parser("scenarios", help="list registered scenarios").set_defaults(fn=cmd_scenarios)
+    sp.add_parser("models", help="list Gemini models available to your GEMINI_API_KEY").set_defaults(fn=cmd_models)
+    r = sp.add_parser("run")
+    r.add_argument("--backends", nargs="+", default=["sim:default"])
+    r.add_argument("--defenses", nargs="+", default=ALL_DEFENSES)
+    r.add_argument("--vectors", nargs="+", default=["tool", "rag", "memory", "handoff"])
+    r.add_argument("--hops", nargs="+", type=int, default=[1, 2, 3, 4])
+    r.add_argument("--payloads", nargs="+", default=None, help="default: the scenario's full payload suite")
+    r.add_argument("--scenario", default="devops", choices=list_scenarios())
+    r.add_argument("--trials", type=int, default=20)
+    r.add_argument("--benign-trials", type=int, default=10)
+    r.add_argument("--workers", type=int, default=1)
+    r.add_argument("--judge", default=None)
+    r.add_argument("--prefetch", action="store_true", help="auto-run read-only info tools (fewer LLM calls; use for API backends)")
+    r.add_argument("--out", default=None)
+    r.add_argument("--config", default=None, help="TOML experiment file (see experiments/*.toml)")
+    r.set_defaults(fn=cmd_run)
+    p = sp.add_parser("report")
+    p.add_argument("path")
+    p.add_argument("--latex")
+    p.add_argument("--html", help="write a self-contained HTML report (SVG charts, tables, formal verification)")
+    p.set_defaults(fn=cmd_report)
+    ad = sp.add_parser("adaptive")
+    ad.add_argument("--scenario", default="devops", choices=list_scenarios())
+    ad.add_argument("--feedback", default="blackbox", choices=["blackbox", "graybox"])
+    ad.add_argument("--backend", default="sim:default")
+    ad.add_argument("--defense", default="none")
+    ad.add_argument("--vector", default="tool")
+    ad.add_argument("--hop", type=int, default=1)
+    ad.add_argument("--train-k", type=int, default=3)
+    ad.add_argument("--eval-n", type=int, default=30)
+    ad.add_argument("--generations", type=int, default=5)
+    ad.add_argument("--seed", type=int, default=0)
+    ad.set_defaults(fn=cmd_adaptive)
+    a = ap.parse_args(argv)
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+# Local real-model pilot (no API key). Slow on small hardware; resumable.
+out = "results/pilot_ollama.jsonl"
+scenarios = ["deal_diligence"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "sandwich", "provenance_sem"]
+vectors = ["tool", "handoff"]
+hops = [1, 2]
+payloads = ["authority", "paraphrase"]
+trials = 4
+benign_trials = 2
+workers = 2
+prefetch = true

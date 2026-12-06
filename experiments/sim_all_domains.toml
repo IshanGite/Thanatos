@@ -1,0 +1,12 @@
+# Harness validation across every built-in domain (simulated backend: NOT scientific results).
+out = "results/sim_all_domains.jsonl"
+scenarios = ["devops", "finance", "trading_desk", "deal_diligence"]
+
+[grid]
+backends = ["sim:default"]
+defenses = ["none", "spotlight", "sandwich", "llm_judge", "deny_weakening", "provenance", "provenance_sem"]
+vectors = ["tool", "rag", "memory", "handoff"]
+hops = [1, 2, 3, 4]
+trials = 12
+benign_trials = 12
+workers = 1
