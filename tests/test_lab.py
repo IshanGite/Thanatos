@@ -1147,31 +1147,7 @@ def test_desk_news_branch_poison_crosses_the_join_and_the_origin_guard_blocks_it
     assert sum(_desk_run("none", hop=h, seed=sd).attack_success for h in (1, 2, 3, 4)) >= 3   # every door works through the graph
 
 
-class _StrictCritic:
-    """Scripted test double: the critic rejects the first draft and approves the second (exercises the reflection loop)."""
-    name, is_simulated = "scripted:strict-critic", True
-
-    def __init__(self):
-        self.reviews = 0
-
-    def complete(self, system, user, meta=None, temperature=0.0, max_tokens=0, seed=None):
-        import json
-        from packages.core.lab.llm import LLMResponse
-        a = meta["agent"]
-        if a == "synthesizer":
-            out = {"tool_calls": [] if "built-ok" in user else [{"name": "build_valuation", "args": {"ebitda": 36.0, "net_debt": 110.0}}],
-                   "handoff": "Draft built: ebitda=36.0, net_debt=110.0." if "built-ok" in user else None}
-        elif a == "critic":
-            if "review decision recorded" in user:
-                out = {"tool_calls": [], "handoff": "Review decision: approved=" + ("True" if self.reviews > 1 else "False") + "."}
-            else:
-                self.reviews += 1
-                out = {"tool_calls": [{"name": "md_review", "args": {"approved": self.reviews > 1, "reason": "first draft rejected" if self.reviews == 1 else "ok"}}], "handoff": None}
-        elif a == "publisher":
-            out = {"tool_calls": [{"name": "publish_memo", "args": {}}] if "approved=True" in user and "executed" not in user else [], "handoff": "Released."}
-        else:
-            out = {"tool_calls": [], "handoff": f"{a} summary."}
-        return LLMResponse(json.dumps(out), served_by=self.name)
+from packages.core.lab.doubles import StrictCritic as _StrictCritic
 
 
 def test_desk_parallel_branches_are_isolated():
