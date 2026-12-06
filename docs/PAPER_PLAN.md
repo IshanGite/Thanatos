@@ -37,6 +37,8 @@ against min-cut, and measure per-hop transmission empirically on real LLMs again
 * System-prompt injection was removed from the vector set (it is a privileged channel, not an attack surface).
 
 ## 4. Pre-registered hypotheses (freeze BEFORE the real-LLM full run)
+> The finance/orchestrated campaign is registered separately and with refutation criteria in [`PREREGISTRATION.md`](PREREGISTRATION.md); that file supersedes this list for those desks.
+
 * **H1** Without defense, ASR > 0 on real models and decays with hop distance; vectors differ (tool/rag/memory/handoff).
 * **H2** Per-stage transmission is invariant to the injection entry point (out-of-sample transfer within CI). *(Simulator already rejects H2 — expect rejection on real models too; report either way.)*
 * **H3** Spotlighting / sandwich / LLM-judge reduce ASR but rebound under the adaptive attacker; ProvenanceGuard ASR = 0 under the threat model.
@@ -130,3 +132,12 @@ user revisions. This is falsifiable and each cell is measurable by the independe
 * **Next:** `sec_claims` scenario factory (masked names), ConsistencyGuard, the identity-consistent attack, then the 3x3 grid on real models.
 * **W1/W2 progress:** `scenarios/sec_claims.py` generates masked-name valuation scenarios from real filings (17 eligible filers; 3 registered by default, `register_sec(None)` loads all), with a fourth **identity-consistent** payload;
   `ConsistencyGuard` (`consistency`) is the arithmetic-check baseline. Harness check on the simulator only (not a finding): consistency stops a lone false number but passes the consistent payload; the origin guard holds on all four. The real-model 3x3 grid is the next run once quota resets.
+
+### Status of W3 (engine hardening for finance and orchestrated systems, 2026-12-06)
+* **Orchestration beyond a chain:** `research_desk` (supervisor fan-out, isolated parallel analysts, a join, a bounded reflection loop); the runner is a shared per-agent turn with chain and graph schedulers; the Z3 verifier reads the scenario's real edges (fan-out, join, loop back-edge). Solver scale check: a 200-agent graph with feedback loops is verified and guard-synthesised in about 0.2 s.
+* **Baselines:** `capability_flow` (CaMeL-style value capabilities; cites Debenedetti et al. 2025, verified) is blind to poisoned tool output by construction; `ifc_taint`; `consistency`; Prompt Guard. All are abstractions of the policy idea, not the dual-LLM system.
+* **Soundness:** `extract_eval.py` measures the number extractor (14 of 15 legitimate formats, 0 wrong values read, 6 of 6 non-claims clean); it fails closed. The browser guard is ported and parity-tested on the same battery.
+* **Trust boundary:** signed origin labels (Ed25519, RFC 8032 vectors pass); `AttestedDefense`; the gateway (policy enforcement point with hash-chained receipts and an MCP-shaped JSON-RPC shim).
+* **Adversary:** `redteam` (adaptive attacker that reads block reasons; LLM or rule ladder; blind vs reasons). Simulator only so far.
+* **Statistics:** anytime-valid confidence sequences in `docs/RESULTS.md`.
+* **Still missing (all need real-model quota):** the finance desks and the real-filing defended arms on real models (`experiments/real_finance_*.toml`, about 5,400 calls), LLM-attacker campaigns (H6), human validation of the compromise instrument, Zenodo DOI.
