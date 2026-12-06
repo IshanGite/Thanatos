@@ -60,3 +60,7 @@ Thumbs.db
 # experiment outputs (large / partial); publish curated runs deliberately
 results/
 .DS_Store
+
+# UI design research (third-party screenshots) and local screenshots
+lab-ui/reference/
+lab-ui/screenshots/
