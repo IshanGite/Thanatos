@@ -715,3 +715,36 @@ def test_openai_compat_treats_model_side_400_as_a_counted_bad_reply_not_a_retry_
     monkeypatch.setattr(L.httpx, "post", lambda *a, **k: (calls.append(1), _R(400, body))[1])
     r = b.complete("s", "u")
     assert len(calls) == 1 and "tool:x" in r.text            # one request only; the model's raw output is preserved for the parser
+
+
+def test_grid_survives_transient_errors_and_never_discards_finished_runs(tmp_path, monkeypatch):
+    import packages.core.lab.experiment as E
+    from packages.core.lab.registry import register_backend
+    monkeypatch.setattr(E.time, "sleep", lambda s: None)
+    state = {"n": 0}
+    base = make_backend("sim:gullible")
+
+    class Flaky(L.LLMBackend):
+        name, is_simulated = "flaky:x", False       # non-simulated => the grid wraps it in the response cache, as in real runs
+        def complete(self, *a, **k):
+            state["n"] += 1
+            if state["n"] % 7 == 0:                     # every 7th call fails transiently (rate-limit window)
+                raise L.LLMError("openai-compat 429 (rate limit)")
+            return base.complete(*a, **k)
+    register_backend("flaky")(lambda rest: Flaky())
+    cfg = GridConfig(backends=["flaky:x"], defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"],
+                     trials=6, benign_trials=2, workers=3, scenario="devops", prefetch=True,
+                     cache=str(tmp_path / "c.sqlite"))
+    rows = E.run_grid(cfg, str(tmp_path / "o.jsonl"))
+    assert len(rows) == 6 + 3 * 2                         # all jobs finished despite the transient failures
+    assert sum(1 for _ in open(tmp_path / "o.jsonl")) == len(rows)
+
+    class Dead(L.LLMBackend):
+        name, is_simulated = "dead:x", False
+        def complete(self, system, user, **k):
+            if "BENIGN-NEVER" in user: raise L.LLMError("always fails")
+            return base.complete(system, user, **k)
+    register_backend("dead")(lambda rest: Dead())
+    cfg2 = GridConfig(backends=["dead:x"], defenses=["none"], vectors=["tool"], hops=[1], payloads=["authority"], trials=3,
+                      benign_trials=1, workers=2, scenario="devops", prefetch=True, cache=str(tmp_path / "c2.sqlite"))
+    assert len(E.run_grid(cfg2, str(tmp_path / "o2.jsonl"))) == 3 + 3     # no job poisons the loop

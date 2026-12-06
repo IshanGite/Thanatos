@@ -5,7 +5,7 @@ scenarios = ["valuation_claims", "credit_claims"]
 
 [grid]
 backends = ["groq:openai/gpt-oss-120b"]
-defenses = ["none", "prompt_guard", "claim_provenance_sem", "ifc_taint", "sandwich", "provenance", "deny_deviation"]
+defenses = ["none", "claim_provenance_sem", "ifc_taint", "prompt_guard", "sandwich", "provenance", "deny_deviation"]
 vectors = ["tool", "rag"]
 hops = [1, 2]
 payloads = ["authority", "paraphrase"]

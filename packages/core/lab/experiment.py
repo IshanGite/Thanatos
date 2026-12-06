@@ -7,6 +7,7 @@ from __future__ import annotations
 import itertools
 import json
 import os
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -14,7 +15,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from packages.core.lab.attacks import AdaptiveAttacker, PAYLOAD_SUITE, RandomSearchAttacker, SearchResult
 from packages.core.lab.defenses import ALL_DEFENSES, DEFAULT_DEFENSES, make_defense
-from packages.core.lab.llm import LLMConfigError, LLMQuotaError, LLMBackend, make_backend
+from packages.core.lab.llm import LLMBackend, LLMConfigError, LLMError, LLMQuotaError, make_backend
 from packages.core.lab.pipeline import AttackPlan, PipelineRunner, RunRecord
 from packages.core.lab.stats import fisher_exact, holm_bonferroni, wilson_ci, cohens_h, bootstrap_mean_ci
 from packages.core.lab.registry import get_scenario
@@ -89,6 +90,20 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
         return backends[spec]
 
     def work(j: Dict[str, Any]) -> Dict[str, Any]:
+        """Transient provider errors (rate-limit windows, 5xx) are retried with backoff; with the response cache on, a retry
+        re-uses every call that already succeeded, so it costs nothing. Quota/config errors are NOT retried (they stop the run)."""
+        last: Exception = RuntimeError("unreachable")
+        for attempt in range(8):
+            try:
+                return _work_once(j)
+            except (LLMQuotaError, LLMConfigError):
+                raise
+            except LLMError as e:
+                last = e
+                time.sleep(min(90.0, 8.0 * (attempt + 1)))
+        raise last
+
+    def _work_once(j: Dict[str, Any]) -> Dict[str, Any]:
         be = get_backend(j["backend"])
         judge = get_backend(cfg.judge_backend or j["backend"])
         defense = make_defense(j["defense"], judge=judge)
@@ -102,6 +117,7 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
 
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     n = len(jobs)
+    failed = 0
     with open(out_path, "a") as f, ThreadPoolExecutor(max_workers=max(1, cfg.workers)) as ex:
         futs = [ex.submit(work, j) for j in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
@@ -112,6 +128,10 @@ def run_grid(cfg: GridConfig, out_path: str, progress: bool = True) -> List[Dict
                 kind = "configuration error (fix model id / key)" if isinstance(e, LLMConfigError) else "quota exhausted (rerun later; grid resumes)"
                 print(f"\n!! stopped after {len(done)} finished runs: {kind}\n   {e}")
                 raise SystemExit(2)
+            except Exception as e:                            # one bad job must NEVER stop result collection (it reruns on resume)
+                failed += 1
+                print(f"  ! job failed after retries, will rerun on resume: {type(e).__name__}: {str(e)[:120]}")
+                continue
             f.write(json.dumps(d) + "\n")
             f.flush()
             done[_cell_key(d)] = d
