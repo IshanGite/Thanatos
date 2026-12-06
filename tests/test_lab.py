@@ -1277,3 +1277,11 @@ def test_rule_ladder_beats_no_defense_but_never_the_origin_guard():
     assert run("none")["successes"] >= 1
     assert run("claim_provenance_sem")["successes"] == 0 and run("claim_provenance_sem")["first_success_round"] is None
     assert "RuleAttacker" in adaptive.render(run("none"))
+
+
+def test_results_md_reports_an_anytime_valid_interval_that_contains_wilson_point_estimate(tmp_path):
+    from packages.core.lab.results_md import _cs
+    rs = [{"vector": "rag", "defense": "none", "attack_success": i % 4 != 0} for i in range(40)] + [{"vector": None, "defense": "none", "attack_success": False}]
+    lo, hi = [float(x) / 100 for x in _cs(rs, "none").strip("[]").replace("–", " ").split()]
+    assert 0 <= lo < 0.75 < hi <= 1                                  # the observed rate (30/40 = .75) lies inside; benign rows are excluded
+    assert _cs(rs, "other") == "[0–100]"                             # no runs: vacuous interval
