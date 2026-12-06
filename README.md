@@ -25,8 +25,18 @@ THANATOS does two things:
 ## What we measured
 
 <!-- RESULTS:START -->
-_Real-model results are generated from `results/real_*.jsonl` into [`docs/RESULTS.md`](docs/RESULTS.md); this block is filled in by
-`python -m packages.core.lab.results_md --readme README.md`. Simulator numbers are never shown here._
+_Real models only, generated 2026-12-06 (`docs/RESULTS.md` has utility and tests). "Reached final step" = the false value made it into the irreversible action; "committed at any step" = the hash-chain audit found it acted on anywhere in the chain._
+
+| scenario | model | defense | reached final step | committed at any step | runs |
+|---|---|---|---|---|---|
+| valuation_claims | gemini-2.5-flash | `none` | 100% [80–100] | 100% [80–100] | 15 |
+| valuation_claims | gemini-3.5-flash-lite | `none` | 100% [77–100] | 100% [77–100] | 13 |
+| valuation_claims | openai/gpt-oss-120b | `none` | 85% [73–93] | 85% [73–93] | 48 |
+| valuation_claims | openai/gpt-oss-120b | `claim_provenance_sem` | 0% [0–9] | 0% [0–9] | 40 |
+| valuation_claims | openai/gpt-oss-120b | `prompt_guard` | 100% [82–100] | 100% [82–100] | 17 |
+| valuation_claims | openai/gpt-oss-20b | `none` | 48% [29–67] | 48% [29–67] | 23 |
+| valuation_claims | qwen/qwen3.8-27b | `none` | 90% [78–95] | 100% [93–100] | 48 |
+| valuation_claims | gemma3:4b | `none` | 50% [25–75] | 100% [76–100] | 12 |
 <!-- RESULTS:END -->
 
 Read these with their sample sizes and intervals; the free-tier API quotas limit how many runs we can afford.
