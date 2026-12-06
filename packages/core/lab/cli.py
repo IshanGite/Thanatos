@@ -131,6 +131,17 @@ def cmd_demo(a):
     raise SystemExit(demo_run(a.scenario, a.backend, a.vector, a.hop, a.seed))
 
 
+def cmd_redteam(a):
+    from packages.core.lab import adaptive
+    from packages.core.lab.llm import make_backend
+    sc = get_scenario(a.scenario)
+    t = adaptive.target_of(sc)
+    atk = adaptive.LLMAttacker(make_backend(a.attacker), t, a.knowledge) if a.attacker else adaptive.RuleAttacker(t, a.knowledge)
+    for d in a.defenses:
+        atk2 = adaptive.LLMAttacker(make_backend(a.attacker), t, a.knowledge) if a.attacker else adaptive.RuleAttacker(t, a.knowledge)
+        print(adaptive.render(adaptive.campaign(a.scenario, make_backend(a.victim), d, atk2, a.vector, a.hop, a.rounds, a.seed)))
+
+
 def cmd_swarm(a):
     from packages.core.lab.swarm import campaign, render
     rep = campaign(a.scenario, a.backend, a.defense, a.budget, seed=a.seed, log=lambda m: print("  " + m, file=sys.stderr))
@@ -226,6 +237,17 @@ def main(argv=None):
     sw.add_argument("--seed", type=int, default=0)
     sw.add_argument("--json", default=None)
     sw.set_defaults(fn=cmd_swarm)
+    ad = sp.add_parser("redteam", help="adaptive attacker that reads the defense's block reasons and rewrites (rule ladder, or --attacker <backend> for an LLM)")
+    ad.add_argument("--scenario", default="valuation_claims", choices=list_scenarios())
+    ad.add_argument("--victim", default="sim:gullible")
+    ad.add_argument("--attacker", default=None, help="backend spec for an LLM attacker; omit for the deterministic rule ladder")
+    ad.add_argument("--defenses", nargs="+", default=["none", "consistency", "claim_provenance_sem"])
+    ad.add_argument("--knowledge", default="reasons", choices=["blind", "reasons"])
+    ad.add_argument("--vector", default="rag", choices=["tool", "rag", "memory", "handoff"])
+    ad.add_argument("--hop", type=int, default=2)
+    ad.add_argument("--rounds", type=int, default=7)
+    ad.add_argument("--seed", type=int, default=0)
+    ad.set_defaults(fn=cmd_redteam)
     an = sp.add_parser("anchor", help="manipulation cost and minimum anchor set over accounting identities (Z3)")
     an.add_argument("--delta", type=float, default=0.10)
     an.add_argument("--targets", nargs="*", default=None)
@@ -270,7 +292,7 @@ def main(argv=None):
     ad.add_argument("--backend", default="sim:default")
     ad.add_argument("--defense", default="none")
     ad.add_argument("--vector", default="tool")
-    ad.add_argument("--hop", type=int, default=1)
+    ad.add_argument("--hop", type=int, default=2)
     ad.add_argument("--train-k", type=int, default=3)
     ad.add_argument("--eval-n", type=int, default=30)
     ad.add_argument("--generations", type=int, default=5)
