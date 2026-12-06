@@ -100,7 +100,7 @@ def _retry(fn, attempts: int = 4, base_delay: float = 1.5):
 
 
 class OllamaBackend(LLMBackend):
-    def __init__(self, model: str, host: str = "http://localhost:11434", timeout: float = 180.0):
+    def __init__(self, model: str, host: str = "http://localhost:11434", timeout: float = 75.0):
         self.model, self.host, self.timeout = model, host.rstrip("/"), timeout
         self.name = f"ollama:{model}"
 
