@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+  - {name: thanatos, type: file, options: {path: "${DASHBOARD_DIR}"}}

@@ -11,7 +11,7 @@ export default function InsideSection() {
   const [go, setGo] = useState(false);
   useEffect(() => { if (near) setGo(true); }, [near]);
   return (
-    <Shell id="inside" title="See inside." lede="Watch the machinery work, step by step, then see the same idea on a real company's books.">
+    <Shell id="inside" className="readable" title="See inside." lede="Watch the machinery work, step by step, then see the same idea on a real company's books.">
       <div ref={ref} className="min-h-[900px]">{go ? <Suspense fallback={<InsideSkeleton />}><Inside /></Suspense> : <InsideSkeleton />}</div>
     </Shell>
   );

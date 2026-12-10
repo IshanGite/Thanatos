@@ -1,95 +1,87 @@
 import React from 'react';
-import { Shield, Cpu, Activity, Award, Sparkles, Terminal, FileText, BarChart3 } from 'lucide-react';
+import { Shield, Cpu, Activity, FileText, BarChart3 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
+
+const TABS = [
+  { value: 'studio', label: 'Attack Studio', icon: Activity },
+  { value: 'dag', label: 'Belief DAG & Prover', icon: Cpu },
+  { value: 'defense', label: 'AEGIS Defense', icon: Shield },
+  { value: 'benchmarks', label: 'Benchmarks', icon: BarChart3 },
+];
 
 export default function Navbar({ activeTab, setActiveTab, onOpenReport, systemOnline }) {
   return (
-    <header style={{
-      borderBottom: '1px solid var(--border-color)',
-      background: 'rgba(7, 9, 14, 0.85)',
-      backdropFilter: 'blur(20px)',
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      padding: '12px 24px'
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '1600px', margin: '0 auto' }}>
+    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Logo & Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, rgba(255, 51, 102, 0.2) 0%, rgba(0, 242, 254, 0.2) 100%)',
-            border: '1px solid rgba(0, 242, 254, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.3rem'
-          }}>
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-gradient-to-br from-destructive/20 to-primary/20 text-lg shadow-[0_0_20px_rgba(0,242,254,0.15)]">
             💀
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: '800', letterSpacing: '-0.02em', background: 'linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="bg-gradient-to-br from-white to-slate-300 bg-clip-text text-lg font-extrabold tracking-tight text-transparent">
                 THANATOS
               </h1>
-              <span className="badge badge-crimson">RESEARCH PLATFORM</span>
-              <span className="badge badge-cyan">Z3 SMT SOLVER</span>
+              <Badge className="border-destructive/40 bg-destructive/15 font-mono text-[10px] tracking-wider text-[#ff6b8b] uppercase">
+                Research Platform
+              </Badge>
+              <Badge className="hidden border-primary/30 bg-primary/10 font-mono text-[10px] tracking-wider text-primary uppercase sm:inline-flex">
+                Z3 SMT Solver
+              </Badge>
             </div>
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-              Temporal Hallucination & Neurosymbolic Attack Engine • VIT Pune | TY CS D-16
+            <p className="truncate font-mono text-xs text-muted-foreground">
+              Temporal Hallucination &amp; Neurosymbolic Attack Engine · VIT Pune | TY CS D-16
             </p>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(13, 18, 29, 0.8)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-          <button
-            onClick={() => setActiveTab('studio')}
-            className={`btn ${activeTab === 'studio' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-          >
-            <Activity size={15} /> Attack & Execution Studio
-          </button>
-          <button
-            onClick={() => setActiveTab('dag')}
-            className={`btn ${activeTab === 'dag' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-          >
-            <Cpu size={15} /> Belief DAG & Z3 Prover
-          </button>
-          <button
-            onClick={() => setActiveTab('defense')}
-            className={`btn ${activeTab === 'defense' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-          >
-            <Shield size={15} /> AEGIS Defense & Radar
-          </button>
-          <button
-            onClick={() => setActiveTab('benchmarks')}
-            className={`btn ${activeTab === 'benchmarks' ? 'btn-primary' : 'btn-outline'}`}
-            style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-          >
-            <BarChart3 size={15} /> Empirical Benchmarks
-          </button>
-        </nav>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="h-auto w-auto flex-wrap gap-1 bg-secondary/60 p-1">
+            {TABS.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className={cn(
+                  'gap-1.5 px-3 py-1.5 text-xs font-semibold sm:text-sm',
+                  'data-active:bg-primary data-active:text-primary-foreground data-active:shadow-[0_0_16px_rgba(0,242,254,0.35)]'
+                )}
+              >
+                <Icon size={14} />
+                <span className="hidden sm:inline">{label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         {/* Actions & Health Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', background: 'rgba(6, 214, 160, 0.08)', border: '1px solid rgba(6, 214, 160, 0.25)' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: systemOnline ? 'var(--accent-emerald)' : 'var(--accent-crimson)', boxShadow: '0 0 8px var(--accent-emerald)' }} />
-            <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', fontWeight: '600', color: 'var(--accent-emerald)' }}>
-              {systemOnline ? '7 AGENTS LIVE' : 'CONNECTING...'}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 rounded-full border border-success/25 bg-success/10 px-3 py-1.5">
+            <span
+              className={cn(
+                'size-2 rounded-full',
+                systemOnline ? 'bg-success shadow-[0_0_8px_var(--success)] animate-pulse-glow' : 'bg-destructive'
+              )}
+            />
+            <span className="font-mono text-xs font-semibold text-success">
+              {systemOnline ? '7 AGENTS LIVE' : 'CONNECTING…'}
             </span>
           </div>
 
-          <button
+          <Button
             onClick={onOpenReport}
-            className="btn btn-outline"
-            style={{ borderColor: 'rgba(0, 242, 254, 0.4)', color: 'var(--accent-cyan)' }}
+            variant="outline"
+            size="sm"
+            className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
           >
-            <FileText size={15} /> Midsem Audit Report
-          </button>
+            <FileText size={14} />
+            <span className="hidden md:inline">Midsem Audit Report</span>
+            <span className="md:hidden">Report</span>
+          </Button>
         </div>
       </div>
     </header>

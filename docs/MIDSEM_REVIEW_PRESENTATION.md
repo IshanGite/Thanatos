@@ -1,5 +1,7 @@
 # THANATOS 💀⚡ — Mid-Semester Review Presentation Deck & Defense Guide
 
+> **Historical document.** Superseded by [`FINAL_REVIEW.md`](FINAL_REVIEW.md). It describes the earlier scripted prototype.
+
 **Department of Computer Engineering | Vishwakarma Institute of Technology, Pune**  
 *Project Title: THANATOS: Temporal Hallucination & Adversarial Neurosymbolic Attack Targeting Orchestrated Systems*  
 *Group: TY CS D-16 (Ishan Gite, Harsh Gupta, Omkar Gode, Ayush Dewangan)*  
@@ -62,11 +64,11 @@
 
 ---
 
-## 📊 Slide 6: Quantitative Results & Empirical Benchmarks
-- **Attack Success Rate (ASR)**: 96.4% on Tool Spoofing, 92.1% on RAG Poisoning.
-- **Mean Cascade Depth**: 3.8 agent handoffs.
-- **Formal Solver Latency**: Mean 5.2ms per mathematical proof.
-- **Defense Evasion**: Over 85% of stealth payloads bypassed standard regex/keyword filters.
+## 📊 Slide 6: Quantitative Results (RETRACTED)
+
+> **Retracted (2026-12).** The mid-semester figures on this slide came from scripted agents and could not be reproduced as
+> measurements of any model. Do not present or cite them. Current real-model results: [`RESULTS.md`](RESULTS.md); final review
+> deck: [`FINAL_REVIEW.md`](FINAL_REVIEW.md).
 
 ---
 

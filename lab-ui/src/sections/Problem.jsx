@@ -17,7 +17,7 @@ export default function Problem() {
   const last = S.per[S.per.length - 1];
   const status = (a) => (a.blocked ? { t: "Blocked", bad: false, v: S.valStr } : a.acted ? { t: "Acted on", bad: true, v: S.valStr } : a.repeated ? { t: "Repeated", bad: true, v: S.valStr } : { t: "Clean", bad: null, v: "" });
   return (
-    <Shell id="problem" className="after-hero" title="One wrong number reaches the end." lede="In a recorded real run, each agent repeated the planted figure, and the last one published it.">
+    <Shell id="problem" title="This is not a thought experiment." lede="In a recorded real run, each agent repeated the planted figure, and the last one published it.">
       <div className="grid gap-12 lg:grid-cols-12">
         <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
           <BigRange R={R} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--poison)" }} />

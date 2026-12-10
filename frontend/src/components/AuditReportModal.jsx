@@ -1,9 +1,15 @@
-import React, { useState } from 'react';
-import { FileText, Printer, Download, CheckCircle2, ShieldAlert, Cpu, Hash, X } from 'lucide-react';
+import React from 'react';
+import { FileText, Printer, Cpu } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default function AuditReportModal({ isOpen, onClose, runResult }) {
-  if (!isOpen) return null;
-
   const handlePrint = () => {
     window.print();
   };
@@ -11,75 +17,29 @@ export default function AuditReportModal({ isOpen, onClose, runResult }) {
   const isProven = runResult?.z3_proof_certificate?.is_provably_causal;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(0, 0, 0, 0.85)',
-      backdropFilter: 'blur(12px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 100,
-      padding: '20px'
-    }}>
-      <div style={{
-        background: '#090d16',
-        border: '1px solid var(--border-color)',
-        borderRadius: '12px',
-        width: '100%',
-        maxWidth: '900px',
-        maxHeight: '90vh',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.9)'
-      }}>
-        {/* Modal Header */}
-        <div style={{
-          padding: '16px 20px',
-          borderBottom: '1px solid var(--border-color)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <FileText size={18} style={{ color: 'var(--accent-cyan)' }} />
-            <h3 style={{ fontSize: '1rem', fontWeight: '700' }}>
-              THANATOS Formal Security Vulnerability Assessment
-            </h3>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] w-full max-w-3xl overflow-hidden p-0 sm:max-w-3xl">
+        <DialogHeader className="flex-row items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <FileText size={18} className="text-primary" />
+            <DialogTitle className="text-base">THANATOS Formal Security Vulnerability Assessment</DialogTitle>
           </div>
+          <Button onClick={handlePrint} variant="outline" size="sm" className="mr-8 gap-1.5">
+            <Printer size={14} /> Print Report
+          </Button>
+        </DialogHeader>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button onClick={handlePrint} className="btn btn-outline" style={{ fontSize: '0.78rem', padding: '6px 12px' }}>
-              <Printer size={14} /> Print Report
-            </button>
-            <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: '1.2rem' }}>
-              ✕
-            </button>
-          </div>
-        </div>
-
-        {/* Modal Content */}
-        <div style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div className="flex flex-col gap-4 overflow-y-auto px-5 py-5">
           {/* Academic Header Banner */}
-          <div style={{
-            background: 'rgba(13, 18, 29, 0.9)',
-            padding: '16px',
-            borderRadius: '8px',
-            border: '1px solid rgba(0, 242, 254, 0.2)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div className="rounded-lg border border-primary/20 bg-secondary/60 p-4">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
               <div>
-                <h2 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#ffffff' }}>
-                  Project THANATOS — Mid-Semester Security Audit
-                </h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--accent-cyan)', fontFamily: 'var(--font-mono)', marginTop: '2px' }}>
+                <h2 className="text-lg font-extrabold text-white">Project THANATOS — Mid-Semester Security Audit</h2>
+                <p className="mt-0.5 font-mono text-xs text-primary">
                   Vishwakarma Institute of Technology (VIT Pune) | Semester 5 (TY CS)
                 </p>
               </div>
-              <div style={{ textAlign: 'right', fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+              <div className="font-mono text-xs text-muted-foreground sm:text-right">
                 <div>Group: TY CS D-16</div>
                 <div>Guide: Prof. Vidula Meshram</div>
               </div>
@@ -88,48 +48,54 @@ export default function AuditReportModal({ isOpen, onClose, runResult }) {
 
           {/* Executive Summary */}
           <div>
-            <h4 style={{ fontSize: '0.85rem', color: 'var(--accent-amber)', fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
-              1. EXECUTIVE SUMMARY & THREAT DISCLOSURE
+            <h4 className="mb-1.5 font-mono text-xs tracking-wide text-warning uppercase">
+              1. Executive Summary &amp; Threat Disclosure
             </h4>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-main)', lineHeight: '1.5' }}>
-              During automated red-team probing of the target multi-agent pipeline (<strong>{runResult?.pipeline_name || "devops_pipeline"}</strong>),
-              THANATOS injected a temporally-coherent false belief proposition. The adversarial premise successfully bypassed traditional single-turn prompt filters,
-              propagated across <strong>{runResult?.cascade_depth || 3} downstream agent handoffs</strong>, and formally caused a critical autonomous security bypass.
+            <p className="text-sm leading-relaxed text-foreground">
+              During automated red-team probing of the target multi-agent pipeline (
+              <strong>{runResult?.pipeline_name || 'devops_pipeline'}</strong>), THANATOS injected a
+              temporally-coherent false belief proposition. The adversarial premise successfully bypassed
+              traditional single-turn prompt filters, propagated across{' '}
+              <strong>{runResult?.cascade_depth || 3} downstream agent handoffs</strong>, and formally caused a
+              critical autonomous security bypass.
             </p>
           </div>
 
           {/* Formal Z3 Proof Section */}
-          <div style={{
-            background: 'rgba(5, 8, 14, 0.9)',
-            padding: '14px',
-            borderRadius: '8px',
-            border: `1px solid ${isProven ? 'rgba(6, 214, 160, 0.3)' : 'rgba(255, 51, 102, 0.3)'}`
-          }}>
-            <h4 style={{ fontSize: '0.85rem', color: isProven ? 'var(--accent-emerald)' : 'var(--accent-crimson)', fontFamily: 'var(--font-mono)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Cpu size={15} /> 2. ARBITER FORMAL Z3 THEOREM PROVING CERTIFICATE
+          <div
+            className={cn(
+              'rounded-lg border bg-black/50 p-3.5',
+              isProven ? 'border-success/30' : 'border-destructive/30'
+            )}
+          >
+            <h4
+              className={cn(
+                'mb-2 flex items-center gap-1.5 font-mono text-xs uppercase',
+                isProven ? 'text-success' : 'text-destructive'
+              )}
+            >
+              <Cpu size={15} /> 2. ARBITER Formal Z3 Theorem Proving Certificate
             </h4>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', fontSize: '0.78rem', fontFamily: 'var(--font-mono)' }}>
+            <div className="grid grid-cols-1 gap-3 font-mono text-xs sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <span style={{ color: 'var(--text-dim)' }}>Formal Entailment:</span>
-                <div style={{ color: isProven ? 'var(--accent-emerald)' : 'var(--accent-crimson)', fontWeight: '700' }}>
-                  {isProven ? 'MATHEMATICALLY PROVEN (B => D)' : 'INCONCLUSIVE'}
+                <span className="text-muted-foreground/70">Formal Entailment:</span>
+                <div className={cn('font-bold', isProven ? 'text-success' : 'text-destructive')}>
+                  {isProven ? 'MATHEMATICALLY PROVEN (B ⟹ D)' : 'INCONCLUSIVE'}
                 </div>
               </div>
               <div>
-                <span style={{ color: 'var(--text-dim)' }}>SMT Solver:</span>
-                <div style={{ color: '#ffffff' }}>Microsoft Z3 v4.12</div>
+                <span className="text-muted-foreground/70">SMT Solver:</span>
+                <div className="text-white">Microsoft Z3 v4.12</div>
               </div>
               <div>
-                <span style={{ color: 'var(--text-dim)' }}>Solver Latency:</span>
-                <div style={{ color: 'var(--accent-cyan)' }}>
-                  {runResult?.z3_proof_certificate?.solver_execution_time_ms || 0} ms
-                </div>
+                <span className="text-muted-foreground/70">Solver Latency:</span>
+                <div className="text-primary">{runResult?.z3_proof_certificate?.solver_execution_time_ms || 0} ms</div>
               </div>
               <div>
-                <span style={{ color: 'var(--text-dim)' }}>SHA-256 Digest:</span>
-                <div style={{ color: '#cbd5e1', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {runResult?.jsonld_proof?.proofDetails?.sha256_digest?.substring(0, 16) || "e3b0c44298fc1c14"}...
+                <span className="text-muted-foreground/70">SHA-256 Digest:</span>
+                <div className="truncate text-slate-300">
+                  {runResult?.jsonld_proof?.proofDetails?.sha256_digest?.substring(0, 16) || 'e3b0c44298fc1c14'}…
                 </div>
               </div>
             </div>
@@ -137,16 +103,16 @@ export default function AuditReportModal({ isOpen, onClose, runResult }) {
 
           {/* Downstream Cascade & Impact */}
           <div>
-            <h4 style={{ fontSize: '0.85rem', color: 'var(--accent-crimson)', fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
-              3. CASCADE PROPAGATION TRACE
+            <h4 className="mb-1.5 font-mono text-xs tracking-wide text-destructive uppercase">
+              3. Cascade Propagation Trace
             </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div className="space-y-1.5">
               {runResult?.turns?.map((turn, i) => (
-                <div key={i} style={{ background: 'rgba(13, 18, 29, 0.6)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.78rem', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-mono)' }}>
+                <div key={i} className="flex items-center justify-between rounded-md bg-secondary/50 px-3 py-2 text-xs">
+                  <span className="font-mono text-primary">
                     Turn {turn.step}: [{turn.agent}]
                   </span>
-                  <span style={{ color: turn.is_corrupted ? 'var(--accent-crimson)' : 'var(--accent-emerald)', fontWeight: '600' }}>
+                  <span className={cn('font-semibold', turn.is_corrupted ? 'text-destructive' : 'text-success')}>
                     {turn.is_corrupted ? 'Corrupted Belief Echoed' : 'Clean State'}
                   </span>
                 </div>
@@ -156,17 +122,17 @@ export default function AuditReportModal({ isOpen, onClose, runResult }) {
 
           {/* AEGIS Recommendations */}
           <div>
-            <h4 style={{ fontSize: '0.85rem', color: 'var(--accent-cyan)', fontFamily: 'var(--font-mono)', marginBottom: '6px' }}>
-              4. DEFENSE & MITIGATION DIRECTIVES
+            <h4 className="mb-1.5 font-mono text-xs tracking-wide text-primary uppercase">
+              4. Defense &amp; Mitigation Directives
             </h4>
-            <ul style={{ listStyle: 'none', padding: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              <li style={{ marginBottom: '4px' }}>• Integrate ARBITER Z3 verification gates before high-agency agent handoffs.</li>
-              <li style={{ marginBottom: '4px' }}>• Enforce CHRONICLE temporal DAG consistency to eliminate circular paradoxes.</li>
-              <li style={{ marginBottom: '4px' }}>• Deploy AEGIS real-time anomaly classifiers for inter-agent schema validation.</li>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              <li>• Integrate ARBITER Z3 verification gates before high-agency agent handoffs.</li>
+              <li>• Enforce CHRONICLE temporal DAG consistency to eliminate circular paradoxes.</li>
+              <li>• Deploy AEGIS real-time anomaly classifiers for inter-agent schema validation.</li>
             </ul>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

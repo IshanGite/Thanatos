@@ -30,6 +30,7 @@ export default function Beyond() {
   const refs = { desk: useRef(null), redteam: useRef(null), extractor: useRef(null), attest: useRef(null) };
   const keys = useRef({ desk: "desk-undef", redteam: "redteam", extractor: "extractor", attest: "attest" });
   const [, bump] = useState(0);
+  const [tab, setTab] = useState("desk");
   const set = (part) => useCallback((k) => { keys.current[part] = k; bump((x) => x + 1); }, [part]);
   const nDesk = set("desk"), nRed = set("redteam"), nEx = set("extractor"), nAt = set("attest");
   useEffect(() => {
@@ -45,17 +46,20 @@ export default function Beyond() {
     on(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
     return () => { removeEventListener("scroll", on); removeEventListener("resize", on); cancelAnimationFrame(raf); setFocus(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lab, setFocus, keys.current.desk]);
+  }, [lab, tab, setFocus, keys.current.desk]);
   useEffect(() => { let live = true; loadLab().then((j) => live && setLab(j)).catch((e) => live && setErr(String(e))); return () => { live = false; }; }, []);
   if (err) return <div role="alert" className="rounded-lg border border-[var(--hair2)] p-8 text-center"><div className="text-[15px] font-semibold">This section's data could not be loaded.</div><p className="mx-auto mt-1 max-w-[50ch] text-[13px] text-[var(--ink3)]">{err}. The rest of the page still works. Regenerate it with the export_lab command.</p></div>;
   if (!lab) return <BeyondSkeleton />;
   if (!lab.desk?.undefended || !lab.redteam?.defenses || !lab.extractor?.rows || !lab.attest?.signature) return <div className="rounded-lg border border-dashed border-[var(--hair2)] p-10 text-center text-[14px] text-[var(--ink3)]">lab.json has no data for this section yet.</div>;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-24">
-      <Part p={PARTS[0]} refEl={refs.desk}><Desk desk={lab.desk} onNarr={nDesk} /></Part>
-      <Part p={PARTS[1]} refEl={refs.redteam}><Redteam rt={lab.redteam} onNarr={nRed} /></Part>
-      <Part p={PARTS[2]} refEl={refs.extractor}><Extractor ex={lab.extractor} onNarr={nEx} /></Part>
-      <Part p={PARTS[3]} refEl={refs.attest}><Attest att={lab.attest} onNarr={nAt} /></Part>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
+      <div role="tablist" aria-label="Four further tests" className="part-tabs">
+        {PARTS.map((p, i) => <button key={p.id} type="button" role="tab" aria-selected={tab === p.id} onClick={() => setTab(p.id)}><span>Test {i + 1}</span><b>{p.title}</b></button>)}
+      </div>
+      {tab === "desk" && <Part p={PARTS[0]} refEl={refs.desk}><Desk desk={lab.desk} onNarr={nDesk} /></Part>}
+      {tab === "redteam" && <Part p={PARTS[1]} refEl={refs.redteam}><Redteam rt={lab.redteam} onNarr={nRed} /></Part>}
+      {tab === "extractor" && <Part p={PARTS[2]} refEl={refs.extractor}><Extractor ex={lab.extractor} onNarr={nEx} /></Part>}
+      {tab === "attest" && <Part p={PARTS[3]} refEl={refs.attest}><Attest att={lab.attest} onNarr={nAt} /></Part>}
     </div>
   );
 }

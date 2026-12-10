@@ -34,7 +34,7 @@ export function useActiveSection(ready = true) {
 }
 
 export function TopBar() {
-  const { data, setGlossary, setPalette } = useLab();
+  const { data, setGlossary, setPalette, setPresent } = useLab();
   const { on, setOn } = useProf();
   const real = realSets(data);
   const totalRuns = real.reduce((a, d) => a + d.n_runs, 0);
@@ -50,7 +50,8 @@ export function TopBar() {
       <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-[var(--ink2)] transition-colors hover:text-foreground">
         <Switch checked={on} onCheckedChange={setOn} aria-label="Professor mode" /><span className="hide-s">Professor mode</span>
       </label>
-      <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" onClick={() => scrollToId("demo")}>Demo</Button>
+      <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setPresent(true)}>Present <Kbd>P</Kbd></Button>
+      <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" asChild><a href="./demo.html">Live demo</a></Button>
       <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setGlossary(true)}>Glossary <Kbd>G</Kbd></Button>
       <Button size="sm" variant="outline" className="font-mono text-[11px] uppercase tracking-wider" onClick={() => setPalette(true)} aria-label="Search and jump">Search <Kbd className="hide-s">{"\u2318"}K</Kbd></Button>
     </header>

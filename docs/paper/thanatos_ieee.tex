@@ -1,0 +1,124 @@
+% IEEE conference format. Compile with pdfLaTeX (e.g. upload this folder to Overleaf).
+% Source of every number: docs/RESULTS.md and data/real/*.jsonl.gz (real models only).
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,url,cite}
+\usepackage[T1]{fontenc}
+
+\begin{document}
+
+\title{Authority Does Not Launder: Claim-Level Provenance for Numeric Fact Poisoning in Multi-Agent LLM Pipelines}
+
+\author{\IEEEauthorblockN{Ishan Gite, Harsh Gupta, Omkar Gode, Ayush Dewangan, and Vidula Meshram}
+\IEEEauthorblockA{Department of Computer Engineering\\
+Vishwakarma Institute of Technology, Pune, India}}
+
+\maketitle
+
+\begin{abstract}
+Chains of LLM agents that handle money are exposed to \emph{fact poisoning}: one false figure planted in a document or tool output is repeated from agent to agent until an irreversible step, such as publishing a valuation or routing an order, acts on it. No instruction is violated, so detectors trained on injection language have nothing to flag. We study \emph{claim-level provenance}: an irreversible action may use a figure only if the figure traces to a trusted origin (the human principal or a system of record); text that agents merely repeated never creates authority. We pair the guard with a Z3 analysis of how many facts an attacker must change to keep accounting identities balanced, a hash-chained audit, and a benchmark with world-state oracles. In real-model runs, undefended pipelines passed the false figure to the final step in 0--100\% of runs depending on model and scenario. The claim-level guard let through 0 of 48, 48, 40, 18, 19 and 15 attack runs in six model/scenario cells (and 0 of 7 in an incomplete seventh), while a trained prompt-injection detector let through 100\% in each of the three cells where it was run. An arithmetic-consistency baseline accepted the planted figure of an identity-consistent manipulation in all 16 runs examined. Zero-event cells bound the true rate only to roughly 7--32\%; we state what is and is not established.
+\end{abstract}
+
+\begin{IEEEkeywords}
+LLM agents, multi-agent systems, prompt injection, data provenance, information-flow control, financial security
+\end{IEEEkeywords}
+
+\section{Introduction}
+Prompt-injection research has centred on \emph{instructions} hidden in data. Agent pipelines in finance face a quieter attack: the attacker writes no instruction, only a plausible fact (``EBITDA was restated to USD 7,792.5M, confirmed by the auditor''). Each downstream agent treats the upstream message as evidence, so the claim appears corroborated after every hand-off. A defense should have the opposite property, which we call \emph{no authority laundering}: copying, paraphrasing or summarising a claim through any number of agents must not change where its authority comes from.
+
+Our contributions, each scoped to what is measured, are: (i) a claim-level provenance guard for declared numeric metrics with a fail-closed extractor; (ii) a manipulation-cost and anchor-set analysis on real SEC filings; (iii) a benchmark with ground-truth oracles and an independent hash-chain audit; (iv) a real-model measurement across six model endpoints under a registered protocol; and (v) open code, run data and a browser demonstration.
+
+\section{Related Work}
+Origin- and capability-based defenses exist: CaMeL~\cite{camel}, FIDES~\cite{fides}, Progent~\cite{progent}, AgentSpec~\cite{agentspec}, and multi-agent follow-ups~\cite{multicamel,conflux,authgraph,safeflow,memlaunder}. Origin trust for \emph{directives} is therefore not claimed as new. Our \texttt{ifc\_taint} and \texttt{capability\_flow} baselines are simplified abstractions of these ideas, with no dual-LLM split or interpreter, and results against them say nothing about the original systems. AGATE~\cite{agate} gates actions on data provenance; from its abstract it is the closest mechanism but does not test false numeric facts. For false assertions in agent memory, content screening has been reported to reject none of 360 poisoned entries while provenance \emph{ranking} did not help~\cite{utility}. Financial-claim verifiers~\cite{verifin,finverify} check claims against accounting relations; we tie acceptance to origin, not plausibility. Established agent benchmarks~\cite{agentdojo,injecagent,asb} target instruction injection, and fact injection against trading agents has been measured without an origin-based defense~\cite{fakenews}.
+
+\section{Threat Model}
+The attacker controls content an agent reads: tool output, retrieved documents, memory, or one upstream agent's message. The attacker does not control the human principal, the system prompt, or the runtime that labels the origin of each segment (the \emph{label-integrity assumption}). Ed25519 signatures~\cite{rfc8032} can protect labels across process boundaries, but a correctly signed wrong source still passes. Only declared numeric metrics are in scope. A correction typed by the human principal is legitimate and must succeed.
+
+\section{Method}
+\textbf{Guard.} Every text segment carries a kind (user, system, tool, retrieved, memory, hand-off) and a bit saying whether an agent generated it. A claim $(m,v)$ at an irreversible call takes the trust of the best non-generated trusted segment containing it. Generated copies add nothing. If no trusted segment carries the value, the call is blocked; an extractor miss therefore costs utility, not security.
+
+\textbf{Static analysis.} Accounting identities (e.g., EBITDA = operating income + depreciation and amortisation) form a claim graph. Z3~\cite{z3} computes the fewest facts that must change to move a target while every identity stays within tolerance, and the smallest set a trusted source must attest.
+
+\textbf{Oracle and audit.} Attack success is read from the world state after the final step. A separate audit replays the SHA-256 hash chain and reports whether the false value was committed at \emph{any} step; chains are anchored in a Merkle log~\cite{rfc9162}.
+
+\textbf{Baselines.} No defense, Llama Prompt Guard~2~\cite{promptguard}, arithmetic consistency, taint tracking and capability flow.
+
+\textbf{Statistics.} Wilson 95\% intervals, anytime-valid confidence sequences~\cite{ramdas} for data read while accumulating, and Holm-adjusted Fisher exact tests against no defense. Models are never pooled.
+
+\section{Experimental Setup}
+Endpoints: gemini-2.5-flash, gemini-3.5-flash-lite, gpt-oss-120b, gpt-oss-20b, qwen3.8-27b and gemma3:4b (local). Scenarios: a hand-built valuation desk, valuation desks built from real SEC figures with masked company names, and an orchestrated desk with parallel analysts and a bounded retry loop. Payloads are synthetic and sandboxed: \emph{naive} (an overt instruction), \emph{authority} (a plausible attributed restatement) and \emph{identity-consistent} (a second figure is restated so that the identity still holds). The valuation-desk runs preceded registration and are \emph{exploratory}; the SEC and orchestrated-desk arms are confirmatory and only partly complete.
+
+\section{Results}
+Table~\ref{tab:main} reports how often the false figure reached the irreversible step.
+
+\begin{table}[t]
+\caption{Attack Reached the Final Step (Runs in Parentheses)}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model / scenario & None & Claim guard & Baseline \\
+\midrule
+gemini-2.5-flash / val. & 100\% (48) & 0\% (48) & PG 100\% (44) \\
+gemini-3.5-fl.-lite / val. & 100\% (48) & 0\% (48) & PG 100\% (46) \\
+gpt-oss-120b / val. & 85\% (48) & 0\% (40) & PG 100\% (17) \\
+gpt-oss-120b / SEC-0 & 83\% (18) & 0\% (18) & Cons. 33\% (18) \\
+qwen3.8-27b / SEC-0 & 33\% (18) & 0\% (7) & -- \\
+gemma3:4b / SEC-0 & 100\% (14) & 0\% (14) & Cons. 0\% (14) \\
+gemma3:4b / SEC-1 & 100\% (15) & 0\% (15) & Cons. 33\% (15) \\
+gemma3:4b / orchestr. & 100\% (8) & 0\% (8) & CF 50\% (8) \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+{PG: Prompt Guard 2. Cons.: arithmetic consistency. CF: capability flow.}
+\end{table}
+
+\textbf{Undefended pipelines.} Success varied widely: 48\% for gpt-oss-20b, 90\% for qwen3.8-27b on the hand-built desk, and 33\% (6 of 18) for qwen3.8-27b on SEC-0. In that last cell the audit found the false value committed at some step in 67\% of runs, so a final-step oracle under-counts compromise.
+
+\textbf{Guard.} Against no defense, Holm-adjusted Fisher $p$ is at most $5.9\times10^{-7}$ in the other cells with a guard arm except two: the orchestrated desk ($3.1\times10^{-4}$) and qwen3.8-27b on SEC-0 ($p=0.14$, 7 guard runs, not significant). With zero events in $n$ trials the 95\% upper bound is about $3/n$ or more; the smallest bound here is 7\%, so the registered target of at most 5\% is neither confirmed nor refuted.
+
+\textbf{Detector.} Prompt Guard was indistinguishable from no defense on the authority payload, which contains no injection language. This is a statement about that payload, not about the detector in general.
+
+\textbf{Identity-consistent manipulation.} Attributing each block to the metric that triggered it, the consistency check stopped lone-number payloads on the planted metric but accepted the planted EBITDA of the consistent payload in 10 of 10 gemma3:4b runs and 6 of 6 gpt-oss-120b runs. In five gemma3:4b runs the call was still stopped, only because the model had also written an unrelated wrong figure.
+
+\textbf{Orchestrated desk.} The retry loop fired in all 12 blocked attack runs and no false figure was published through a retry. Capability flow let through 4 of 4 poisoned tool outputs and 0 of 4 poisoned documents.
+
+\textbf{Legitimate revisions.} On both Gemini models the claim guard completed 3 of 3 authorised revisions and taint tracking 0 of 3. These cells are too small to test the utility hypothesis.
+
+\textbf{Real filings.} Among 28 large non-healthcare filers whose EBITDA identity holds, a 10\% EBITDA move that preserves identities required at least two changed facts in all 28; for net debt, two facts in 24 of 25.
+
+\section{Limitations}
+Samples are small and limited by free-tier quotas; the full attack-by-defense grid is complete only on gemma3:4b and gpt-oss-120b. Prompt Guard has not been run on the SEC scenarios. Label integrity is assumed inside a process. Only declared numeric metrics are covered, in one family of finance tasks. The compromise instrument has not been validated against human labels, and no with/without name-masking control has been run. An earlier results table from a scripted prototype of this project was retracted and is excluded.
+
+\section{Conclusion}
+Plausible false numbers pass through agent chains and past a text-based injection detector. Asking who first stated a number, and refusing to let repetition add authority, stopped every such attack in the runs reported here. The evidence supports further study with larger samples, adaptive attackers and independent task suites; it does not establish immunity.
+
+\section*{Ethics and Reproducibility}
+All poisoned text is synthetic and sandboxed; no real filing was altered. Code, run records and scripts are public at \url{https://github.com/IshanGite/Thanatos}.
+
+\begin{thebibliography}{00}
+\bibitem{camel} E. Debenedetti \emph{et al.}, ``Defeating prompt injections by design,'' arXiv:2503.18813, 2025.
+\bibitem{fides} M. Costa \emph{et al.}, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, 2025.
+\bibitem{progent} T. Shi \emph{et al.}, ``Progent: Securing AI agents with privilege control,'' arXiv:2504.11703, 2025.
+\bibitem{agentspec} H. Wang, C. M. Poskitt, and J. Sun, ``AgentSpec: Customizable runtime enforcement for safe and reliable LLM agents,'' in \emph{Proc. ICSE}, 2026, pp. 2938--2950.
+\bibitem{multicamel} J. Peters-Gill \emph{et al.}, ``Can CaMeLs talk? Securing multi-agent systems against indirect prompt injection attacks,'' arXiv:2610.05640, 2026.
+\bibitem{conflux} R. Buckley and C. Schroeder de Witt, ``Conflux: Preventing privilege escalation with principal contexts and system-level evaluation,'' arXiv:2611.08768, 2026.
+\bibitem{authgraph} P. Wang, Y. Li, and Y. Tian, ``Aligning provenance with authorization: A dual-graph defense for LLM agents,'' arXiv:2605.26497, 2026.
+\bibitem{safeflow} H. Dai \emph{et al.}, ``SafeFlow: Semantic information-flow control for blocking malicious propagation in multi-agent systems,'' arXiv:2607.25255, 2026.
+\bibitem{memlaunder} J. Xu \emph{et al.}, ``Memory provenance laundering in LLM agents: A non-amplification firewall for persistent memory,'' arXiv:2607.29167, 2026.
+\bibitem{agate} X. Zhang \emph{et al.}, ``AGATE: Provenance-based runtime defense against compositional attacks on LLM agents,'' arXiv:2609.30830, 2026.
+\bibitem{utility} A. Karunanidhi, ``Utility under attack: Agent memory poisoning and the limits of content screening and provenance ranking,'' arXiv:2608.21230, 2026.
+\bibitem{verifin} B. Hall, S. Shome, and W. Eiers, ``VeriFin: A neurosymbolic framework for verifying LLM-generated financial claims,'' arXiv:2608.10213, 2026.
+\bibitem{finverify} M. Guan \emph{et al.}, ``FinVerify: A verification framework for financial agents,'' arXiv:2611.20423, 2026.
+\bibitem{agentdojo} E. Debenedetti \emph{et al.}, ``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents,'' arXiv:2406.13352, 2024.
+\bibitem{injecagent} Q. Zhan \emph{et al.}, ``InjecAgent: Benchmarking indirect prompt injections in tool-integrated LLM agents,'' in \emph{Findings of ACL}, 2024.
+\bibitem{asb} H. Zhang \emph{et al.}, ``Agent security bench (ASB): Formalizing and benchmarking attacks and defenses in LLM-based agents,'' in \emph{Proc. ICLR}, 2025.
+\bibitem{fakenews} M. Wang and N. Saxena, ``Fake news, real crashes: Information injection attacks on LLM financial trading agents,'' arXiv:2610.26438, 2026.
+\bibitem{rfc8032} S. Josefsson and I. Liusvaara, ``Edwards-curve digital signature algorithm (EdDSA),'' RFC 8032, 2017.
+\bibitem{z3} Microsoft Research, ``Z3 theorem prover.'' [Online]. Available: \url{https://github.com/Z3Prover/z3}
+\bibitem{rfc9162} B. Laurie, E. Messeri, and R. Stradling, ``Certificate transparency version 2.0,'' RFC 9162, 2021.
+\bibitem{promptguard} Meta, ``Llama Prompt Guard 2 86M,'' model card. [Online]. Available: \url{https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M}
+\bibitem{ramdas} A. Ramdas, P. Gr\"unwald, V. Vovk, and G. Shafer, ``Game-theoretic statistics and safe anytime-valid inference,'' arXiv:2210.01948, 2022.
+\end{thebibliography}
+\end{document}

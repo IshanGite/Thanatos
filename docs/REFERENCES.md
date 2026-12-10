@@ -36,6 +36,8 @@ Status rule. **VERIFIED** = I opened the URL on 2026-12-06 and the title, author
 | 23 | HDP | A. Dalugoda | HDP: A Lightweight Cryptographic Protocol for Human Delegation Provenance in Agentic AI Systems | arXiv 2604.04522, 6 Apr 2026; also IETF Internet-Draft draft-helixar-hdp-agentic-delegation-00 (arXiv comments); no evaluation described | https://arxiv.org/abs/2604.04522 | VERIFIED |
 | 24 | FakeNews | M. Wang, N. Saxena | Fake News, Real Crashes: Information Injection Attacks on LLM Financial Trading Agents | arXiv 2610.26438, 19 Oct 2026; no venue listed | https://arxiv.org/abs/2610.26438 | VERIFIED |
 | 25 | OptionsAgents | M. Wang, N. Saxena | Unbounded Losses, Unchecked Inputs: Measuring the Safeguards of LLM Options-Trading Agents | arXiv 2610.24289, 16 Oct 2026; no venue listed | https://arxiv.org/abs/2610.24289 | VERIFIED |
+| 79 | AGATE | X. Zhang, Z. Cheng, K. Liu, Z. Sun, S. Fan, T. Yuan, B. Yuan, W. Qiang, D. Zou | AGATE: Provenance-Based Runtime Defense Against Compositional Attacks on LLM Agents | arXiv 2609.30830, 25 Sep 2026; no venue listed. Checked 2026-12-10, abstract page only: authorization/data-provenance gate at harness boundaries; the abstract does not mention false numeric values | https://arxiv.org/abs/2609.30830 | VERIFIED (abstract) |
+| 80 | UtilityUnderAttack | A. Karunanidhi | Utility Under Attack: Agent Memory Poisoning and the Limits of Content Screening and Provenance Ranking | arXiv 2608.21230, 21 Aug 2026; no venue listed. Checked 2026-12-10, abstract page only: write-time screening rejected 0 of 360 false-assertion memories; a provenance retrieval weight was not significantly better than none | https://arxiv.org/abs/2608.21230 | VERIFIED (abstract) |
 
 ## C. Representation-based detection
 

@@ -1,6 +1,6 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { useLab } from "../lib/store.jsx";
+import { useInView, useLab } from "../lib/store.jsx";
 import { agentLabel, ofN, pct, rangeLabel, short } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
 import { RecBadge, Hi, Term, RunId } from "../components/common.jsx";
@@ -36,6 +36,17 @@ export default function Gate() {
   }, [S]);
   const origIdx = useMemo(() => rows.findIndex((r) => r.hasVal && r.t === "seg" && !r.derived), [rows]);
 
+  // Draw the thread by itself the first time the log is on screen, so nobody has to know to hover.
+  const [seenRef, seen] = useInView("-35% 0px -35% 0px", true);
+  useEffect(() => {
+    if (!seen) return;
+    let last = -1;
+    rows.forEach((r, i) => { if (r.hasVal) last = i; });
+    if (last < 0) return;
+    const id = setTimeout(() => setPinned(last), 500);
+    return () => clearTimeout(id);
+  }, [seen, rows]);
+
   const active = pinned ?? hot;
   const chain = useMemo(() => {
     if (active == null || !rows[active]?.hasVal) return [];
@@ -61,9 +72,10 @@ export default function Gate() {
   const blocked = arm === "defended";
 
   return (
-    <Shell id="gate" tag="defense" title="The fix: ask who first said it" tour
+    <Shell id="fix" title="The fix: ask who first said it."
       lede={<>Before any irreversible step, THANATOS follows each number back to where it was born. If the trail ends at something nobody trusted, <b>the step stops</b>. This is the same recorded cell, with the <Term id="gate">origin check</Term> switched off and on.</>}
       wail={{ what: "The recorded log of one run. Rows that contain the false number are marked. Hover or tap one and a thread pulls it back, hop by hop, to the row where it was born.", look: "Hover the last red row, then read the stamp at the top of the thread." }}>
+      <div ref={seenRef} id="fix-panel" />
       <Panel className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-[var(--hair)] p-4">
           <RecBadge />

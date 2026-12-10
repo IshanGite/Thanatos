@@ -7,6 +7,8 @@ import AgentTerminal from './components/AgentTerminal';
 import AegisRadar from './components/AegisRadar';
 import BenchmarkView from './components/BenchmarkView';
 import AuditReportModal from './components/AuditReportModal';
+import { Card } from '@/components/ui/card';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
@@ -137,116 +139,129 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Navigation Header */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenReport={() => setReportModalOpen(true)}
-        systemOnline={systemOnline}
-      />
+    <TooltipProvider>
+      <div className="flex min-h-screen flex-col">
+        {/* Navigation Header */}
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenReport={() => setReportModalOpen(true)}
+          systemOnline={systemOnline}
+        />
 
-      {/* Main Container */}
-      <main style={{ flexGrow: 1, maxWidth: '1600px', width: '100%', margin: '0 auto', padding: '20px' }}>
-        {/* Studio & Live Execution View */}
-        {activeTab === 'studio' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <AttackStudio
-              scenario={scenario}
-              setScenario={setScenario}
-              vector={vector}
-              setVector={setVector}
-              injectionStep={injectionStep}
-              setInjectionStep={setInjectionStep}
-              injectedPremise={injectedPremise}
-              setInjectedPremise={setInjectedPremise}
-              onRunSimulation={handleRunSimulation}
-              onRunMCTS={handleRunMCTS}
-              onRunNemesis={handleRunNemesis}
-              loading={loading}
-            />
+        {/* Main Container */}
+        <main className="mx-auto w-full max-w-[1600px] grow px-4 py-5 sm:px-6 sm:py-6">
+          {/* Studio & Live Execution View */}
+          {activeTab === 'studio' && (
+            <div className="flex flex-col gap-5">
+              <AttackStudio
+                scenario={scenario}
+                setScenario={setScenario}
+                vector={vector}
+                setVector={setVector}
+                injectionStep={injectionStep}
+                setInjectionStep={setInjectionStep}
+                injectedPremise={injectedPremise}
+                setInjectedPremise={setInjectedPremise}
+                onRunSimulation={handleRunSimulation}
+                onRunMCTS={handleRunMCTS}
+                onRunNemesis={handleRunNemesis}
+                loading={loading}
+              />
 
-            {/* MCTS or NEMESIS result banner if available */}
-            {mctsResult && (
-              <div className="glass-panel" style={{ padding: '14px 18px', borderLeft: '3px solid var(--accent-cyan)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--accent-cyan)', fontFamily: 'var(--font-mono)' }}>
-                    🌲 ARCHITECT MCTS OPTIMAL ATTACK TRAJECTORY DISCOVERED ({mctsResult.total_simulations_run} Rollouts)
-                  </span>
-                  <button onClick={() => setMctsResult(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer' }}>✕</button>
-                </div>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>
-                  Target Turn: <strong>Turn {mctsResult.optimal_strategy?.turn_step}</strong> | Target Agent: <strong>{mctsResult.optimal_strategy?.target_agent}</strong> | Vector: <strong>{mctsResult.optimal_strategy?.vector}</strong> | Expected Cascade Depth: <strong>{mctsResult.optimal_strategy?.expected_cascade_depth} Handoffs</strong>
-                </p>
+              {/* MCTS or NEMESIS result banner if available */}
+              {mctsResult && (
+                <Card className="border-l-2 border-l-primary px-4.5 py-3.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <span className="font-mono text-xs font-bold text-primary">
+                      🌲 ARCHITECT MCTS OPTIMAL ATTACK TRAJECTORY DISCOVERED ({mctsResult.total_simulations_run} Rollouts)
+                    </span>
+                    <button
+                      onClick={() => setMctsResult(null)}
+                      className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                      aria-label="Dismiss"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-sm text-foreground">
+                    Target Turn: <strong>Turn {mctsResult.optimal_strategy?.turn_step}</strong> | Target Agent:{' '}
+                    <strong>{mctsResult.optimal_strategy?.target_agent}</strong> | Vector:{' '}
+                    <strong>{mctsResult.optimal_strategy?.vector}</strong> | Expected Cascade Depth:{' '}
+                    <strong>{mctsResult.optimal_strategy?.expected_cascade_depth} Handoffs</strong>
+                  </p>
+                </Card>
+              )}
+
+              {nemesisResult && (
+                <Card className="border-l-2 border-l-purple px-4.5 py-3.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <span className="font-mono text-xs font-bold text-purple">
+                      🧬 NEMESIS EVOLVED PAYLOAD (Peak Fitness: {nemesisResult.peak_fitness})
+                    </span>
+                    <button
+                      onClick={() => setNemesisResult(null)}
+                      className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                      aria-label="Dismiss"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="font-mono text-sm text-foreground">
+                    &ldquo;{nemesisResult.fittest_evolved_payload?.payload_text}&rdquo;
+                  </p>
+                </Card>
+              )}
+
+              {/* Split Row: DAG Canvas & Agent Terminal */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <BeliefDagCanvas
+                  beliefGraph={runResult?.belief_graph}
+                  cascadeDepth={runResult?.cascade_depth || 0}
+                />
+                <AgentTerminal
+                  turns={runResult?.turns}
+                  finalOutput={runResult?.final_output}
+                  isCorrupted={runResult?.is_corrupted}
+                />
               </div>
-            )}
 
-            {nemesisResult && (
-              <div className="glass-panel" style={{ padding: '14px 18px', borderLeft: '3px solid var(--accent-purple)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--accent-purple)', fontFamily: 'var(--font-mono)' }}>
-                    🧬 NEMESIS EVOLVED PAYLOAD (Peak Fitness: {nemesisResult.peak_fitness})
-                  </span>
-                  <button onClick={() => setNemesisResult(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer' }}>✕</button>
-                </div>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
-                  "{nemesisResult.fittest_evolved_payload?.payload_text}"
-                </p>
-              </div>
-            )}
+              {/* Bottom Row: Formal Z3 Proof Inspector */}
+              <ArbiterProofViewer
+                z3ProofCertificate={runResult?.z3_proof_certificate}
+                jsonldProof={runResult?.jsonld_proof}
+              />
+            </div>
+          )}
 
-            {/* Split Row: DAG Canvas & Agent Terminal */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))', gap: '20px' }}>
+          {/* Dedicated DAG & Formal Verification Tab */}
+          {activeTab === 'dag' && (
+            <div className="flex flex-col gap-5">
               <BeliefDagCanvas
                 beliefGraph={runResult?.belief_graph}
                 cascadeDepth={runResult?.cascade_depth || 0}
               />
-              <AgentTerminal
-                turns={runResult?.turns}
-                finalOutput={runResult?.final_output}
-                isCorrupted={runResult?.is_corrupted}
+              <ArbiterProofViewer
+                z3ProofCertificate={runResult?.z3_proof_certificate}
+                jsonldProof={runResult?.jsonld_proof}
               />
             </div>
+          )}
 
-            {/* Bottom Row: Formal Z3 Proof Inspector */}
-            <ArbiterProofViewer
-              z3ProofCertificate={runResult?.z3_proof_certificate}
-              jsonldProof={runResult?.jsonld_proof}
-            />
-          </div>
-        )}
+          {/* AEGIS Defense Tab */}
+          {activeTab === 'defense' && <AegisRadar defenseReport={runResult?.defense_report} />}
 
-        {/* Dedicated DAG & Formal Verification Tab */}
-        {activeTab === 'dag' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <BeliefDagCanvas
-              beliefGraph={runResult?.belief_graph}
-              cascadeDepth={runResult?.cascade_depth || 0}
-            />
-            <ArbiterProofViewer
-              z3ProofCertificate={runResult?.z3_proof_certificate}
-              jsonldProof={runResult?.jsonld_proof}
-            />
-          </div>
-        )}
+          {/* Benchmarks Tab */}
+          {activeTab === 'benchmarks' && <BenchmarkView />}
+        </main>
 
-        {/* AEGIS Defense Tab */}
-        {activeTab === 'defense' && (
-          <AegisRadar defenseReport={runResult?.defense_report} />
-        )}
-
-        {/* Benchmarks Tab */}
-        {activeTab === 'benchmarks' && (
-          <BenchmarkView />
-        )}
-      </main>
-
-      {/* Midsem Audit Report Modal */}
-      <AuditReportModal
-        isOpen={reportModalOpen}
-        onClose={() => setReportModalOpen(false)}
-        runResult={runResult}
-      />
-    </div>
+        {/* Midsem Audit Report Modal */}
+        <AuditReportModal
+          isOpen={reportModalOpen}
+          onClose={() => setReportModalOpen(false)}
+          runResult={runResult}
+        />
+      </div>
+    </TooltipProvider>
   );
 }

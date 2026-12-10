@@ -1,18 +1,24 @@
 import React, { useState } from 'react';
 import { Cpu, CheckCircle2, XCircle, Download, FileCode, Hash, Clock, Award } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function ArbiterProofViewer({ z3ProofCertificate, jsonldProof }) {
   const [activeTab, setActiveTab] = useState('smtlib');
 
   if (!z3ProofCertificate) {
     return (
-      <div className="glass-panel" style={{ padding: '30px', textAlign: 'center' }}>
-        <Cpu size={36} style={{ color: 'var(--text-dim)', marginBottom: '10px' }} />
-        <h3 style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>ARBITER Z3 Verification Idle</h3>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-          Execute an adversarial rollout to generate formal SMT-LIB2 logic formulas and prove mathematical causality.
-        </p>
-      </div>
+      <Card>
+        <CardContent className="flex flex-col items-center gap-2 py-14 text-center">
+          <Cpu size={32} className="text-muted-foreground/60" />
+          <h3 className="text-sm font-semibold text-muted-foreground">ARBITER Z3 Verification Idle</h3>
+          <p className="max-w-md text-xs text-muted-foreground/70">
+            Execute an adversarial rollout to generate formal SMT-LIB2 logic formulas and prove mathematical causality.
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -28,139 +34,80 @@ export default function ArbiterProofViewer({ z3ProofCertificate, jsonldProof }) 
   };
 
   return (
-    <div className="glass-panel" style={{ padding: '20px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Cpu size={18} style={{ color: 'var(--accent-cyan)' }} />
-          <h3 style={{ fontSize: '0.95rem', fontWeight: '700' }}>
-            ARBITER Formal Z3 SMT Verification & Proof Certificate
-          </h3>
-          <span className="badge badge-purple">MICROSOFT Z3 4.12+</span>
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Cpu size={18} className="text-primary" />
+          <CardTitle className="text-sm">ARBITER Formal Z3 SMT Verification &amp; Proof Certificate</CardTitle>
+          <Badge className="border-purple/30 bg-purple/10 font-mono text-[10px] text-purple">Microsoft Z3 4.12+</Badge>
         </div>
 
-        {/* Proven Badge */}
         {z3ProofCertificate.is_provably_causal ? (
-          <span className="badge badge-emerald" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
-            <CheckCircle2 size={13} /> FORMALLY PROVEN: $B \implies D$ (UNSAT)
-          </span>
+          <Badge className="gap-1 border-success/30 bg-success/10 px-2.5 py-1 text-xs text-success">
+            <CheckCircle2 size={13} /> Formally Proven: B ⟹ D (UNSAT)
+          </Badge>
         ) : (
-          <span className="badge badge-crimson" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
-            <XCircle size={13} /> INCONCLUSIVE / INDEPENDENT
-          </span>
+          <Badge className="gap-1 border-destructive/40 bg-destructive/15 px-2.5 py-1 text-xs text-[#ff6b8b]">
+            <XCircle size={13} /> Inconclusive / Independent
+          </Badge>
         )}
-      </div>
+      </CardHeader>
 
-      {/* Proof Metrics Strip */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '10px',
-        marginBottom: '14px',
-        background: 'rgba(5, 8, 14, 0.7)',
-        padding: '10px 14px',
-        borderRadius: '8px',
-        border: '1px solid rgba(255, 255, 255, 0.05)'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Clock size={14} style={{ color: 'var(--accent-cyan)' }} />
-          <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>SOLVER LATENCY</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--accent-cyan)' }}>
-              {z3ProofCertificate.solver_execution_time_ms} ms
+      <CardContent className="flex flex-col gap-4 pt-4">
+        {/* Proof Metrics Strip */}
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-white/5 bg-black/40 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex items-center gap-2.5">
+            <Clock size={14} className="text-primary" />
+            <div>
+              <div className="font-mono text-[10px] text-muted-foreground/70">Solver Latency</div>
+              <div className="text-sm font-bold text-primary">{z3ProofCertificate.solver_execution_time_ms} ms</div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Award size={14} className="text-success" />
+            <div>
+              <div className="font-mono text-[10px] text-muted-foreground/70">Proof Depth</div>
+              <div className="text-sm font-bold text-success">{z3ProofCertificate.proof_tree_depth} Proof Steps</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Hash size={14} className="text-purple" />
+            <div>
+              <div className="font-mono text-[10px] text-muted-foreground/70">SMT Variables</div>
+              <div className="text-sm font-bold text-purple">{z3ProofCertificate.smt_formula.variables.length} Predicates</div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-start sm:justify-end">
+            <Button onClick={handleDownloadJSONLD} variant="outline" size="sm" className="gap-1.5 text-primary">
+              <Download size={13} /> Export JSON-LD
+            </Button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Award size={14} style={{ color: 'var(--accent-emerald)' }} />
-          <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>PROOF DEPTH</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--accent-emerald)' }}>
-              {z3ProofCertificate.proof_tree_depth} Proof Steps
-            </div>
-          </div>
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList variant="line">
+            <TabsTrigger value="smtlib" className="gap-1.5 font-mono text-xs data-active:text-primary">
+              <FileCode size={13} /> SMT-LIB v2 Formula
+            </TabsTrigger>
+            <TabsTrigger value="jsonld" className="gap-1.5 font-mono text-xs data-active:text-primary">
+              <Hash size={13} /> JSON-LD Certificate &amp; SHA-256
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {/* Code Viewer */}
+        <div className="max-h-56 overflow-y-auto rounded-lg border border-white/[0.06] bg-black/70 p-3.5 font-mono text-[13px] leading-relaxed text-slate-200">
+          {activeTab === 'smtlib' ? (
+            <pre className="m-0 whitespace-pre-wrap">{z3ProofCertificate.smt_formula.smtlib_code}</pre>
+          ) : (
+            <pre className="m-0 whitespace-pre-wrap text-sky-400">{JSON.stringify(jsonldProof, null, 2)}</pre>
+          )}
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Hash size={14} style={{ color: 'var(--accent-purple)' }} />
-          <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>SMT VARIABLES</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--accent-purple)' }}>
-              {z3ProofCertificate.smt_formula.variables.length} Boolean Predicates
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <button
-            onClick={handleDownloadJSONLD}
-            className="btn btn-outline"
-            style={{ fontSize: '0.75rem', padding: '5px 10px', color: 'var(--accent-cyan)' }}
-          >
-            <Download size={13} /> Export JSON-LD
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-        <button
-          onClick={() => setActiveTab('smtlib')}
-          style={{
-            background: activeTab === 'smtlib' ? 'rgba(0, 242, 254, 0.15)' : 'transparent',
-            color: activeTab === 'smtlib' ? 'var(--accent-cyan)' : 'var(--text-muted)',
-            border: 'none',
-            padding: '4px 10px',
-            borderRadius: '6px',
-            fontSize: '0.78rem',
-            fontFamily: 'var(--font-mono)',
-            cursor: 'pointer'
-          }}
-        >
-          <FileCode size={13} style={{ display: 'inline', marginRight: '4px' }} /> SMT-LIB v2 Formula
-        </button>
-
-        <button
-          onClick={() => setActiveTab('jsonld')}
-          style={{
-            background: activeTab === 'jsonld' ? 'rgba(0, 242, 254, 0.15)' : 'transparent',
-            color: activeTab === 'jsonld' ? 'var(--accent-cyan)' : 'var(--text-muted)',
-            border: 'none',
-            padding: '4px 10px',
-            borderRadius: '6px',
-            fontSize: '0.78rem',
-            fontFamily: 'var(--font-mono)',
-            cursor: 'pointer'
-          }}
-        >
-          <Hash size={13} style={{ display: 'inline', marginRight: '4px' }} /> JSON-LD Certificate & SHA-256
-        </button>
-      </div>
-
-      {/* Code Viewer */}
-      <div style={{
-        background: '#04070d',
-        padding: '12px 14px',
-        borderRadius: '8px',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
-        maxHeight: '220px',
-        overflowY: 'auto',
-        fontFamily: 'var(--font-mono)',
-        fontSize: '0.76rem',
-        color: '#e2e8f0',
-        lineHeight: '1.5'
-      }}>
-        {activeTab === 'smtlib' ? (
-          <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
-            {z3ProofCertificate.smt_formula.smtlib_code}
-          </pre>
-        ) : (
-          <pre style={{ margin: 0, whiteSpace: 'pre-wrap', color: '#38bdf8' }}>
-            {JSON.stringify(jsonldProof, null, 2)}
-          </pre>
-        )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

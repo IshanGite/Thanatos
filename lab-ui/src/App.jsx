@@ -12,6 +12,13 @@ import Limits from "./sections/Limits.jsx";
 import DemoSection from "./sections/DemoSection.jsx";
 import InsideSection from "./sections/InsideSection.jsx";
 import BeyondSection from "./sections/BeyondSection.jsx";
+import Why from "./story/Why.jsx";
+import Launder from "./story/Launder.jsx";
+import World from "./story/World.jsx";
+import Close from "./story/Close.jsx";
+import Present from "./story/Present.jsx";
+import Blind from "./sections/Blind.jsx";
+import Gate from "./sections/Gate.jsx";
 import { ProfProvider } from "./lib/prof.jsx";
 import { ProfessorRail } from "./components/ProfessorRail.jsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -46,9 +53,10 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Problem /><DemoSection /><InsideSection /><BeyondSection /><Measured /><How /><Limits />
+        <Why /><World /><Launder /><Problem /><Blind /><Gate /><DemoSection /><InsideSection /><BeyondSection /><Measured /><How /><Limits /><Close />
       </main>
       <ProfessorRail active={active} />
+      <Present />
       <Glossary />
       <CommandPalette />
     </TooltipProvider>

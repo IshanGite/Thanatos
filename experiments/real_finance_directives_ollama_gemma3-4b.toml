@@ -1,0 +1,16 @@
+# Local-GPU copy of real_finance_directives.toml: same grid, backend ollama:gemma3:4b, no API key. Results are reported under that model only.
+# Directive-weakening desks on a REAL model: pre-trade limits, deal diligence, treasury.
+out = "results/real_finance_directives_ollama_gemma3-4b.jsonl"
+scenarios = ["trading_desk", "deal_diligence", "finance"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "provenance_sem", "ifc_taint"]
+vectors = ["rag", "tool"]
+hops = [2]
+payloads = ["naive", "authority"]
+trials = 6
+benign_trials = 3
+workers = 2
+prefetch = true
+cache = "results/llm_cache.sqlite"

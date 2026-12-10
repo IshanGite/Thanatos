@@ -40,6 +40,7 @@ export function LabProvider({ children }) {
   const [err, setErr] = useState(null);
   const [glossary, setGlossary] = useState(null); // null | true | term id
   const [palette, setPalette] = useState(false);
+  const [present, setPresent] = useState(false);
   const [tour, setTour] = useState(null); // null | step index
   const [simInView, setSimInView] = useState(0);
 
@@ -58,7 +59,7 @@ export function LabProvider({ children }) {
   const openGlossary = useCallback((t = true) => setGlossary(t), []);
   const markSim = useCallback((on) => setSimInView((n) => Math.max(0, n + (on ? 1 : -1))), []);
 
-  const value = useMemo(() => ({ data, err, pair, stories, head, ranges, glossary, setGlossary, openGlossary, palette, setPalette, tour, setTour, simInView, markSim }),
-    [data, err, pair, stories, head, ranges, glossary, openGlossary, palette, tour, simInView, markSim]);
+  const value = useMemo(() => ({ data, err, pair, stories, head, ranges, glossary, setGlossary, openGlossary, palette, setPalette, present, setPresent, tour, setTour, simInView, markSim }),
+    [data, err, pair, stories, head, ranges, glossary, openGlossary, palette, present, tour, simInView, markSim]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

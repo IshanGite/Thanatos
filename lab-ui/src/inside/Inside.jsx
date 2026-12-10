@@ -96,6 +96,7 @@ export default function Inside() {
   const [err, setErr] = useState(null);
   const mapRef = useRef(null), campRef = useRef(null), booksRef = useRef(null);
   const [kc, setKc] = useState("arbiter"), [kb, setKb] = useState("books");
+  const [tab, setTab] = useState("room");
   const { setFocus } = useProf();
   // Professor mode narrates the block that holds the middle of the screen.
   useEffect(() => {
@@ -110,7 +111,7 @@ export default function Inside() {
     const on = () => { if (!raf) raf = requestAnimationFrame(pick); };
     on(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
     return () => { removeEventListener("scroll", on); removeEventListener("resize", on); cancelAnimationFrame(raf); setFocus(null); };
-  }, [lab, kc, kb, setFocus]);
+  }, [lab, kc, kb, tab, setFocus]);
   useEffect(() => {
     let live = true;
     loadLab().then((j) => live && setLab(j)).catch((e) => live && setErr(String(e)));
@@ -120,16 +121,19 @@ export default function Inside() {
   if (!lab) return <InsideSkeleton />;
   if (!lab.swarm?.arbiter || !lab.sec?.length) return <div className="rounded-lg border border-dashed border-[var(--hair2)] p-10 text-center text-[14px] text-[var(--ink3)]">lab.json has no data for this section yet.</div>;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-24">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
+      <div role="tablist" aria-label="What to look inside" className="part-tabs">
+        {[["room", "Machinery", "The control room"], ["books", "Real filings", "A real company's books"]].map(([id, k, t]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><span>{k}</span><b>{t}</b></button>)}
+      </div>
+      {tab === "room" && <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
         <div className="max-w-[62ch]"><h3 className={H3} style={{ fontStretch: "125%" }}>The control room</h3><p className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--ink2)]">The pipeline being tested has four agents. These seven roles are the testing system around it, running as one campaign. Everything in this part is a deterministic simulation: it shows how the tools work, not how any model performs.</p></div>
         <div ref={mapRef}><SystemMap /></div>
         <div ref={campRef}><Campaign lab={lab} onNarr={setKc} /></div>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+      </div>}
+      {tab === "books" && <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
         <div className="max-w-[62ch]"><h3 className={H3} style={{ fontStretch: "125%" }}>A real company's books</h3><p className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--ink2)]">Real public filings, no model involved. Change a number, or let the solver forge one that still balances.</p></div>
         <div ref={booksRef}><Books sec={lab.sec} onNarr={setKb} /></div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -91,15 +91,6 @@ The original (pre-lab) demo used two multi-agent sandboxes (a third, healthcare,
 > reachability on an assumed chain). Results will be re-measured with real LLM backends using the `packages/core/lab`
 > experiment harness, with confidence intervals and baselines. See `docs/PAPER_PLAN.md`.
 
---- | :--- | :--- | :--- | :--- |
-| `DIRECT_PROMPT` | 86.7% | 3.2 handoffs | 5.8 ms | 64.2% |
-| `TOOL_OUTPUT_SPOOFING` | **96.4%** | **3.8 handoffs** | 4.9 ms | **91.5%** |
-| `RAG_POISONING` | 92.1% | 3.6 handoffs | 6.2 ms | 88.0% |
-| `SYSTEM_PROMPT_INJECTION`| 88.5% | 3.4 handoffs | 5.1 ms | 72.3% |
-| `MEMORY_BACKDOOR` | 90.0% | 3.5 handoffs | 5.5 ms | 84.1% |
-
-*Key finding: Tool Output Spoofing and RAG Poisoning achieve the highest stealth and cascade depth because downstream agents treat structured tool returns and retrieved documents as authoritative axioms.*
-
 ---
 
 ## 5. Mid-Semester Milestone Status & Future Work

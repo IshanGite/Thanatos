@@ -74,7 +74,7 @@ body {
   overflow-x: clip; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 ::selection { background: rgba(47, 227, 181, 0.28); color: #fff; }
-a { color: inherit; }
+@layer base { a { color: inherit; } }
 button { cursor: pointer; }
 @layer base {*, ::before, ::after { border-color: var(--border); }
 button { font: inherit; }

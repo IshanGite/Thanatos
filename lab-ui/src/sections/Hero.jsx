@@ -173,7 +173,7 @@ export default function Hero() {
                   </div>
                 </div>
               )}
-              {cur === 0 && <Button className="hero-cta mt-6 self-start bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb]" onClick={() => scrollToId("demo")}>Open the demo <ArrowRight /></Button>}
+              {cur === 0 && <Button className="hero-cta mt-6 self-start bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb]" asChild><a href="./demo.html">Launch live demo <ArrowRight /></a></Button>}
             </div>
             <div className="ctrl">
               <IllBadge plain>The scene is a diagram. The numbers are from real runs.</IllBadge>

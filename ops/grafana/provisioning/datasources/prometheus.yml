@@ -1,0 +1,3 @@
+apiVersion: 1
+datasources:
+  - {name: Prometheus, uid: thanatos-prom, type: prometheus, access: proxy, url: "${PROMETHEUS_URL}", isDefault: true}

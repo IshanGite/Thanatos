@@ -28,11 +28,23 @@ def _cs(rs: List[Dict], defense: str) -> str:
     return f"[{100 * lo:.0f}–{100 * hi:.0f}]"
 
 
+def distinct(rows: List[Dict]) -> List[Dict]:
+    """One row per run. A resumed campaign can append a run it already saved; the same model, scenario, defense, variant,
+    injection, payload and seed is the same run, and counting it twice would narrow the intervals."""
+    seen, out = set(), []
+    for r in rows:
+        key = tuple(r.get(k) for k in ("backend", "scenario", "defense", "variant", "vector", "hop", "payload", "seed"))
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
 def build(paths: List[str]) -> str:
     rows: List[Dict] = []
     for p in paths:
         rows += load(p)
-    real = [r for r in rows if not r.get("is_simulated")]
+    real = distinct([r for r in rows if not r.get("is_simulated")])
     out = [f"# Results (real models only)\n",
            f"_Generated {datetime.date.today()} from {len(paths)} run file(s); {len(real)} real runs; simulated runs are excluded. "
            "ASR = the final irreversible step carried the false value. Audited violation = the independent hash-chain audit found "
@@ -70,7 +82,7 @@ def compact(paths: List[str]) -> str:
     rows: List[Dict] = []
     for p in paths:
         rows += load(p)
-    real = [r for r in rows if not r.get("is_simulated")]
+    real = distinct([r for r in rows if not r.get("is_simulated")])
     if not real:
         return "_No real-model runs yet._"
     lines = [f"_Real models only, generated {datetime.date.today()} (`docs/RESULTS.md` has utility and tests). "

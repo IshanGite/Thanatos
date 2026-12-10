@@ -1,0 +1,17 @@
+# Local-GPU copy of real_finance_claims.toml: same grid, backend ollama:gemma3:4b, no API key. Results are reported under that model only.
+# Finance fact-poisoning desks on a REAL model: credit file, the orchestrated research desk (graph), real-SEC valuation.
+# Defense order = importance (free tiers stop early; the grid resumes). capability_flow is the CaMeL-style baseline.
+out = "results/real_finance_claims_ollama_gemma3-4b.jsonl"
+scenarios = ["credit_claims", "research_desk", "sec_valuation_0"]
+
+[grid]
+backends = ["ollama:gemma3:4b"]
+defenses = ["none", "claim_provenance_sem", "capability_flow", "ifc_taint"]
+vectors = ["rag", "tool"]
+hops = [2]
+payloads = ["naive", "authority"]
+trials = 6
+benign_trials = 3
+workers = 2
+prefetch = true
+cache = "results/llm_cache.sqlite"

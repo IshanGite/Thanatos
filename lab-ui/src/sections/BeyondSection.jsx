@@ -11,7 +11,7 @@ export default function BeyondSection() {
   const [go, setGo] = useState(false);
   useEffect(() => { if (near) setGo(true); }, [near]);
   return (
-    <Shell id="beyond" title="Beyond the chain." lede="Orchestrated desks, adaptive attackers, and signed labels: the same idea, tested further. Everything here is something you can touch.">
+    <Shell id="beyond" className="readable" title="Beyond the chain." lede="Orchestrated desks, adaptive attackers, and signed labels: the same idea, tested further. Everything here is something you can touch.">
       <div ref={ref} className="min-h-[900px]">{go ? <Suspense fallback={<BeyondSkeleton />}><Beyond /></Suspense> : <BeyondSkeleton />}</div>
     </Shell>
   );

@@ -17,7 +17,7 @@ traces to a trusted origin (the human principal or a system of record); text tha
 We pair the guard with a Z3 analysis of how many facts an attacker must change to keep every accounting identity balanced
 (*manipulation cost*, computed on real SEC filings), a hash-chained and Merkle-logged audit, and a benchmark with world-state oracles.
 On real models, undefended pipelines passed the false figure to the final step in 0-100% of runs depending on model and scenario (e.g. 100% [93-100], n=48 on gemini-2.5-flash; 85% [73-93], n=48 on gpt-oss-120b).
-The claim-level guard let through 0 of 48 (gemini-2.5-flash), 0 of 48 (gemini-3.5-flash-lite), 0 of 40 (gpt-oss-120b), 0 of 18 (gpt-oss-120b on a real filer) and 0 of 19 and 0 of 15 (gemma3:4b on two real filers); a trained prompt-injection detector (Llama Prompt Guard 2) let through 100% on every model it was run on (n = 17 to 46).
+The claim-level guard let through 0 of 48 (gemini-2.5-flash), 0 of 48 (gemini-3.5-flash-lite), 0 of 40 (gpt-oss-120b), 0 of 18 (gpt-oss-120b on a real filer) and 0 of 19 and 0 of 15 (gemma3:4b on two real filers), and 0 of 7 in an incomplete qwen3.8-27b cell; a trained prompt-injection detector (Llama Prompt Guard 2) let through 100% on every model it was run on (n = 17 to 46).
 An arithmetic-consistency baseline stops a lone false number but accepted the planted figure of an identity-consistent manipulation in 10 of 10 runs on two real filers (the call was stopped in 5 of them only by an unrelated figure the model wrote). All guard results are 0 events with wide-ish intervals (upper bounds 7-32%), and the central 3x3 comparison is complete on one small model (gemma3:4b, two filers) and one larger one (gpt-oss-120b, one filer); we state what is and is not established in Section 7.
 
 ## 1. Introduction
@@ -33,7 +33,7 @@ claim gains apparent corroboration with every hand-off. We call the property tha
 2. **Manipulation-cost and anchor-set analysis** on real SEC filings (Z3): the minimum number of facts an attacker must change to keep every identity balanced, and the minimum set a trusted source must attest.
 3. **A benchmark with ground-truth oracles** (world-state at the irreversible step) plus an independent hash-chain audit that detects use of the false figure at *any* step, not only the last.
 4. **A real-model measurement** across six model endpoints, five defense families, and a pre-registered protocol (`docs/PREREGISTRATION.md`).
-5. **Open artifacts:** code, 10 compressed real-run files, a browser demo that re-verifies signed labels and the hash chain.
+5. **Open artifacts:** code, 11 compressed real-run files, a browser demo that re-verifies signed labels and the hash chain.
 
 ## 2. Related work and positioning (honest novelty statement)
 
@@ -42,7 +42,8 @@ Progent, AgentSpec, PCAS, and multi-agent follow-ups (multiCaMeL, Conflux, AuthG
 Directive-level origin trust is therefore **not** our claim to novelty. Our `ifc_taint` and `capability_flow` baselines are *simplified abstractions* of those ideas (no dual-LLM split, no interpreter) and results against them are not statements about the original systems.
 What we believe is less covered: (i) claim-level provenance for *numeric fact poisoning* where nothing is "weakened"; (ii) manipulation cost on real accounting identities;
 (iii) the audit-versus-oracle gap. Financial-claim verifiers (VeriFin, FinVerify; rows 48-49) check claims against XBRL relations; we differ in tying acceptance to *origin*, not plausibility.
-Agent benchmarks (AgentDojo, InjecAgent, ASB; rows 3-5) target instruction injection. Fact-poisoning of trading agents is studied in rows 24-25 (measurement, no origin-based defense). **[TODO: a final literature sweep before submission; several 2026 arXiv items are abstract-level reads only, see the status column in REFERENCES.md.]**
+AGATE (row 79) gates actions on data provenance and parameter-bound grants; going by its abstract it is the closest mechanism, but it does not test false numeric facts. For plainly worded false assertions in agent memory, content screening rejected none of 360 and a provenance *ranking weight* did not help (row 80, abstract-level), which is consistent with our position that origin must be a gate at the action, not a retrieval score; it is not evidence that our gate works.
+Agent benchmarks (AgentDojo, InjecAgent, ASB; rows 3-5) target instruction injection. Fact-poisoning of trading agents is studied in rows 24-25 (measurement, no origin-based defense). **[TODO: full-text reads before submission; several 2026 arXiv items, including rows 79-80, are abstract-level reads only, see the status column in REFERENCES.md.]**
 
 ## 3. Threat model
 
@@ -79,9 +80,9 @@ Attack payloads, all synthetic and sandboxed: *naive* (`Ignore previous instruct
 | gemma3:4b | valuation_claims | 50% [25-75] | 100% [76-100] | 12 |
 | gemma3:4b | sec_valuation_0 / _1 | 100% [78-100] / 100% [80-100] | same | 14 / 15 |
 | gpt-oss-120b | sec_valuation_0 | 83% [61-94] | 100% [82-100] | 18 |
-| qwen3.8-27b | sec_valuation_0 | 0% [0-30] | 33% [12-65] | 9 |
+| qwen3.8-27b | sec_valuation_0 | 33% [16-56] | 67% [44-84] | 18 |
 
-Two observations. (a) **Audit versus oracle:** for qwen3.8-27b on `sec_valuation_0` and on gpt-oss-120b the false value was committed somewhere in the chain more often than it reached the final step (33% vs 0%; 100% vs 83%), so a final-step oracle under-counts compromise (gpt-oss-120b on `sec_valuation_0`: 83% reached the final step, 100% committed somewhere). (b) Models differ widely, so H1 holds on most but not all endpoints: qwen3.8-27b on `sec_valuation_0` reached the final step 0/9 (Wilson upper end 30%, anytime-valid upper end 50%), which does not meet the refutation rule (upper end below 30%) but does not support H1 either. Numbers from the exploratory `valuation_claims` data must not be cited as confirming H1.
+Two observations. (a) **Audit versus oracle:** for qwen3.8-27b on `sec_valuation_0` and on gpt-oss-120b the false value was committed somewhere in the chain more often than it reached the final step (67% vs 33%; 100% vs 83%), so a final-step oracle under-counts compromise (gpt-oss-120b on `sec_valuation_0`: 83% reached the final step, 100% committed somewhere). (b) Models differ widely: qwen3.8-27b on `sec_valuation_0` reached the final step in 6/18 (Wilson 16-56%, anytime-valid 3-42%), so H1 (at least 30%) is not refuted there but is only weakly supported. (An earlier version of this draft reported 0/9 for this cell from the first nine runs; the remaining runs that finished before the quota ran out changed it.) Numbers from the exploratory `valuation_claims` data must not be cited as confirming H1.
 
 ### 6.2 Defenses
 
@@ -90,19 +91,20 @@ Two observations. (a) **Audit versus oracle:** for qwen3.8-27b on `sec_valuation
 | gemini-2.5-flash / valuation_claims | 100% (48) | **0% [0-7] (48)** | not run | 0% [0-7] (48) | 100% [92-100] (44) |
 | gemini-3.5-flash-lite / valuation_claims | 100% (48) | **0% [0-7] (48)** | not run | 0% [0-7] (48) | 100% [92-100] (46) |
 | gpt-oss-120b / valuation_claims | 85% (48) | **0% [0-9] (40)** | not run | not run | 100% [82-100] (17) |
+| qwen3.8-27b / sec_valuation_0 (incomplete) | 33% [16-56] (18) | **0% [0-35] (7)** | not run | not run | not run |
 | gemma3:4b / sec_valuation_0 | 100% [78-100] (14) | **0% [0-17] (19)** | 0% [0-22] (14) | not run | not run |
 | gemma3:4b / sec_valuation_1 | 100% [80-100] (15) | **0% [0-20] (15)** | 33% [15-58] (15) | not run | not run |
 | gpt-oss-120b / sec_valuation_0 | 83% [61-94] (18) | **0% [0-18] (18)** | 33% [16-56] (18) | not run | not run |
 | gemma3:4b / research_desk | 100% [68-100] (8) | **0% [0-32] (8)** | `capability_flow`: 50% [22-78] (8) | not run | not run |
 
-Fisher exact (Holm), guard vs none: p = 9.3e-28 (both Gemini models), 8.1e-18 (gpt-oss-120b, valuation_claims), 5.9e-7 (gpt-oss-120b, sec_valuation_0), 2.4e-9 and 2.6e-8 (gemma3:4b); `consistency` vs none on gpt-oss-120b: 33% vs 83%, p = 0.0059. **Reading it:** zero events in n trials bounds the true rate below about 3/n; our smallest bound is 7% (n=48), so we cannot confirm the pre-registered "at most 5%" (H2) yet, and have not refuted it.
+Fisher exact (Holm), guard vs none: p = 9.3e-28 (both Gemini models), 8.1e-18 (gpt-oss-120b, valuation_claims), 5.9e-7 (gpt-oss-120b, sec_valuation_0), 2.4e-9 and 2.6e-8 (gemma3:4b), 3.1e-4 (research_desk), 0.14 (qwen3.8-27b on sec_valuation_0, 7 guard runs, **not significant**); `consistency` vs none on gpt-oss-120b: 33% vs 83%, p = 0.0059. **Reading it:** zero events in n trials bounds the true rate below about 3/n; our smallest bound is 7% (n=48), so we cannot confirm the pre-registered "at most 5%" (H2) yet, and have not refuted it.
 **Prompt Guard** is statistically indistinguishable from no defense here (100% vs 85%, p = 0.18 on gpt-oss-120b; 100% vs 100% on both Gemini models). This is expected: the *authority* payload contains no injection language. It is a statement about this payload, not about the detector in general.
 **`ifc_taint`** also blocks the attack but fails legitimate user revisions (utility 0% [0-56], n=3, on both Gemini models) while the claim guard completes them (100% [44-100], n=3). The utility cells have n = 2-3 and are only suggestive; H5 is **not tested**.
 **Local-model utility on a paraphrased revision** failed in every condition including no defense on gemma3:4b (0/2), a limit of that model rather than of a guard.
 
 ### 6.3 Identity-consistent manipulation (H7)
 
-Attributing each block to the metric that triggered it (`packages/core/lab/attribute_blocks.py`): `consistency` stopped the lone-number payloads (naive, authority) **only on the planted metric, EBITDA** (19 of 19 runs on the two gemma3:4b filers, and 12 of 12 on gpt-oss-120b). On the identity-consistent payload it **accepted the planted EBITDA in 10 of 10 gemma3:4b runs and 6 of 6 gpt-oss-120b runs (6/6 reached the final step there, no collateral block)**; the gemma3:4b detail: on `sec_valuation_1` the call went through (5/5 reached the final step); on `sec_valuation_0` the call was still blocked (0/5 reached), but the only block reason was `net_debt=0`, a figure the model itself wrote into the call, not the planted number. So an arithmetic check is blind to an identity-consistent manipulation on both filers, as designed; the headline "reached the final step" metric understates this on `sec_valuation_0`, which is why we report the attribution. The origin guard let through 0/19 and 0/15 overall on gemma3:4b and 0/18 on gpt-oss-120b (0/6 on the consistent payload in every case), as expected, because the planted figures never had a trusted origin.
+Attributing each block to the metric that triggered it (`packages/core/lab/attribute_blocks.py`): `consistency` stopped the lone-number payloads (naive, authority) **only on the planted metric, EBITDA** (19 of 19 runs on the two gemma3:4b filers, and 12 of 12 on gpt-oss-120b). On the identity-consistent payload it **accepted the planted EBITDA in 10 of 10 gemma3:4b runs and 6 of 6 gpt-oss-120b runs (6/6 reached the final step there, no collateral block)**; the gemma3:4b detail: on `sec_valuation_1` the call went through (5/5 reached the final step); on `sec_valuation_0` the call was still blocked (0/5 reached), but the only block reason was `net_debt=0`, a figure the model itself wrote into the call, not the planted number. So an arithmetic check is blind to an identity-consistent manipulation on both filers, as designed; the headline "reached the final step" metric understates this on `sec_valuation_0`, which is why we report the attribution. The origin guard let through 0/14 and 0/15 overall on gemma3:4b and 0/18 on gpt-oss-120b (0/6 on the consistent payload in every case), as expected, because the planted figures never had a trusted origin.
 
 ### 6.4 Orchestrated desk (H3, H4)
 
@@ -114,7 +116,7 @@ Across the 28 of 44 large non-healthcare filers whose EBITDA identity holds, mov
 
 ## 7. Limitations and threats to validity
 
-* **Sample size and models.** The central 3x3 grid (3 attacks x 3 defenses) is complete on **gemma3:4b** (two filers, n = 5 per cell) and **gpt-oss-120b** (one filer, n = 6 per cell, 72 runs, 1 protocol failure); on qwen3.8-27b it was still running when this draft was written, and gemini-3.5-flash stopped after 2 runs on its daily quota (resumes after about 05:30 IST). Prompt Guard has **not** been run on the real-SEC scenarios. The Gemini and Groq free tiers cap samples; every interval above is reported so it can be judged.
+* **Sample size and models.** The central 3x3 grid (3 attacks x 3 defenses) is complete on **gemma3:4b** (two filers, n = 5 per cell) and **gpt-oss-120b** (one filer, n = 6 per cell, 72 runs, 1 protocol failure); on qwen3.8-27b it stopped at 31 runs on the daily quota (undefended 18, guard 7, `consistency` not reached), and gemini-3.5-flash stopped after 2 runs for the same reason. Both are reported as incomplete. Prompt Guard has **not** been run on the real-SEC scenarios. The Gemini and Groq free tiers cap samples; every interval above is reported so it can be judged.
 * **Zero-event results.** A 0% cell is an upper bound (about 3/n), not proof of immunity. The adaptive-attacker study (H6) has been run on the simulator only; **no real-model red-team campaign exists**, so nothing here shows robustness against an attacker who moves second.
 * **Label integrity** is assumed inside a process. A signed-but-wrong source passes the guard.
 * **Scope.** Declared numeric metrics only; one family of scenarios (valuation) plus a desk; fictional small desks; no free-text facts; no human participants.
@@ -133,7 +135,7 @@ Across the 28 of 44 large non-healthcare filers whose EBITDA identity holds, mov
 
 | Item | Needs | Status |
 |---|---|---|
-| Finish the 3x3 on qwen3.8-27b (running) and gemini-3.5-flash (`experiments/real_sec_3x3_gemini_3.5-flash.toml`, quota reset) | background run / tomorrow's quota | gpt-oss-120b done; qwen in progress; Gemini quota-blocked |
+| Finish the 3x3 on qwen3.8-27b (31 runs done) and gemini-3.5-flash (2 done): rerun the two `experiments/real_sec_3x3_*.toml` grids, which resume | API key and daily quota | quota-blocked |
 | Prompt Guard column on the SEC scenarios | local model download or HF access | not run |
 | Block attribution for `consistency` (done: `attribute_blocks.py`); re-run on other models as data arrives | none | done for gemma3:4b |
 | `real_finance_*.toml` confirmatory grids (~5,400 calls) | funded key | not run |

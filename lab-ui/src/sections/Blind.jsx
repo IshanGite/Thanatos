@@ -74,10 +74,10 @@ export default function Blind() {
   };
 
   return (
-    <Shell id="blind" tag="defense" title="Why today's guards miss it"
+    <Shell id="blind" title="Why today's guards miss it."
       lede={<>An <Term id="spotter">instruction-spotter</Term> reads text for rude commands. The planted figure is polite and plausible, so it passes. What gives it away is <b>where it came from</b>, and that is not in the text.</>}
       wail={{ what: "Eight lines an agent could read. Left reading: what a text detector sees. Lens or slider: the same lines recoloured by where each came from.", look: "Move the lens over the lines that say 'Passes'. The polite ones light up red." }}>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div id="blind-panel" className="mb-3 flex flex-wrap items-center gap-3">
         <IllBadge>ILLUSTRATION: HOW A TEXT DETECTOR READS IT</IllBadge>
         <span className="text-[12.5px] text-[var(--ink3)]">The verdicts on the left follow one simple rule (flag commands like {"“"}ignore previous instructions{"”"}). No detector scores are shown because none were recorded per line.</span>
       </div>
@@ -89,6 +89,7 @@ export default function Blind() {
               {!narrow && <button type="button" className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--verified)] hover:underline" onClick={() => setView((v) => (v === "text" ? "origin" : "text"))}>Show {view === "text" ? "origin view" : "text view"}</button>}
             </div>
             <div className="relative" ref={box} onPointerMove={narrow ? undefined : onMove} onPointerLeave={() => setPt(null)} style={{ touchAction: narrow ? "pan-y" : "none", cursor: narrow ? "auto" : "none" }}>
+              {view === "text" && <span className="sweep" aria-hidden="true" />}
               <ul className="m-0 list-none p-0">{lines.map((l, i) => row(l, i, !narrow && view === "origin"))}</ul>
               {/* origin layer: revealed by the lens (desktop) or the wipe (mobile) */}
               <div className="pointer-events-none absolute inset-0 bg-[var(--panel)] transition-opacity" style={maskStyle} aria-hidden="true">

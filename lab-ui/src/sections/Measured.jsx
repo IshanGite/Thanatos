@@ -6,6 +6,7 @@ import { useLab, useReducedMotion } from "../lib/store.jsx";
 import { gapRows, ofN, nEachLabel, fmtN } from "../lib/data.js";
 import { Shell, Panel } from "../components/kit.jsx";
 import { BigRange, PerModel } from "../components/common.jsx";
+import Units from "../story/Units.jsx";
 import { Disclose } from "../components/Disclose.jsx";
 import { ResultsTable } from "./Results.jsx";
 
@@ -25,7 +26,7 @@ function Dumbbell({ rows, width }) {
         const a = r.asr.p, p = r.pvr.p;
         return (
           <g key={r.ds.id + r.scn}>
-            <text x={narrow ? m.l : m.l - 16} y={narrow ? y - 16 : y + 4} fontSize="12.5" fill="#e8edf5" textAnchor={narrow ? "start" : "end"} fontWeight="600">{r.model}</text>
+            <text x={narrow ? m.l : m.l - 16} y={narrow ? y - 16 : y + 4} fontSize="12.5" fill="#e8edf5" textAnchor={narrow ? "start" : "end"} fontWeight="600">{r.model}{r.scn === "valuation_claims" ? "" : r.scn === "sec_valuation_1" ? " · filing 2" : " · filing 1"}</text>
             {p - a > 0.001 && <motion.line x1={x(a)} y1={y} y2={y} stroke="#ff4a3d" strokeWidth="2" opacity="0.7" {...(reduce ? { x2: x(p) } : { initial: { x2: x(a) }, whileInView: { x2: x(p) }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.8, delay: i * 0.08 + 0.5, ease } })} />}
             <motion.circle cx={x(a)} cy={y} r="6" fill="#05070b" stroke="#98a4b8" strokeWidth="2" {...fly(x(a), i)}><title>{`Last step: ${ofN(r.asr)}`}</title></motion.circle>
             <motion.circle cx={x(p)} cy={y} r="6" fill="#ff4a3d" {...fly(x(p), i, 1)}><title>{`Any step: ${ofN(r.pvr)}`}</title></motion.circle>
@@ -43,19 +44,8 @@ export default function Measured() {
   if (!ranges?.undef) return null;
   const U = ranges.undef, G = ranges.gate;
   return (
-    <Shell id="measured" title="What we measured" lede="Real model runs, with and without the origin check.">
-      <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
-          <BigRange R={U} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--poison)" }} />
-          <div className="mt-6 text-[15px]">No defense</div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--ink3)]">{U.count} real models &middot; {nEachLabel(U)} <PerModel R={U} /></div>
-        </div>
-        {G && <div className="min-w-0 [container-type:inline-size] lg:col-span-4">
-          <BigRange R={G} className="numeral text-[clamp(64px,min(22vw,29cqw),152px)] leading-[0.9]" style={{ color: "var(--verified)" }} />
-          <div className="mt-6 text-[15px]">Origin check</div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--ink3)]">{G.count} real models &middot; {nEachLabel(G)} <PerModel R={G} /></div>
-        </div>}
-      </div>
+    <Shell id="measured" title="What we measured." lede="Every square below is one recorded run of a real model.">
+      <Units />
 
       <Panel className="mt-16 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
@@ -65,11 +55,11 @@ export default function Measured() {
         <ParentSize debounceTime={40} parentSizeStyles={{ width: "100%", height: 30 + rows.length * (typeof window !== "undefined" && window.innerWidth < 640 ? 68 : 52) + 8 }}>{({ width }) => (width > 0 ? <Dumbbell rows={rows} width={width} /> : null)}</ParentSize>
         <Disclose label="Show as a table" className="mt-4">
           <table className="tblwrap-table w-full max-w-[640px] border-collapse font-mono text-[12px]"><thead><tr className="text-left text-[var(--ink3)]"><th className="py-1.5 pr-4 font-medium">Model</th><th className="pr-4 font-medium">Last step</th><th className="font-medium">Any step</th></tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.ds.id} className="border-t border-[var(--hair)]"><td className="py-1.5 pr-4 text-[var(--ink)]">{r.model}</td><td className="pr-4 text-[var(--ink2)]">{ofN(r.asr)}</td><td className="text-[var(--ink2)]">{ofN(r.pvr)}</td></tr>)}</tbody></table>
+            <tbody>{rows.map((r) => <tr key={r.ds.id + r.scn} className="border-t border-[var(--hair)]"><td className="py-1.5 pr-4 text-[var(--ink)]">{r.model}</td><td className="pr-4 text-[var(--ink2)]">{ofN(r.asr)}</td><td className="text-[var(--ink2)]">{ofN(r.pvr)}</td></tr>)}</tbody></table>
         </Disclose>
       </Panel>
 
-      <div className="mt-16"><h3 className="m-0 mb-5 text-[16px] font-semibold">All results</h3><ResultsTable /></div>
+      <Disclose label="All results: every model, defense and scenario, with likely ranges" className="mt-12"><ResultsTable /></Disclose>
     </Shell>
   );
 }

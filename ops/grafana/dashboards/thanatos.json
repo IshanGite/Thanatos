@@ -1,0 +1,167 @@
+{
+ "uid": "thanatos",
+ "title": "THANATOS live pipelines",
+ "timezone": "browser",
+ "refresh": "5s",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Pipeline runs",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum(thanatos_runs_total)",
+     "legendFormat": "runs",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "False value committed",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum(thanatos_false_value_committed_total) or vector(0)",
+     "legendFormat": "committed",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Stopped by the origin gate",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum(thanatos_gate_blocked_total) or vector(0)",
+     "legendFormat": "blocked",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Mean cascade depth",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum(thanatos_cascade_depth_sum)/sum(thanatos_cascade_depth_count)",
+     "legendFormat": "agents",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Committed by attack vector",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum by (vector) (thanatos_false_value_committed_total)",
+     "legendFormat": "{{vector}}",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Blocked by attack vector",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 8,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "sum by (vector) (thanatos_gate_blocked_total)",
+     "legendFormat": "{{vector}}",
+     "refId": "A"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Run duration p95 (s)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 16,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanatos-prom"
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(thanatos_run_seconds_bucket[5m])))",
+     "legendFormat": "p95",
+     "refId": "A"
+    }
+   ]
+  }
+ ]
+}

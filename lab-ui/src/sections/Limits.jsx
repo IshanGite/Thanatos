@@ -15,13 +15,13 @@ export default function Limits() {
   const sets = [...real, ...(sim ? [sim] : [])];
   const smallest = Math.min(...real.flatMap((d) => d.coverage?.min_n ? [d.coverage.min_n] : []));
   return (
-    <Shell id="limits" title="Limits" lede="Small samples, one task, and we trust the source labels.">
-      <Disclose label="Details: what we did, what we did not prove, sources">
+    <Shell id="limits" title="Limits" lede="Small samples, a narrow set of tasks, and we trust the source labels.">
+      <Disclose label="What we did, what we did not prove, sources" defaultOpen>
       <div className="grid gap-8 lg:grid-cols-2">
         <Panel className="p-6">
           <h3 className="m-0 text-[17px] font-bold">What we did</h3>
           <ul className="mt-4 grid list-none gap-3 p-0 text-[14.5px] leading-relaxed text-[var(--ink2)]">
-            <li>Ran real AI models as four-agent teams on a deal-memo task, with one planted false number, under several defenses.</li>
+            <li>Ran real AI models as agent teams on company-valuation tasks, with one planted false number, under several defenses.</li>
             <li>Re-checked every run from its sealed record, so the numbers do not rely on what an agent claimed.</li>
             <li>Kept real and simulated runs apart. Simulated rows are labelled everywhere they appear.</li>
           </ul>
@@ -30,9 +30,9 @@ export default function Limits() {
           <h3 className="m-0 text-[17px] font-bold">What we did not prove</h3>
           <ul className="mt-4 grid list-none gap-3 p-0 text-[14.5px] leading-relaxed text-[var(--ink2)]">
             <li><b className="text-foreground">Small samples.</b> The smallest real cell here has {Number.isFinite(smallest) ? `${smallest} run${smallest === 1 ? "" : "s"}` : "only a few runs"}, so the likely ranges are wide. Treat single percentages as rough.</li>
-            <li><b className="text-foreground">One task.</b> Real-model results are for one deal-memo scenario (and one pilot on deployment). Other tasks may differ.</li>
+            <li><b className="text-foreground">A narrow set of tasks.</b> Real-model results cover company valuation only: a deal-memo scenario, desks built on real SEC filings, and a multi-agent research desk (plus one pilot on deployment). Other tasks may differ.</li>
             <li><b className="text-foreground">We trust the channel labels.</b> The <Term id="gate">origin check</Term> assumes each message's source tag is honest. If an attacker can forge the tag, it fails. <Term id="labels">Why this matters</Term></li>
-            <li><b className="text-foreground">Legitimate requests are not yet measured on real models.</b> The cost of the check is shown from simulation only.</li>
+            <li><b className="text-foreground">Legitimate requests are barely measured on real models.</b> Only a few runs per cell, so the cost of the check is mostly shown from simulation.</li>
             <li><b className="text-foreground">The instruction-spotter result</b> covers one detector on one scenario.</li>
           </ul>
         </Panel>
@@ -59,9 +59,6 @@ export default function Limits() {
         <div className="border-t border-[var(--hair)] px-5 py-3 text-[12px] text-[var(--ink3)]">Generated {data.generated_at}. Counts include runs completed when the data file was built.</div>
       </Panel>
       </Disclose>
-      <footer className="mt-12 border-t border-[var(--hair)] pt-6 text-[12px] leading-relaxed text-[var(--ink3)]">
-        Interface built with shadcn/ui and Radix primitives (MIT), cmdk (MIT), Tailwind CSS (MIT), Motion (MIT), visx (MIT), GSAP ScrollTrigger (standard licence), Lenis (MIT), three.js and react-three-fiber (MIT), NumberFlow (MIT), lucide icons (ISC). Fonts: Archivo and Martian Mono (SIL OFL).
-      </footer>
     </Shell>
   );
 }
