@@ -100,11 +100,11 @@ From the first agent alone, predict where a 4-agent chain ends. Leave-one-condit
 
 | | |
 |---|---|
-| Python (system, experiments, tests) | 17,005 lines |
+| Python (system, experiments, tests) | 17,019 lines |
 | Front end (React, Three.js) | 15,219 lines |
 | Test functions | 157 Python + 44 site test groups, run on every push |
 | Recorded cascade runs | 1,360 |
-| Commits | 106 |
+| Commits | 107 |
 | Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
 | Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
 | Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |

@@ -109,28 +109,40 @@ def main():
 
 
 def figure(res):
-    plt.rcParams.update({"font.family": "serif", "font.size": 7, "axes.edgecolor": "#888888", "axes.linewidth": 0.5})
-    fig, ax = plt.subplots(figsize=(3.45, 2.3))
-    ax.add_patch(plt.Rectangle((90, -4), 14, 14, color="#e8f1fc", zorder=0))
-    ax.text(97, 12, "ideal", ha="center", fontsize=6, color="#257de0")
-    placed = {}
+    plt.rcParams.update({"font.family": "serif", "font.size": 8, "axes.edgecolor": "#888888", "axes.linewidth": 0.5})
+    fig, ax = plt.subplots(figsize=(3.45, 2.5))
+    ax.add_patch(plt.Rectangle((88, -5), 17, 15, color="#e8f1fc", zorder=0))
+    ax.text(96, 12, "ideal", ha="center", fontsize=7, color="#257de0")
+    pts = []                                          # (x, y, defence, model code)
     for model, code, mk in MODELS:
         if model not in res:
             continue
         for name, ((ak, an), (gk, gn)) in res[model]["frontier"].items():
             x, y = 100 * gk / gn, 100 * ak / an
             best = name == "Origin check"
-            ax.plot(x, y, mk, ms=5.5 if best else 4, color="#257de0" if best else "#6b6b6b", mec="white", mew=0.6, zorder=3)
-            if model == next(m for m, _, _ in MODELS if m in res):     # label each point once, joining defences that coincide
-                placed.setdefault((round(x), round(y)), []).append(name.replace(" (recency line)", ""))
-    for (x, y), names in placed.items():
-        best = "Origin check" in names
-        ha, dx = ("right", -3) if x > 60 else ("left", 3)
-        dy = 6 if y < 20 else (1 if y > 99 else (-9 if y > 90 else 4))
-        ax.annotate(" = ".join(names), (x, y), xytext=(x + dx, y + dy), fontsize=6, ha=ha, color="#257de0" if best else "#333333")
+            ax.plot(x, y, mk, ms=6 if best else 4.5, color="#257de0" if best else "#6b6b6b", mec="white", mew=0.6, zorder=3)
+            pts.append((x, y, name.replace(" (recency line)", "").replace("All four agents agree", "Four agents agree"), code))
+    present = [c for m, c, _ in MODELS if m in res]
+    clusters = []                                     # points within 8 units share one label
+    for x, y, n, c in pts:
+        for cl in clusters:
+            if abs(cl["x"] - x) <= 8 and abs(cl["y"] - y) <= 8:
+                cl["names"].setdefault(n, []).append(c)
+                break
+        else:
+            clusters.append({"x": x, "y": y, "names": {n: [c]}})
+    for cl in clusters:
+        x, y = cl["x"], cl["y"]
+        label = "\n".join(n if sorted(cs) == sorted(present) else f"{n} ({'/'.join(cs)})" for n, cs in cl["names"].items())
+        best = "Origin check" in cl["names"]
+        ha, dx = ("right", -4) if x > 55 else ("left", 4)
+        va, dy = ("top", -4) if y > 60 else ("bottom", 3)
+        if best:
+            ha, va, dx, dy = "right", "center", -5, 0
+        ax.annotate(label, (x, y), xytext=(x + dx, y + dy), fontsize=6.5, ha=ha, va=va, color="#257de0" if best else "#333333")
     for model, code, mk in MODELS:
         if model in res:
-            ax.plot([], [], mk, color="#6b6b6b", ms=4, label=model)
+            ax.plot([], [], mk, color="#6b6b6b", ms=4.5, label=f"{code}: {model}")
     ax.set_xlim(-6, 106)
     ax.set_ylim(-6, 110)
     ax.set_xlabel("genuine user updates carried out (%)")
@@ -143,6 +155,8 @@ def figure(res):
     out = ROOT / "docs" / "paper" / "figures" / "frontier"
     fig.savefig(f"{out}.pdf")
     fig.savefig(f"{out}.png", dpi=250)
+
+
 
 
 if __name__ == "__main__":
