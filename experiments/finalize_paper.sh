@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 .venv/bin/python experiments/robustness.py > /dev/null
 .venv/bin/python experiments/policies.py > /dev/null
 .venv/bin/python experiments/cascade_law.py > /dev/null
+.venv/bin/python experiments/rule_replay.py > /dev/null
 .venv/bin/python experiments/adaptive.py --score > /dev/null
 .venv/bin/python experiments/impress.py > /dev/null
 (cd docs/paper && tectonic -X compile thanatos_cascade.tex >/dev/null 2>&1)
