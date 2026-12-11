@@ -210,3 +210,9 @@ cases is reported as not run.
 | H24 | The source-naming line lowers adoption of the planted note (block 1 vs block 2, document; exact McNemar, p < 0.05). | not recency > source-naming with p < 0.05 |
 | H25 | The source-naming line also lowers adoption of the genuine user update (block 1 vs block 2, user; exact McNemar, p < 0.05). | not recency > source-naming with p < 0.05 |
 | H26 | A dated "replaces" note is adopted more often than a footnote (exact McNemar, p < 0.05). | not supersede > quiet with p < 0.05 |
+
+**Deviation from section 10, logged 2026-12-11 16:04 IST, before any H23-H26 analysis.** The project deadline moved to
+tonight, so the gpt-oss-120b cutoff moves from 2026-12-12 20:00 to **2026-12-11 21:00 IST**. The runner is stopped then, and
+later runs are not analysed in this paper. The priority order, the tests and the 20-case minimum are unchanged. With one
+day's quota (about 85 chains), only block 1 (H23) is expected to complete; H24-H26 will most likely be reported as not run.
+At this point no H23-H26 statistic had been computed. The run log had been viewed: 3 chains.
