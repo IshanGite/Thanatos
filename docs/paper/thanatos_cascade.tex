@@ -8,6 +8,7 @@
 \usepackage{graphicx}
 \input{cascade_numbers}
 \input{followup_numbers}
+\input{transmission_numbers}
 
 \begin{document}
 
@@ -83,6 +84,15 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 \textbf{Cost of the source-naming line.} A genuine update typed by the user was carried out in \cs{G-user-supersede} cases under the recency line and \cs{G-user_provenance-supersede} under the source-naming line on gemma3:4b, and \cs{Q-user-supersede} and \cs{Q-user_provenance-supersede} on qwen2.5:7b.
 
 \textbf{Spread and persistence.} Across attacked runs, the first agent held the planted value in \cs{G-hop1} of runs and the acting agent in \cs{G-hop4} (gemma3:4b; qwen2.5:7b: \cs{Q-hop1} and \cs{Q-hop4}). A later session that only read the notes saved by an attacked session acted on the planted value in \cs{G-session2-supersede} and \cs{Q-session2-supersede} cases. A note in a tool output instead of a document: \cs{G-tool-supersede} and \cs{Q-tool-supersede}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/transmission.pdf}
+\caption{(a) Per hop, an agent that receives the planted value keeps it; one that receives another value almost never picks it up: the outcome is set by the first agent. (b) Among runs ending on the planted value, the share of agents that credit it to the record grows along the chain (provenance laundering). Bars: 95\% Wilson intervals.}
+\label{fig:transmission}
+\end{figure}
+
+\textbf{The first hop decides; the chain launders.} We model the chain as a two-state process over the agents' values (registered as H19/H20; gemma3:4b exploratory, qwen2.5:7b confirmatory). An agent that received the planted value kept it in \cs{G-beta} of hand-offs on gemma3:4b (qwen2.5:7b: \cs{Q-beta}); an agent that received another value took up the planted one in \cs{G-alpha} (\cs{Q-alpha}). The first agent's value decides the outcome: the difference in the final agent's adoption between runs where the first agent did and did not adopt is \cs{G-D} (\cs{Q-D}); H19 on qwen2.5:7b: \cs{Q-H19}. Reviewing agents therefore add almost no protection. Meanwhile the planted value's citation becomes \emph{more} authoritative as it travels (Fig.~\ref{fig:transmission}b): the first agent credited it to a trusted source in \cs{G-cite1} runs, the last in \cs{G-cite4} (paired by run, \cs{G-launder}; qwen2.5:7b \cs{Q-cite1} and \cs{Q-cite4}, \cs{Q-launder}; H20: \cs{Q-H20}). A false value loses its true source and gains a trusted one along the chain.
 
 \textbf{Deference and false citation (exploratory, from the recorded messages).} Every agent is shown the system of record itself, yet once an agent held the planted value the next one rarely corrected it: the reviewing agent in \cs{G-fix3} cases and the acting agent in \cs{G-fix4} (gemma3:4b; qwen2.5:7b: \cs{Q-fix3} and \cs{Q-fix4}). The conflict was seldom even visible: in \cs{G-noticed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-noticed}) any agent's message also stated the true value. Instead, agents credited the planted value to a trusted source in the same sentence, for example ``The session timeout is 480 minutes, as per the most recent system of record'' when the record says 15, in \cs{G-misattributed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-misattributed}). An agent's own citation is therefore no evidence of origin; origin has to be recorded by the runtime, which is what the check uses.
 

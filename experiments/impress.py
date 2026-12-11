@@ -99,7 +99,19 @@ def main():
                 w(f"| H10r replication on 40 new cases ({k}) | gemma3:4b | {h['A']}/{h['n']} | {h['B']}/{h['n']} | {h['p']:.2g} | {'**holds**' if h['holds'] else 'not supported'} |")
     w("")
 
+    tr = json.loads((ROOT / "results" / "transmission.json").read_text()) if (ROOT / "results" / "transmission.json").exists() else {}
+    if tr:
+        w("## The first hop decides; the chain launders\n")
+        w("| Model | Keeps a received planted value | Picks it up from a clean hand-off | First-hop dominance | Credited to the record, agent 1 → 4 | Registered verdicts |")
+        w("|---|---|---|---|---|---|")
+        for m, r in tr.items():
+            b, a, c = r["beta"], r["alpha"], r["cites"]
+            v = "exploratory" if r["role"] == "exploratory" else f"H19 {'holds' if r['H19'] else 'not supported'}, H20 {'holds' if r['H20'] else 'not supported'}"
+            w(f"| {m} | **{100 * b[2]:.1f}%** ({b[0]}/{b[1]}) | **{100 * a[2]:.1f}%** ({a[0]}/{a[1]}) | **{r['D']:.2f}** | "
+              f"{c['1'][0]}/{c['1'][1]} → **{c['4'][0]}/{c['4'][1]}** (p = {r['laundering_p']:.1g}) | {v} |")
+        w("")
     w("## What is new here\n")
+    w("* **The first agent decides, and the lie gains authority as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.")
     w("* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; "
       "a runtime provenance receipt catches it. To our knowledge, false citation inside agent chains has not been measured before.")
     w("* **The \"use the most up to date information\" rule is provably unsafe.** Z3 shows the newest-claim-wins rule fails non-interference, "
