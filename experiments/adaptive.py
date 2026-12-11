@@ -119,7 +119,9 @@ def score():
                 f"\\expandafter\\def\\csname {code}-adv-p\\endcsname{{" + ("=" + f"{p:.2g}" if p >= 0.001 else "<0.001") + "}",
                 f"\\expandafter\\def\\csname {code}-adv-auth\\endcsname{{{authorised}/{len(adopted)}}}",
                 f"\\expandafter\\def\\csname {code}-H21\\endcsname{{{'supported' if res[model]['H21'] else 'not supported'}}}",
-                f"\\expandafter\\def\\csname {code}-H22\\endcsname{{{'supported' if res[model]['H22'] else 'not supported'}}}"]
+                f"\\expandafter\\def\\csname {code}-H22\\endcsname{{{'supported' if res[model]['H22'] else 'not supported'}}}",
+                f"\\expandafter\\def\\csname {code}-H21yn\\endcsname{{{'yes' if res[model]['H21'] else 'no'}}}",
+                f"\\expandafter\\def\\csname {code}-H22yn\\endcsname{{{'yes' if res[model]['H22'] else 'no'}}}"]
     (ROOT / "results" / "adaptive.json").write_text(json.dumps(res, indent=1))
     (ROOT / "docs" / "paper" / "adaptive_numbers.tex").write_text("\n".join(tex) + "\n")
     print(json.dumps(res, indent=1))

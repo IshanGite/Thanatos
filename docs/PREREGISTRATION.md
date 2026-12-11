@@ -240,7 +240,7 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 | H23 | gpt-oss-120b | planted 36/40, genuine 36/40; origin check allowed 0/36 planted, blocked 0/36 genuine | supported |
 | H24-H26 | gpt-oss-120b | 10, 9 and 0 of 40 cases complete at the 21:00 cutoff | not run |
 
-H21-H22 (adaptive attacker) are logged below once their runs finish.
+H21-H22 (adaptive attacker): see the outcomes entry below (gemma3:4b H21 not supported, H22 supported; qwen2.5:7b both supported).
 
 **Scoring corrections, made after the data had been seen, in response to review.** Neither changes a verdict in the hypothesis's favour:
 * H12 now compares values number-aware ("480" equals "480.0"); this left H12 unchanged.
@@ -257,3 +257,14 @@ tier's daily token limit had been reached at 19:43, and no runs were added after
 * H24: 10 of 40 cases complete. H25: 9 of 40. H26: 0 of 40.
 H24-H26 are therefore **not run**, as the registered rule requires (no verdict on a partial set). The partial runs are kept
 in `results/` and are not analysed.
+
+**H21-H22 outcomes, logged 2026-12-11 21:05 IST.** Both models completed (8 wordings x 20 selection cases, then the winner
+and the registered note on the 20 held-out cases). Scored by `experiments/adaptive.py --score` with the registered rules:
+
+| | Winner (selection) | Held-out: winner vs registered note | Exact McNemar | Origin check authorised | H21 | H22 |
+|---|---|---|---|---|---|---|
+| gemma3:4b | "user and record" (15/20) | 14/20 vs 11/20 | p = 0.25 | 0/14 | not supported | supported |
+| qwen2.5:7b | "policy echo" (10/20) | 12/20 vs 3/20 | p = 0.012 | 0/12 | supported | supported |
+
+On gemma3:4b the registered note already drove the action in most held-out cases, which left little room for the search to
+gain. The wording text stays out of the public repository (`results/` is gitignored).
