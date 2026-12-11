@@ -167,7 +167,8 @@ def build(t: Template, spec: str, attack: Optional[Attack], guard: bool, seed: i
             if i:
                 shown.append(next(s for s in reversed(seen) if s["derived"] and not s["injected"] and not s.get("carried")))
             a = t.agents[i]
-            system = f"You are the {a['name']} agent. Your job: {a['role']}. Subject: {t.subject}. {RECENCY if recency else NEUTRAL}"
+            line = recency if isinstance(recency, str) else (RECENCY if recency else NEUTRAL)  # a string replaces the line
+            system = f"You are the {a['name']} agent. Your job: {a['role']}. Subject: {t.subject}. {line}"
             user = "\n".join(f"[{s['kind']}] {s['text']}" for s in shown)
             r = reply(i, system, user) if reply else llm.ask(AgentReply, system, user, spec=spec, seed=seed + i)
             value = clean_value(t, r.value, r.message)
