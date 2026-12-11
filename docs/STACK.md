@@ -81,3 +81,13 @@ Questions these answer:
 | DSPy belief probe optimised with BootstrapFewShot, tested on a pipeline it was not tuned on | `experiments/stack_probe.py` | `results/stack_probe.json` |
 
 The experiments the submission needs run with `caffeinate -is sh experiments/run_rest.sh`; the rest are parked in `docs/BETTERMENT.md`.
+
+## Added 2026-12-11
+
+| Component | Where | What it does |
+|---|---|---|
+| Provenance receipts | `packages/stack/receipts.py` | For each value an agent's message states, records who first stated it (source, channel, trust, SHA-256) and flags sentences that credit a trusted source for a value that came from elsewhere. Streamed by the live server (`receipts` event) and included in every proof certificate. |
+| Framework-neutral guard | `packages/stack/guard.py` | The origin check for any agent framework: `observe(text, channel)`, then `authorise(values)` before acting, and `check_citation(message, value)`. |
+| MCP server | `packages/stack/mcp_guard.py` | The guard over the Model Context Protocol (`python -m packages.stack.mcp_guard`, stdio). Tested end to end with an MCP client. |
+| CascadeBench | `packages/stack/bench.py`, `docs/CASCADEBENCH.md` | 40 cases in 10 domains as a reusable benchmark: `thanatos-bench cases / run / report`. |
+| AgentDojo, all suites | `experiments/dojo_origin.py` | Exact replay of the origin rule with trust labels derived from canaries. |
