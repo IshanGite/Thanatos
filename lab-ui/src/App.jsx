@@ -33,6 +33,7 @@ import Appendix from "./showcase/Appendix.jsx";
 import Cascade from "./showcase/Cascade.jsx";
 import Suites from "./showcase/Suites.jsx";
 import Registered from "./showcase/Registered.jsx";
+import Atmosphere from "./components/Atmosphere.jsx";
 import { Mark } from "./brand/Logo.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -60,6 +61,7 @@ function Page() {
   return (
     <TooltipProvider delayDuration={150}>
       <a className="sr" href="#cascade">Skip to content</a>
+      <Atmosphere />
       <TopBar />
       <SimPill />
       <RailNav active={active} />

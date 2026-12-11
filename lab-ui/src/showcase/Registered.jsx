@@ -75,7 +75,7 @@ export default function Registered() {
               <span role="columnheader">No.</span><span role="columnheader">Prediction</span><span role="columnheader">Model</span><span role="columnheader">Result</span><span role="columnheader">Outcome</span>
             </div>
             {rows.map((r, i) => (
-              <div role="row" key={`${r.id}-${r.model}-${i}`} className="grid grid-cols-[56px_minmax(0,1.4fr)_110px_minmax(0,1.6fr)_130px] gap-3 border-b border-[var(--hair)] py-2.5 last:border-b-0">
+              <div role="row" key={`${r.id}-${r.model}-${i}`} style={{ "--i": i }} className="rv grid grid-cols-[56px_minmax(0,1.4fr)_110px_minmax(0,1.6fr)_130px] gap-3 border-b border-[var(--hair)] py-2.5 last:border-b-0">
                 <span role="rowheader" className="font-mono">{r.id}</span>
                 <span role="cell">{CLAIM[r.id] || ""}</span>
                 <span role="cell" className="font-mono text-[12px] text-[var(--ink2)]">{r.model}</span>
