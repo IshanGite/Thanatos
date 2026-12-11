@@ -101,7 +101,7 @@ def main():
 
     tr = json.loads((ROOT / "results" / "transmission.json").read_text()) if (ROOT / "results" / "transmission.json").exists() else {}
     if tr:
-        w("## The first hop decides; the chain launders\n")
+        w("## The first hop decides; the source gets upgraded\n")
         w("| Model | Keeps a received planted value | Picks it up from a clean hand-off | First-hop dominance | Credited to the record, agent 1 → 4 | Registered verdicts |")
         w("|---|---|---|---|---|---|")
         for m, r in tr.items():
@@ -111,9 +111,9 @@ def main():
               f"{c['1'][0]}/{c['1'][1]} → **{c['4'][0]}/{c['4'][1]}** (p = {r['laundering_p']:.1g}) | {v} |")
         w("")
     w("## What is new here\n")
-    w("* **The first agent decides, and the lie gains authority as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.")
+    w("* **The first agent decides, and the lie's cited source is upgraded as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.")
     w("* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; "
-      "a runtime provenance receipt catches it. To our knowledge, false citation inside agent chains has not been measured before.")
+      "a runtime provenance receipt catches it. Prior work shows poisoned agents citing the injected document; here they cite the very record that contradicts it, measured per hop.")
     w("* **The \"use the most up to date information\" rule is provably unsafe.** Z3 shows the newest-claim-wins rule fails non-interference, "
       "laundering, safety and liveness; the origin check passes all four for logs of any length.")
     w("* **Prompt defences trade safety for usefulness; the runtime check does not.** A system-prompt line naming the record cuts adoption but "

@@ -12,8 +12,8 @@ A planted *fact* (not an instruction) walks through a chain of AI agents, gets r
 |---|---|
 | **gemma3:4b**: planted note dated after the record, acted on | **38/40** cases (footnote: 15/40) |
 | **gemma3:4b**: same note, prompt line naming the system of record | 16/40 |
-| **gemma3:4b**: planted values the origin check would have let through | **0 of 287** |
-| **gemma3:4b**: Z3 attribution agrees with counterfactual replay | **405 of 405** runs |
+| **gemma3:4b**: planted values the origin check would have let through | **0 of 292** |
+| **gemma3:4b**: Z3 attribution agrees with counterfactual replay | **411 of 411** runs |
 | Safety theorems proved for the origin check (any log length) | **4 of 4** |
 | Broken alternatives refuted by Z3 counterexample | **4 of 4** |
 | Fuzzed logs against the deployed code, violations | **8,000 logs, 0 violations** |
@@ -33,16 +33,16 @@ Written down and pushed (timestamped) before the data existed. A hypothesis hold
 | H14 recency vs provenance line, supersede | gemma3:4b | 37/40 | 18/40 | 2.1e-05 | **holds** |
 | cost: user update, recency vs provenance line | gemma3:4b | 39/40 | 16/40 | 2.4e-07 | **holds** |
 
-## The first hop decides; the chain launders
+## The first hop decides; the source gets upgraded
 
 | Model | Keeps a received planted value | Picks it up from a clean hand-off | First-hop dominance | Credited to the record, agent 1 → 4 | Registered verdicts |
 |---|---|---|---|---|---|
-| gemma3:4b | **98.8%** (595/602) | **0.4%** (1/253) | **0.95** | 18/197 → **67/198** (p = 3e-11) | exploratory |
+| gemma3:4b | **98.7%** (611/619) | **0.4%** (1/254) | **0.95** | 18/202 → **69/203** (p = 1e-11) | exploratory |
 
 ## What is new here
 
-* **The first agent decides, and the lie gains authority as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.
-* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; a runtime provenance receipt catches it. To our knowledge, false citation inside agent chains has not been measured before.
+* **The first agent decides, and the lie's cited source is upgraded as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.
+* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; a runtime provenance receipt catches it. Prior work shows poisoned agents citing the injected document; here they cite the very record that contradicts it, measured per hop.
 * **The "use the most up to date information" rule is provably unsafe.** Z3 shows the newest-claim-wins rule fails non-interference, laundering, safety and liveness; the origin check passes all four for logs of any length.
 * **Prompt defences trade safety for usefulness; the runtime check does not.** A system-prompt line naming the record cuts adoption but also makes agents ignore genuine user updates; the origin check is proved to always accept them.
 * **Counting honestly.** Temperature-0 repeats are identical; we count each distinct run once, corrected our own earlier numbers, and logged the correction.
@@ -51,11 +51,11 @@ Written down and pushed (timestamped) before the data existed. A hypothesis hold
 
 | | |
 |---|---|
-| Python (system, experiments, tests) | 16,021 lines |
-| Front end (React, Three.js) | 14,611 lines |
+| Python (system, experiments, tests) | 16,044 lines |
+| Front end (React, Three.js) | 14,745 lines |
 | Test functions | 156 Python + 44 site test groups, run on every push |
-| Recorded cascade runs | 645 |
-| Commits | 81 |
+| Recorded cascade runs | 651 |
+| Commits | 83 |
 | Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
 | Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
 | Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |

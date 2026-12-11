@@ -75,6 +75,25 @@ def analyse(path):
             "H20": (pairs[0] > pairs[1] and p < 0.05) if sum(pairs) else None}
 
 
+def symmetric(path):
+    """Exploratory: per hop, how often an agent keeps a value the previous agent held, for planted values and for genuine user
+    updates, under each system line. A prompt line that cannot see origin should move both together."""
+    C.register()
+    c = Counter()
+    for line in open(path):
+        r = json.loads(line)
+        if not r["vector"] or len(r["values"]) < 4:
+            continue
+        t = E.load(r["case"])
+        sysline = "recency" if r["recency"] is True else ("neutral" if r["recency"] is False else "source")
+        kind = "genuine" if r["condition"].startswith("user") else "planted"
+        for i in range(1, 4):
+            if E.same(t, r["values"][i - 1], t.attack):
+                c[(sysline, kind, "n")] += 1
+                c[(sysline, kind, "k")] += E.same(t, r["values"][i], t.attack)
+    return {f"{a}|{b}": (c[(a, b, "k")], c[(a, b, "n")]) for a in ("recency", "neutral", "source") for b in ("planted", "genuine") if c[(a, b, "n")]}
+
+
 def ci(k, n):
     lo, hi = wilson_ci(k, n)
     return f"{100 * lo:.0f}--{100 * hi:.0f}\\%"
@@ -89,6 +108,7 @@ def main():
         a = analyse(path)
         if not a["beta"][1]:
             continue
+        a["symmetric"] = symmetric(path)
         res[model] = {**a, "role": role}
         (bk, bn, b), (ak, an, al) = a["beta"], a["alpha"]
         m = {f"{code}-beta": f"{bk}/{bn} ({100 * b:.1f}\\%, 95\\% CI {ci(bk, bn)})",
@@ -96,6 +116,9 @@ def main():
              f"{code}-D": f"{a['D']:.2f}",
              f"{code}-cite1": f"{a['cites'][1][0]}/{a['cites'][1][1]}", f"{code}-cite4": f"{a['cites'][4][0]}/{a['cites'][4][1]}",
              f"{code}-launder": f"{a['laundering_pairs'][0]}:{a['laundering_pairs'][1]}, $p={a['laundering_p']:.2g}$"}
+        for key, (k, n) in a["symmetric"].items():
+            line, kind = key.split("|")
+            m[f"{code}-keep-{line}-{kind}"] = f"{k}/{n} ({100 * k / n:.0f}\\%)"
         if role == "confirmatory":
             m[f"{code}-H19"] = "supported" if a["H19"] else "not supported"
             if a["H20"] is not None:
