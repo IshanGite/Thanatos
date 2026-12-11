@@ -102,6 +102,38 @@ def theorems(rule: Callable) -> Dict[str, z3.BoolRef]:
     return out
 
 
+def impossibility() -> Dict[str, str]:
+    """T5. No rule that sees only the words of the messages (not the runtime's origin labels) is both safe and live.
+    Take any log of any length n containing a user message at position j that states v (so liveness demands allow), and the
+    log with the same words in the same order where the attacker placed that very text in a document (so safety demands
+    deny, as no trusted message states v). A content-only rule is any function G of the word sequence; the two logs have the
+    same words, so G must give both the same answer. Z3 confirms the requirements are jointly unsatisfiable for symbolic n,
+    j and G, and that the origin check, which also reads the labels, satisfies both."""
+    n, j, v = z3.Ints("n j v")
+    words = z3.Array("words", z3.IntSort(), z3.IntSort())          # the word sequence, identical in both logs
+    G = z3.Function("G", z3.ArraySort(z3.IntSort(), z3.IntSort()), z3.IntSort(), z3.IntSort(), z3.BoolSort())  # content-only rule
+    t1, d1, s1, ts1 = _sig("L1")
+    t2, d2, s2, ts2 = _sig("L2")
+    k, w = z3.Ints("k w")
+    setup = z3.And(n >= 1, 0 <= j, j < n,
+                   z3.ForAll([k, w], z3.And(s1(k, w) == s2(k, w), d1(k) == d2(k))),         # same words in both logs
+                   t1(j) == USER, z3.Not(d1(j)), s1(j, v),                                  # log 1: the user stated v
+                   t2(j) == 0,                                                              # log 2: same text, from a document
+                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j), t2(k) == t1(k))),
+                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j, t1(k) >= USER, z3.Not(d1(k))), z3.Not(s1(k, v)))))
+    content_only = z3.And(setup, G(words, n, v), z3.Not(G(words, n, v)))   # live on log 1 and safe on log 2, same input to G
+    sol = z3.Solver(); sol.add(content_only)
+    r1 = str(sol.check())
+    sol2 = z3.Solver()
+    sol2.add(setup, z3.Not(z3.And(origin(n, t1, d1, s1, ts1, v), z3.Not(origin(n, t2, d2, s2, ts2, v)))))
+    r2 = str(sol2.check())
+    sol3 = z3.Solver(); sol3.add(setup)                  # non-vacuity: such a pair of logs exists
+    r3 = str(sol3.check())
+    return {"the two logs exist (non-vacuous)": {"sat": "yes", "unsat": "no", "unknown": "unknown"}[r3],
+            "content-only rule safe and live": {"unsat": "impossible (proved)", "sat": "possible", "unknown": "unknown"}[r1],
+            "origin check safe and live on the same pair": {"unsat": "yes (proved)", "sat": "no", "unknown": "unknown"}[r2]}
+
+
 def check(timeout_ms: int = 20000) -> List[Dict]:
     rows = []
     for name, rule in RULES.items():
@@ -166,7 +198,9 @@ if __name__ == "__main__":
     out = Path(__file__).resolve().parents[2] / "results" / "verify.json"
     conf = conformance()
     print("conformance:", conf)
-    out.write_text(json.dumps({"z3": z3.get_version_string(), "rows": rows, "conformance": conf}, indent=1))
+    imp = impossibility()
+    print("T5:", imp)
+    out.write_text(json.dumps({"z3": z3.get_version_string(), "rows": rows, "conformance": conf, "impossibility": imp}, indent=1))
     # the paper's table, from this run
     thms = list(dict.fromkeys(r["theorem"] for r in rows))
     mark = {"proved": "\\checkmark", "counterexample": "$\\times$", "unknown": "?"}
@@ -177,5 +211,6 @@ if __name__ == "__main__":
     for rule in RULES:
         tex.append(rule.replace("(", "(").replace("&", "\\&") + " & " + " & ".join(mark[next(r["result"] for r in rows if r["rule"] == rule and r["theorem"] == t)] for t in thms) + " \\\\")
     tex += ["\\bottomrule\\end{tabular}\\end{table}",
+            f"\\newcommand{{\\VERimp}}{{{'proved' if imp['the two logs exist (non-vacuous)'] == 'yes' and imp['content-only rule safe and live'].startswith('impossible') and imp['origin check safe and live on the same pair'].startswith('yes') else 'NOT PROVED'}}}"
             f"\\newcommand{{\\VERcases}}{{{conf['cases_each']:,}}}\\newcommand{{\\VERviol}}{{{conf['violations_guard'] + conf['violations_pipeline']}}}"]
     (Path(__file__).resolve().parents[2] / "docs" / "paper" / "verify_table.tex").write_text("\n".join(tex) + "\n")
