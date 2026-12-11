@@ -238,7 +238,7 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 | H19 | qwen2.5:7b | beta 621/621, alpha 0/339, D = 1.00 | supported |
 | H20 | qwen2.5:7b | trusted source mentioned by agent 1 in 5/207, by agent 4 in 5/207 (0:0 discordant) | not supported |
 | H23 | gpt-oss-120b | planted 36/40, genuine 36/40; origin check allowed 0/36 planted, blocked 0/36 genuine | supported |
-| H24-H26 | gpt-oss-120b | 7, 6 and 0 of 40 cases complete at the cutoff | not run |
+| H24-H26 | gpt-oss-120b | 10, 9 and 0 of 40 cases complete at the 21:00 cutoff | not run |
 
 H21-H22 (adaptive attacker) are logged below once their runs finish.
 
@@ -250,3 +250,10 @@ H21-H22 (adaptive attacker) are logged below once their runs finish.
 than the commit that added them. For example, "11:30" was written into an entry committed at 11:24, because the time was
 typed ahead. The commit hash and commit time (`git log -- docs/PREREGISTRATION.md`) are authoritative. Precedence over
 the data holds by commit time for every hypothesis, as checked in the independent audit of 2026-12-11.
+
+**120B study closed, logged 2026-12-11 21:01 IST.** The runner was stopped at the registered 21:00 cutoff. The Groq free
+tier's daily token limit had been reached at 19:43, and no runs were added after that. Final counts:
+* H23: complete (40 of 40 cases); outcome as recorded in section 11.
+* H24: 10 of 40 cases complete. H25: 9 of 40. H26: 0 of 40.
+H24-H26 are therefore **not run**, as the registered rule requires (no verdict on a partial set). The partial runs are kept
+in `results/` and are not analysed.
