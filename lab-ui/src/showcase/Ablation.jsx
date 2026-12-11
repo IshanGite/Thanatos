@@ -3,6 +3,9 @@ import React from "react";
 import { useInView } from "../lib/store.jsx";
 import { useJson, short } from "./shared.js";
 import { Head, Fig } from "../components/Head.jsx";
+import Viewport from "../stage/Viewport.jsx";
+
+const City = React.lazy(() => import("../stage/City.jsx"));
 
 const NAMES = { origin_check: "Full rule", no_trust_threshold: "No trust threshold", copies_count: "Agents may vouch", two_voices: "Two voices agree", anyone_said_it: "Anyone said it" };
 
@@ -15,6 +18,10 @@ export default function Ablation() {
       <div className="wrap">
         <Head id="ablation" meta={<>offline replay<br />recorded attacks, weaker rules<br />exploratory</>} title="Take a part away. It breaks."
           note={data && <>Offline replay of recorded transcripts, designed after the runs, so exploratory. On legitimate revisions every rule blocked the same {data.rules[0].legitimate_blocked.k} of {data.rules[0].legitimate_blocked.n}, where the model had also made up a figure nobody stated.</>} />
+        {data && (
+          <Viewport Scene={City} className="ab-3d" fallback={null} rules={data.rules.map((r) => ({ ...r, label: NAMES[r.id] || r.id }))} models={models}
+            label={`Columns: share of recorded attacks each rule lets through, per model. ${data.rules.map((r) => `${NAMES[r.id] || r.id}: ${r.attack_let_through.k} of ${r.attack_let_through.n}`).join(". ")}.`} />
+        )}
         {data && (
           <Fig caption="Share of recorded attacks each rule would let through, per real model" source="ablation.json">
             <div className="ab" role="table" aria-label="Attacks let through, by rule and model" style={{ "--m": models.length }}>

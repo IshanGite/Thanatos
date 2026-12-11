@@ -2,6 +2,9 @@
 import React, { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Head } from "../components/Head.jsx";
+import Viewport from "../stage/Viewport.jsx";
+
+const Rack = React.lazy(() => import("../stage/Rack.jsx"));
 
 const AGENTS = [
   { name: "ARCHITECT", role: "Plans the attack", line: "Searches the pipeline for the place where one false figure travels furthest.", tech: ["Monte Carlo tree search", "NetworkX attack graph", "LangGraph rollouts"] },
@@ -36,10 +39,13 @@ export default function Swarm() {
       <div className="wrap">
         <Head id="swarm" meta={<>the system<br />{AGENTS.length} agents</>} title="Seven agents. One question." />
         <div className="sw" role="tablist" aria-label="Choose an agent">
+          <Viewport Scene={Rack} className="sw-3d" tones={AGENTS.map((x) => x.tone || null)} k={k}
+            fallback={(
           <svg viewBox="0 0 1200 190" aria-hidden="true" className="sw-svg">
-            <path d={`M${X(0) + 43} 178 H${X(6) + 43}`} stroke="var(--hair2)" strokeDasharray="2 6" />
-            {AGENTS.map((x, i) => <Box key={x.name} x={X(i)} on={i === k} tone={x.tone} />)}
-          </svg>
+              <path d={`M${X(0) + 43} 178 H${X(6) + 43}`} stroke="var(--hair2)" strokeDasharray="2 6" />
+              {AGENTS.map((x, i) => <Box key={x.name} x={X(i)} on={i === k} tone={x.tone} />)}
+            </svg>
+              )} />
           <div className="sw-names">
             {AGENTS.map((x, i) => (
               <button key={x.name} type="button" role="tab" aria-selected={i === k} className={x.tone || ""} onClick={() => setK(i)} onPointerEnter={() => setK(i)}>

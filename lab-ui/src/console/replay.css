@@ -12,14 +12,14 @@
 .intro-words { align-self: start; }
 .intro-mast { display: flex; gap: 14px; align-items: baseline; font: 400 11px var(--mono); color: var(--ink3); margin: 0 0 18px; }
 .intro-mast b { font: 600 12px var(--mono); letter-spacing: .14em; color: var(--ink); }
-.intro h1 { margin: 0; font: 200 clamp(36px, 5.6vw, 84px)/1.02 var(--sans); font-stretch: 112%; letter-spacing: -.02em; max-width: 20ch; }
+.intro h1 { margin: 0; font: 250 clamp(32px, 4.6vw, 70px)/1.06 var(--display); font-stretch: 112%; letter-spacing: -.02em; max-width: 20ch; }
 .intro h1 em { font-style: normal; font-weight: 300; }
 .intro h1 .gold { color: var(--gold-t); } .intro h1 .red { color: var(--poison-t); }
 .intro-land { justify-self: end; display: grid; grid-template-columns: auto auto; gap: 14px 40px; align-items: end; pointer-events: auto; }
 .intro .land { display: grid; gap: 4px; opacity: 0; transform: translateY(10px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
 .intro.landed .land { opacity: 1; transform: none; }
 .intro.landed .land + .land { transition-delay: .45s; }
-.intro .land b { font: 200 clamp(44px, 6vw, 92px)/.95 var(--sans); font-stretch: 108%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.intro .land b { font: 250 clamp(40px, 5.2vw, 84px)/.95 var(--display); font-stretch: 108%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .intro .land.bad b { color: var(--poison-t); }
 .intro .land span { font: 400 13px/1.4 var(--sans); color: var(--ink2); }
 .intro .land small { display: block; font: 400 10.5px var(--mono); color: var(--ink3); }
@@ -59,7 +59,7 @@
 .rp-ledger em { font-style: normal; }
 .rp-ledger .rcs { grid-column: 2 / -1; margin-top: 2px; }
 .rp-decide { margin-top: auto; display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--hair2); font: 400 10.5px var(--mono); color: var(--ink3); }
-.rp-decide b { font: 300 26px/1 var(--sans); font-stretch: 112%; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; }
+.rp-decide b { font: 400 22px/1 var(--display); font-stretch: 112%; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; }
 .rp-decide small { font: 400 12px/1.4 var(--sans); color: var(--ink2); }
 .rp-decide.stop { border-color: var(--ink); } .rp-decide.stop b { color: var(--ink); }
 .rp-decide.pass { border-color: var(--gold); } .rp-decide.pass b { color: var(--gold-t); }

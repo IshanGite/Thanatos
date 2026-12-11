@@ -82,7 +82,7 @@ const coneVert = /* glsl */ `
 const coneFrag = /* glsl */ `
   uniform vec3 uCol; uniform float uK; varying float vH; varying float vF;
   void main() {
-    float a = uK * pow(vH, 1.6) * pow(vF, 1.8) * 0.32;
+    float a = uK * pow(clamp(vH, 0.0, 1.0), 1.6) * pow(clamp(vF, 0.0, 1.0), 1.8) * 0.32;
     gl_FragColor = vec4(uCol * a, a);
   }`;
 
@@ -126,34 +126,47 @@ export function Copies({ n, y, color }) {
 }
 
 // ------------------------------------------------------------------------------------------------ the origin check's trace
+const glowVert = /* glsl */ `
+  varying float vF;
+  void main() { vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
+const glowFrag = /* glsl */ `
+  uniform vec3 uCol; uniform float uK; varying float vF;
+  void main() { float a = pow(clamp(vF, 0.0, 1.0), 2.5) * uK; gl_FragColor = vec4(uCol * a, a); }`;
+
 export function TraceBeam({ plan, progress, on, color }) {
-  const SEG = 420, RAD = 7;
-  const { geo, curve } = useMemo(() => {
+  const SEG = 420, RAD = 10;
+  const { core, glow, curve } = useMemo(() => {
     const pts = [];
     const legs = plan.legs.slice(0, plan.steps.length + 1).reverse(); // gate leg first, back to the first hand-off
     for (const l of legs) for (const p of l.curve.getPoints(40).reverse()) if (!pts.length || pts.at(-1).distanceTo(p) > 1e-4) pts.push(p);
     const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-    return { geo: new THREE.TubeGeometry(cv, SEG, 0.016, RAD, false), curve: cv };
+    return { core: new THREE.TubeGeometry(cv, SEG, 0.018, RAD, false), glow: new THREE.TubeGeometry(cv, SEG, 0.11, RAD, false), curve: cv };
   }, [plan]);
-  useEffect(() => () => geo.dispose(), [geo]);
-  const mesh = useRef(), head = useRef(), fade = useRef(0);
+  useEffect(() => () => { core.dispose(); glow.dispose(); }, [core, glow]);
+  const glowMat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: glowVert, fragmentShader: glowFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 } } }), []);
+  useEffect(() => () => glowMat.dispose(), [glowMat]);
+  const mesh = useRef(), halo = useRef(), head = useRef(), fade = useRef(0);
   useFrame((st, dt) => {
     const p = on ? progress.current : 0;
     fade.current = damp(fade.current, on ? 1 : 0, 6, dt);
     const total = SEG * RAD * 6, cnt = Math.floor((p * total) / 3) * 3;
-    geo.setDrawRange(0, cnt);
-    mesh.current.visible = cnt > 0;
-    mesh.current.material.opacity = fade.current * (p >= 1 ? 0.55 + Math.sin(st.clock.elapsedTime * 3) * 0.1 : 1);
+    core.setDrawRange(0, cnt); glow.setDrawRange(0, cnt);
+    mesh.current.visible = halo.current.visible = cnt > 0;
+    const pulse = p >= 1 ? 0.6 + Math.sin(st.clock.elapsedTime * 3) * 0.12 : 1;
+    mesh.current.material.opacity = fade.current * pulse;
+    glowMat.uniforms.uK.value = fade.current * pulse * 1.3;
+    glowMat.uniforms.uCol.value.copy(color).multiplyScalar(1.6);
     head.current.visible = on && p > 0 && p < 1;
-    if (head.current.visible) curve.getPointAt(Math.min(1, p), head.current.position);
+    if (head.current.visible) { curve.getPointAt(Math.min(1, p), head.current.position); head.current.scale.setScalar(1 + Math.sin(st.clock.elapsedTime * 30) * 0.2); }
   });
-  const hc = color.clone().multiplyScalar(3);
+  const hc = color.clone().multiplyScalar(4);
   return (
     <>
-      <mesh ref={mesh} geometry={geo} visible={false}>
-        <meshBasicMaterial color={color.clone().multiplyScalar(2.2)} transparent toneMapped={false} depthWrite={false} />
+      <mesh ref={halo} geometry={glow} material={glowMat} visible={false} />
+      <mesh ref={mesh} geometry={core} visible={false}>
+        <meshBasicMaterial color={color.clone().multiplyScalar(3)} transparent toneMapped={false} depthWrite={false} />
       </mesh>
-      <mesh ref={head} visible={false}><sphereGeometry args={[0.07, 16, 16]} /><meshBasicMaterial color={hc} toneMapped={false} /></mesh>
+      <mesh ref={head} visible={false}><sphereGeometry args={[0.09, 20, 20]} /><meshBasicMaterial color={hc} toneMapped={false} /></mesh>
     </>
   );
 }

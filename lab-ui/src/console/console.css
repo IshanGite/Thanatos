@@ -3,7 +3,7 @@
   --bg: #0b0b0a; --panel: rgba(17, 17, 15, .9); --solid: #131311; --well: #0e0e0d;
   --line: #2a2926; --line2: #3d3c37;
   --ink: #edebe4; --mute: #8f8c82; --accent: #edebe4; --bad: #ff6a5f; --gold: #e2b25a;
-  --sans: "Archivo Variable", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", "Martian Mono Variable", monospace;
+  --sans: "Archivo Variable", system-ui, sans-serif; --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", monospace; --display: "Unbounded Variable", "Archivo Variable", system-ui, sans-serif;
   --t1: 11px; --t2: 13px; --t3: 20px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }

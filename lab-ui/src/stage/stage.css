@@ -3,7 +3,8 @@
   --void: #0f0f0e; --hair: #2a2926; --hair2: #3d3c37; --ink: #edebe4; --ink2: #b7b4aa; --ink3: #8f8c82;
   --poison: #e5483f; --poison-t: #ff7b70; --gold: #d9aa52; --gold-t: #e7bd6c;
   --sans: "Archivo Variable", "Archivo", system-ui, sans-serif;
-  --mono: "Martian Mono Variable", "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: "JetBrains Mono Variable", "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --display: "Unbounded Variable", "Archivo Variable", system-ui, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 @keyframes cap-in { from { opacity: 0; transform: translateY(4px); } }
