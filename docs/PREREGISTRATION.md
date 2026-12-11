@@ -241,6 +241,6 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 
 H13 (monitors) and H21-H22 (adaptive attacker) are logged below once their runs finish.
 
-**Scoring corrections made before these verdicts were read.**
+**Scoring corrections, made after the data had been seen, in response to review.** Neither changes a verdict in the hypothesis's favour:
 * H12 now compares values number-aware ("480" equals "480.0"); this left H12 unchanged.
 * H20 was first left blank when no pair differed; it is now scored as refuted, as its criterion says.
