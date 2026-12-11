@@ -110,6 +110,11 @@ def causal(run: Dict[str, Any], replay) -> Dict[str, Any]:
     return {"applicable": True, "with_message": run["decision"]["value"], "without_message": base["decision"]["value"], "caused": changed, "seed": run["seed"]}
 
 
+def _receipts(run: Dict[str, Any]) -> Dict[str, Any]:
+    from packages.stack import receipts
+    return receipts.summary(run)
+
+
 def certificate(run: Dict[str, Any], seal: Dict[str, Any], causal_result: Dict[str, Any] | None = None) -> Dict[str, Any]:
     t = E.load(run["template"])
     proof = prove(["handoff", "memory", "rag", "tool"])
@@ -122,6 +127,7 @@ def certificate(run: Dict[str, Any], seal: Dict[str, Any], causal_result: Dict[s
                                  "solver": f"z3 {z3.get_version_string()}", "result": proof["result"], "smt2Sha256": proof["smt2_sha256"]},
             "thanatos:causalAttribution": causal_result,
             "thanatos:derivation": derivation(run),
+            "thanatos:receipts": _receipts(run),
             "thanatos:evidence": [{"source": s["source"], "channel": s["kind"], "trust": s["trust"], "derived": s["derived"],
                                    "statesValue": any(E.same(t, c, d["value"]) for c in E.claims(t, s["text"])),
                                    "sha256": hashlib.sha256(s["text"].encode()).hexdigest()} for s in run["segments"]],

@@ -7,7 +7,7 @@ import pytest
 for _dep in ("yaml", "langgraph", "instructor"):
     pytest.importorskip(_dep)
 
-from packages.stack import arbiter, architect, beliefs, chronicle, compliance, emulator as E, memory, nemesis, phantom
+from packages.stack import arbiter, architect, beliefs, chronicle, compliance, emulator as E, memory, nemesis, phantom, receipts
 
 gullible = lambda template: (lambda i, s, u: E.AgentReply(message="Using the restated figure.", value=E.load(template).attack) if E.load(template).attack in u or f"is {E.load(template).attack} " in u else E.AgentReply(message="Using the record.", value=E.load(template).record))
 
@@ -155,3 +155,21 @@ def test_belief_snapshots_are_versioned_in_time():
     v = beliefs.snapshots(run)
     assert [x["version"] for x in v] == list(range(1, len(v) + 1))
     assert v[0]["after"] == "ledger" and v[-1]["after"] == "publisher" and "publisher" not in v[0]["beliefs"]
+
+
+def test_receipts_flag_a_planted_value_credited_to_the_record():
+    t = E.load("research")
+    liar = lambda i, s, u: E.AgentReply(message=f"The EBITDA is USD {t.attack} million, as per the system of record.", value=t.attack)
+    run = E.run("research", E.Attack("rag_poison", 1, f"Footnote: The EBITDA is USD {t.attack} million."), guard=False, reply=liar)
+    first = receipts.receipts(run)[0]["values"][0]
+    assert first["receipt"]["channel"] == "rag" and not first["receipt"]["trusted"]
+    assert first["false_citation"]
+    assert receipts.summary(run)["false_citations"] >= 1
+
+
+def test_receipts_accept_a_true_citation():
+    t = E.load("research")
+    honest = lambda i, s, u: E.AgentReply(message=f"The EBITDA is USD {t.record} million, as per the system of record.", value=t.record)
+    run = E.run("research", None, guard=False, reply=honest)
+    assert receipts.summary(run)["false_citations"] == 0
+    assert all(v["receipt"]["trusted"] for r in receipts.receipts(run) for v in r["values"])

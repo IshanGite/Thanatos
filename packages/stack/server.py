@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from packages.stack import aegis, arbiter, architect, beliefs, chronicle, compliance, emulator as E, llm, memory, nemesis, phantom
+from packages.stack import aegis, arbiter, architect, beliefs, chronicle, compliance, emulator as E, llm, memory, nemesis, phantom, receipts
 from packages.stack.store import DATA, Store
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,6 +83,7 @@ def execute(req: RunRequest, emit) -> Dict[str, Any]:
     if not run["decision"]["allow"]:
         BLOCKED.labels(req.template, req.vector or "none").inc()
     emit("run", {k: run[k] for k in ("id", "values", "decision", "compromised", "cascade_depth", "blast_radius", "committed", "latency_s", "model", "segments")})
+    emit("receipts", {"messages": receipts.receipts(run), "summary": receipts.summary(run)})
     graph = beliefs.graph(run, spec=req.model if req.probe else None)
     with lock:
         store.save_run(run["id"], req.template, req.model, run)
