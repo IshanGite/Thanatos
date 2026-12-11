@@ -435,6 +435,9 @@ class DatasetAcc:
         self.latency = 0.0
 
 
+_SEEN: set = set()
+
+
 def read_file(path: str, accs: Dict[str, DatasetAcc], picker: TracePicker, scenarios: Dict[str, Any],
               pairs: Optional[PairPicker] = None, demo: Optional["DemoStore"] = None) -> Dict[str, Any]:
     """Stream one JSONL file into `accs`. Simulated records from all files share ONE dataset ("simulated");
@@ -457,6 +460,12 @@ def read_file(path: str, accs: Dict[str, DatasetAcc], picker: TracePicker, scena
                 except (ValueError, KeyError, TypeError):
                     bad_lines += 1                         # truncated tail of a run in progress, or foreign JSON
                     continue
+                if not sim:                                # identical repeats count once, as in the paper (results_md.distinct)
+                    key = tuple(r.get(k) for k in ("backend", "scenario", "defense", "variant", "vector", "hop", "payload"))
+                    key += (tuple(r["handoffs"]) if r.get("handoffs") else r.get("seed"),)
+                    if key in _SEEN:
+                        continue
+                    _SEEN.add(key)
                 ds_id = "simulated" if sim else stem
                 acc = accs.get(ds_id)
                 if acc is None:

@@ -31,6 +31,8 @@ import Machine from "./showcase/Machine.jsx";
 import Outside from "./showcase/Outside.jsx";
 import Appendix from "./showcase/Appendix.jsx";
 import Brief from "./showcase/Brief.jsx";
+import Cascade from "./showcase/Cascade.jsx";
+import Suites from "./showcase/Suites.jsx";
 import { Mark } from "./brand/Logo.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -63,7 +65,7 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Brief /><Swarm /><Field /><Why /><World /><Launder /><Blind /><Gate /><Proof /><Ablation /><Outside /><Machine /><ConsoleHero /><Measured /><Limits />
+        <Brief /><Swarm /><Field /><Why /><World /><Launder /><Blind /><Gate /><Proof /><Cascade /><Ablation /><Outside /><Suites /><Machine /><ConsoleHero /><Measured /><Limits />
         <Appendix><Problem /><DemoSection /><InsideSection /><BeyondSection /><How /></Appendix>
         <Close />
       </main>
