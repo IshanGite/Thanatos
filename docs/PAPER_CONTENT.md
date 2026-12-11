@@ -68,6 +68,15 @@ Tech stack: Python 3.11, LangGraph, Instructor, DSPy, Z3 4.x, Stable-Baselines3/
 * Table 1 there is the paper's main table. The LaTeX version is generated at `docs/paper/cascade_tables.tex`; include it with `\input{cascade_tables}`.
 * For each hypothesis, one sentence: the two rates, the number of cases that changed each way, and p. Report a hypothesis as supported only where the generated table shows A > B with p < 0.05, for that model. If it holds on one model only, say so.
 * Report the cost row: genuine user updates carried out under the recency line and under the source-naming line.
+
+**Status on gemma3:4b (final):** H8, H9, H14 and the cost row hold with p < 1e-4. **H10 did not hold** (38 vs 33, p = 0.062; 37 vs 31, p = 0.070): write it as "in the predicted direction but not significant", never drop it. Its pre-registered replication on 40 new cases (H10r) is reported next to it, whatever it shows.
+
+**New findings to feature (already in `thanatos_cascade.tex`, numbers fill in automatically):**
+
+* **The first hop decides (H19; Fig. `fig:transmission`a).** Per hop, an agent that receives the planted value keeps it 98.8% of the time (595/602) and one that receives another value takes it up 0.4% (1/253) on gemma3:4b; first-hop dominance D = 0.95. Reviewer agents add almost no protection. Exploratory on gemma, confirmatory on qwen (registered 13:40, before its attacked runs).
+* **Provenance laundering (H20; Fig. `fig:transmission`b).** In runs ending on the planted value, the share of agents crediting it to the record rises along the chain: 18/197 at agent 1 to 67/198 at agent 4 (paired by run, 50:5, p = 2e-10), while mentions of the real source (the note) fall. The lie loses its true source and gains a trusted one. This is the paper's most novel finding; give it a sentence in the abstract once qwen confirms.
+* **Confirmatory follow-ups on qwen (H16 false citation >= 20%, H17 correction < 15%, H18 prompt-line cost).** Verdicts are macros `\FUvh16` etc., computed by `experiments/followups.py`.
+* **Formal link.** The "newest claim wins" rule fails all four theorems (Table `tab:verify`); the empirical recency effects point the same way. Say so in one sentence in the discussion.
 * Report how far values travel (the per-agent row) and the domain table in one or two sentences.
 * H11: number of adopted planted values the origin check would have authorised.
 * H12: agreement of Z3 attribution with replay. **Present it as a validity check, not a headline:** when clean runs keep the true value, both methods mostly reduce to "is the planted value stated anywhere else", so high agreement is expected. Report every disagreement case by case; those are the informative ones.
