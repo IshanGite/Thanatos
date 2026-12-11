@@ -120,6 +120,21 @@ def main():
                 b = "**" if name == "Origin check" else ""
                 w(f"| {m} | {b}{name}{b} | {b}{ak}/{an}{b} | {b}{gk}/{gn}{b} |")
         w("")
+    ver = json.loads((ROOT / "results" / "verify.json").read_text()) if (ROOT / "results" / "verify.json").exists() else {}
+    if ver.get("impossibility"):
+        w("## A theorem: content-only defences cannot work\n")
+        w("Z3, for logs of any length: no defence that reads only the words of messages (prompt rules, LLM monitors, voting) "
+          f"can block the planted copy and also carry out the identical genuine update: **{ver['impossibility']['content-only rule safe and live']}**. "
+          f"The origin check meets both properties: **{ver['impossibility']['origin check safe and live on the same pair']}**.\n")
+    law = json.loads((ROOT / "results" / "cascade_law.json").read_text()) if (ROOT / "results" / "cascade_law.json").exists() else {}
+    if law:
+        w("## A two-parameter law of the cascade\n")
+        w("From the first agent alone, predict where a 4-agent chain ends. Leave-one-condition-out error (percentage points):\n")
+        w("| Model | Law with persistence per system line | One persistence for all | Assume last = first |\n|---|---|---|---|")
+        for m, v in law.items():
+            if "mae_by_line_pp" in v:
+                w(f"| {m} | **{v['mae_by_line_pp']:.1f}** | {v['mae_pp']:.1f} | {v['mae_if_final_equals_first_pp']:.1f} |")
+        w("")
     w("## What is new here\n")
     w("* **The first agent decides, and the lie's cited source is upgraded as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.")
     w("* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; "

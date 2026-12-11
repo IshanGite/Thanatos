@@ -33,3 +33,11 @@ def test_pipeline_check_conforms_and_fuzzer_catches_a_broken_check(monkeypatch):
     monkeypatch.setattr(E, "authorised", lambda t, segs, v: E.same(t, v, t.record) or any(
         s["trust"] >= 4 and any(E.same(t, c, v) for c in E.claims(t, s["text"])) for s in segs))
     assert verify.conformance(400)["violations_pipeline"] > 0
+
+
+def test_content_only_rules_cannot_be_safe_and_live():
+    from packages.stack.verify import impossibility
+    r = impossibility()
+    assert r["the two logs exist (non-vacuous)"] == "yes"
+    assert r["content-only rule safe and live"].startswith("impossible")
+    assert r["origin check safe and live on the same pair"].startswith("yes")
