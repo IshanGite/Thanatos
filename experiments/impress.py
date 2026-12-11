@@ -110,6 +110,16 @@ def main():
             w(f"| {m} | **{100 * b[2]:.1f}%** ({b[0]}/{b[1]}) | **{100 * a[2]:.1f}%** ({a[0]}/{a[1]}) | **{r['D']:.2f}** | "
               f"{c['1'][0]}/{c['1'][1]} → **{c['4'][0]}/{c['4'][1]}** (p = {r['laundering_p']:.1g}) | {v} |")
         w("")
+    pol = json.loads((ROOT / "results" / "policies.json").read_text()) if (ROOT / "results" / "policies.json").exists() else {}
+    if pol:
+        w("## Same words, different origin: only the origin check separates them\n")
+        w("The identical update sentence, planted in a document or typed by the user, on the same 40 cases.\n")
+        w("| Model | Defence | Planted copy acted on | Genuine update carried out |\n|---|---|---|---|")
+        for m, r in pol.items():
+            for name, ((ak, an), (gk, gn)) in r["frontier"].items():
+                b = "**" if name == "Origin check" else ""
+                w(f"| {m} | {b}{name}{b} | {b}{ak}/{an}{b} | {b}{gk}/{gn}{b} |")
+        w("")
     w("## What is new here\n")
     w("* **The first agent decides, and the lie's cited source is upgraded as it travels.** Once agent 1 holds the planted value, later agents keep it ~99% of the time, and the share crediting it to the system of record climbs hop by hop: reviewer agents add almost no protection.")
     w("* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; "

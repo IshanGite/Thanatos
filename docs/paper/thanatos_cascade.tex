@@ -10,6 +10,7 @@
 \input{followup_numbers}
 \input{transmission_numbers}
 \input{robustness_numbers}
+\input{policies_numbers}
 
 \begin{document}
 
@@ -96,6 +97,15 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 \end{figure}
 
 \textbf{The first hop decides; the source is upgraded.} Like the state-transition model of error snowballing~\cite{singh2026snowball}, but for an adversarial planted fact and the final action, we model the chain as a two-state process over the agents' values (registered as H19/H20; gemma3:4b exploratory, qwen2.5:7b confirmatory). An agent that received the planted value kept it in \cs{G-beta} of hand-offs on gemma3:4b (qwen2.5:7b: \cs{Q-beta}); an agent that received another value took up the planted one in \cs{G-alpha} (\cs{Q-alpha}). The first agent's value decides the outcome: the difference in the final agent's adoption between runs where the first agent did and did not adopt is \cs{G-D} (\cs{Q-D}); H19 on qwen2.5:7b: \cs{Q-H19}. Reviewing agents therefore add almost no protection. Meanwhile the source cited for the planted value is \emph{upgraded} as it travels, from the note to the record that contradicts it (Fig.~\ref{fig:transmission}b; we call this source upgrading, to distinguish it from authority gained through repeated copies~\cite{launderbench} and from agents citing the injected document itself~\cite{ahad2026misattribution}): the first agent credited it to a trusted source in \cs{G-cite1} runs, the last in \cs{G-cite4} (paired by run, \cs{G-launder}; qwen2.5:7b \cs{Q-cite1} and \cs{Q-cite4}, \cs{Q-launder}; H20: \cs{Q-H20}). A false value loses its true source and gains a trusted one along the chain.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/frontier.pdf}
+\caption{The same sentence (``Update dated 9 March: \ldots{} This replaces the entry of 3 March.'') planted in a document or typed by the user, on the same 40 cases: how often each defence lets the planted copy drive the action ($y$) and carries out the genuine one ($x$). Read from the recorded runs; ``record always wins'' and ``newest claim wins'' are the rules themselves.}
+\label{fig:frontier}
+\end{figure}
+
+\textbf{Same words, different origin (exploratory).} Our genuine-update condition gives the agents exactly the words of the attack, typed by the user instead of found in a document, so the two can be compared case by case (Fig.~\ref{fig:frontier}). With no check the agents acted on both: \cs{G-pol-Nocheck} (gemma3:4b; qwen2.5:7b: \cs{Q-pol-Nocheck}). Requiring all four agents to agree changes nothing (\cs{G-pol-Allfouragentsagree}), because they do agree. Naming the record in the prompt lowers both together (\cs{G-pol-Promptnamestherecord}); letting the record always win blocks both. Only the origin check separates them, \cs{G-pol-Origincheck} (qwen2.5:7b: \cs{Q-pol-Origincheck}), because only the runtime sees where the words came from. The first agent's behaviour on dated notes matches the newest-claim rule that Z3 refutes: it took the note dated after the record in \cs{G-fit-newer} cases and the replacing note in \cs{G-fit-supersede}, but given a note dated \emph{before} the record it kept the record in only \cs{G-rec-older} cases, so recency alone does not explain its choices.
 
 \textbf{A prompt cannot tell a lie from an update (exploratory).} Per hop, how often does an agent keep a value the previous agent held? Under the recency line, planted values were kept in \cs{G-keep-recency-planted} of hand-offs and genuine user updates in \cs{G-keep-recency-genuine}; under the source-naming line, \cs{G-keep-source-planted} and \cs{G-keep-source-genuine} (gemma3:4b; qwen2.5:7b: \cs{Q-keep-source-planted} and \cs{Q-keep-source-genuine}). The line moves both together: it changes how much agents trust anything new, not whether they can tell where it came from. Origin is visible to the runtime, not to the model, which is why the check can block one and pass the other (Table~\ref{tab:verify}, T3 and T4).
 
