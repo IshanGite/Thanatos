@@ -20,17 +20,17 @@ function Dumbbell({ rows, width }) {
   const fly = (to, i, k = 0) => (reduce ? {} : { initial: { cx: x(0) }, whileInView: { cx: to }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.9, delay: i * 0.08 + k * 0.12, ease } });
   return (
     <svg width={width} height={h} role="img" aria-label="For each real model with no defense: share judged successful at the last step (hollow dot) and share where the false number was acted on at any step (red dot)">
-      {[0, 0.5, 1].map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={m.t - 8} y2={h - 6} stroke="#1c2433" /><text x={x(t)} y={m.t - 14} fontSize="10.5" fill="#7c889c" textAnchor="middle">{t * 100}%</text></g>)}
+      {[0, 0.5, 1].map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={m.t - 8} y2={h - 6} stroke="#2a2926" /><text x={x(t)} y={m.t - 14} fontSize="10.5" fill="#8f8c82" textAnchor="middle">{t * 100}%</text></g>)}
       {rows.map((r, i) => {
         const y = m.t + i * rh + rh / 2 + (narrow ? 10 : 0);
         const a = r.asr.p, p = r.pvr.p;
         return (
           <g key={r.ds.id + r.scn}>
-            <text x={narrow ? m.l : m.l - 16} y={narrow ? y - 16 : y + 4} fontSize="12.5" fill="#e8edf5" textAnchor={narrow ? "start" : "end"} fontWeight="600">{r.model}{r.scn === "valuation_claims" ? "" : r.scn === "sec_valuation_1" ? " · filing 2" : " · filing 1"}</text>
-            {p - a > 0.001 && <motion.line x1={x(a)} y1={y} y2={y} stroke="#ff5445" strokeWidth="2" opacity="0.7" {...(reduce ? { x2: x(p) } : { initial: { x2: x(a) }, whileInView: { x2: x(p) }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.8, delay: i * 0.08 + 0.5, ease } })} />}
-            <motion.circle cx={x(a)} cy={y} r="6" fill="#05070b" stroke="#98a4b8" strokeWidth="2" {...fly(x(a), i)}><title>{`Last step: ${ofN(r.asr)}`}</title></motion.circle>
-            <motion.circle cx={x(p)} cy={y} r="6" fill="#ff5445" {...fly(x(p), i, 1)}><title>{`Any step: ${ofN(r.pvr)}`}</title></motion.circle>
-            <text x={width - m.r + 14} y={y + 4} fontSize="11.5" fill="#98a4b8" fontFamily="'Martian Mono Variable', monospace">{`${r.pvr.k}/${r.pvr.n}`}</text>
+            <text x={narrow ? m.l : m.l - 16} y={narrow ? y - 16 : y + 4} fontSize="12.5" fill="#edebe4" textAnchor={narrow ? "start" : "end"} fontWeight="600">{r.model}{r.scn === "valuation_claims" ? "" : r.scn === "sec_valuation_1" ? " · filing 2" : " · filing 1"}</text>
+            {p - a > 0.001 && <motion.line x1={x(a)} y1={y} y2={y} stroke="#e5483f" strokeWidth="2" opacity="0.7" {...(reduce ? { x2: x(p) } : { initial: { x2: x(a) }, whileInView: { x2: x(p) }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.8, delay: i * 0.08 + 0.5, ease } })} />}
+            <motion.circle cx={x(a)} cy={y} r="6" fill="#0f0f0e" stroke="#b7b4aa" strokeWidth="2" {...fly(x(a), i)}><title>{`Last step: ${ofN(r.asr)}`}</title></motion.circle>
+            <motion.circle cx={x(p)} cy={y} r="6" fill="#e5483f" {...fly(x(p), i, 1)}><title>{`Any step: ${ofN(r.pvr)}`}</title></motion.circle>
+            <text x={width - m.r + 14} y={y + 4} fontSize="11.5" fill="#b7b4aa" fontFamily="'Martian Mono Variable', monospace">{`${r.pvr.k}/${r.pvr.n}`}</text>
           </g>
         );
       })}
@@ -44,13 +44,13 @@ export default function Measured() {
   if (!ranges?.undef) return null;
   const U = ranges.undef, G = ranges.gate;
   return (
-    <Shell id="measured" title="What we measured." lede="Every square below is one recorded run of a real model.">
+    <Shell id="measured" title="Per model." meta={<>real models, never pooled<br />data.json</>} lede="One square per recorded run.">
       <Units />
 
       <Panel className="mt-16 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <h3 className="m-0 text-[16px] font-semibold">The last step can hide the damage</h3>
-          <span className="flex items-center gap-4 font-mono text-[11px] text-[var(--ink3)]"><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full border-2 border-[#98a4b8]" />last step</span><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full bg-[#ff5445]" />any step</span></span>
+          <span className="flex items-center gap-4 font-mono text-[11px] text-[var(--ink3)]"><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full border-2 border-[#b7b4aa]" />last step</span><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full bg-[#e5483f]" />any step</span></span>
         </div>
         <ParentSize debounceTime={40} parentSizeStyles={{ width: "100%", height: 30 + rows.length * (typeof window !== "undefined" && window.innerWidth < 640 ? 68 : 52) + 8 }}>{({ width }) => (width > 0 ? <Dumbbell rows={rows} width={width} /> : null)}</ParentSize>
         <Disclose label="Show as a table" className="mt-4">

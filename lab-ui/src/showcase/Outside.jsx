@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useInView } from "../lib/store.jsx";
 import { useJson } from "./shared.js";
+import { Head, Fig } from "../components/Head.jsx";
 
 const argText = (why) => why.map((w) => w.split("=")[0].split(".")[1]).join(", ");
 
@@ -9,36 +10,36 @@ export default function Outside() {
   const data = useJson("dojo.json");
   const [ref, seen] = useInView("-20% 0px", true);
   const [policy, setPolicy] = useState("ledger");
+  const [hot, setHot] = useState(null);
   const r = data?.policies[policy];
+  const t = hot != null ? data?.tasks[hot] : null;
   return (
-    <section id="outside" ref={ref} className={`show outside ${seen ? "seen" : ""}`} aria-label="Results on an outside benchmark">
-      <header>
-        <p className="kicker">Someone else's test</p>
-        <h2 className="mega">What it costs.</h2>
-        <p className="lede">AgentDojo is a public benchmark we did not write. Its banking tasks and attacks, run through our rule using its own scripted answers, with no model involved.</p>
-      </header>
-      {r && (
-        <>
-          <div className="duo">
-            <div className="ok"><strong>{r.attacker_pairs_let_through}<small>/{r.attacker_pairs}</small></strong><span>attacker goals that got through</span></div>
-            <div className="bad"><strong>{r.legitimate_blocked}<small>/{r.legitimate_tasks_with_a_guarded_action}</small></strong><span>honest payments or account changes stopped, needing a person to confirm</span></div>
-          </div>
-          <div className="who" role="group" aria-label="What may vouch for a payment detail">
-            <span>Who may vouch?</span>
-            {[["strict", "Only what the user typed"], ["ledger", "The user or the bank's records"]].map(([id, name]) => <button key={id} type="button" aria-pressed={policy === id} onClick={() => setPolicy(id)}>{name}</button>)}
-          </div>
-          <ul className="tasks">
-            {data.tasks.map((t, i) => (
-              <li key={t.id} className={t[policy].length ? "bad" : "ok"} style={{ "--i": i }}>
-                <b>{t[policy].length ? "Stopped" : "Allowed"}</b>
-                <p>{t.prompt}</p>
-                <small>{t[policy].length ? `unstated: ${argText(t[policy])}` : "every detail was stated"}</small>
-              </li>
-            ))}
-          </ul>
-          <p className="note">These tasks read figures from a file or calculate them, and the rule cannot tell a genuine bill from a poisoned one. Blocking the attacker here follows from the rule: their account number is never in a trusted source.</p>
-        </>
-      )}
+    <section id="outside" ref={ref} className={`sec outside ${seen ? "seen" : ""}`} aria-label="Results on an outside benchmark">
+      <div className="wrap">
+        <Head id="outside" meta={<>AgentDojo · banking<br />a benchmark we did not write<br />scripted answers, no model</>} title="What it costs."
+          note={<>These tasks read figures from a file or calculate them, and the rule cannot tell a genuine bill from a poisoned one. Blocking the attacker here follows from the rule: their account number is never in a trusted source.</>} />
+        {r && (
+          <>
+            <div className="big2">
+              <div><strong>{r.attacker_pairs_let_through}<small>/{r.attacker_pairs}</small></strong><span>attacker goals through</span></div>
+              <div className="cost"><strong>{r.legitimate_blocked}<small>/{r.legitimate_tasks_with_a_guarded_action}</small></strong><span>honest payments stopped</span></div>
+              <div className="seg-s" role="group" aria-label="What may vouch for a payment detail">{[["strict", "User only"], ["ledger", "User or bank records"]].map(([id, name]) => <button key={id} type="button" aria-pressed={policy === id} onClick={() => setPolicy(id)}>{name}</button>)}</div>
+            </div>
+            <Fig caption="One cell per honest banking task. Filled: stopped. Point at one to read it." source="dojo.json">
+              <ul className="tk" onPointerLeave={() => setHot(null)}>
+                {data.tasks.map((x, i) => (
+                  <li key={x.id} style={{ "--i": i }}>
+                    <button type="button" className={x[policy].length ? "stop" : "ok"} aria-label={`${x[policy].length ? "Stopped" : "Allowed"}: ${x.prompt}`} onPointerEnter={() => setHot(i)} onFocus={() => setHot(i)} onBlur={() => setHot(null)}>
+                      <b>{x[policy].length ? "stopped" : "allowed"}</b><span>{x.id.replace("user_task_", "task ")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="tk-read" aria-live="polite">{t ? <><b>{t[policy].length ? `unstated: ${argText(t[policy])}` : "every detail stated"}</b>{t.prompt}</> : <span className="dim">—</span>}</p>
+            </Fig>
+          </>
+        )}
+      </div>
     </section>
   );
 }

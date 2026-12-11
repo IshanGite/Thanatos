@@ -1,52 +1,43 @@
-import React, { useEffect, useState } from "react";
-import { useJson, useSteps } from "./shared.js";
+// What the Z3 solver says about the rule, theorem by theorem. Verdicts and SMT-LIB come from showcase.json.
+import React, { useState } from "react";
+import { useJson } from "./shared.js";
+import { Head, Fig } from "../components/Head.jsx";
 
 const CASES = [
-  ["outside_channels", "Attacker writes to tools, documents, memory or agent messages", "No planted value ever passes."],
-  ["privileged_channels", "Attacker owns the user or system prompt", "It passes. That attacker is already the boss."],
-  ["without_threshold", "Remove the trust threshold", "It breaks: untrusted text gets a vote."],
-  ["without_derived_check", "Let agent copies count", "It breaks: repetition becomes authority."],
+  ["outside_channels", "Attacker writes tools, documents, memory or agent messages"],
+  ["privileged_channels", "Attacker owns the user or system prompt"],
+  ["without_threshold", "Trust threshold removed"],
+  ["without_derived_check", "Agent copies may count"],
 ];
 
 export default function Proof() {
   const data = useJson("showcase.json");
-  const { ref, step, go } = useSteps(CASES.length, 0.55);
-  const [typed, setTyped] = useState("");
-  const [key, title, note] = CASES[step];
+  const [k, setK] = useState(0);
+  const [key, title] = CASES[k];
   const t = data?.theorems[key];
-
-  useEffect(() => {
-    if (!t) return;
-    const text = t.smt2.trim();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setTyped(text);
-    let n = 0;
-    const id = setInterval(() => { n += 14; setTyped(text.slice(0, n)); if (n >= text.length) clearInterval(id); }, 16);
-    return () => clearInterval(id);
-  }, [t]);
-
   return (
-    <section id="proof" ref={ref} className="show proof-hero" aria-label="Z3 proof of the rule">
-      <div className="proof-words">
-        <p className="kicker">Not a promise</p>
-        <h2 className="mega">A proof.</h2>
-        <p className="lede">The Z3 solver is asked to find any attacker who beats the rule. Where one exists, it shows it. The proof assumes message labels are honest.</p>
-        <ol>
-          {CASES.map(([k, name], i) => {
-            const th = data?.theorems[k];
-            return <li key={k}><button type="button" aria-current={i === step} onClick={() => go(i)}><b className={th?.holds ? "ok" : "bad"}>{th ? (th.holds ? "PROVED" : "BROKEN") : "…"}</b><span>{name}</span></button></li>;
-          })}
-        </ol>
-      </div>
-      <figure className={`solver ${t ? (t.holds ? "ok" : "bad") : ""}`}>
-        <figcaption><span>z3 · SMT-LIB</span><span>{title}</span></figcaption>
-        <pre>{typed}</pre>
-        {t && (
-          <div key={key} className="stamp-big">
-            <b>{t.result}</b>
-            <span>{note}{t.counterexample ? ` Counterexample: ${t.counterexample}.` : ""}</span>
+    <section id="proof" className="sec proof" aria-label="Z3 proof of the rule">
+      <div className="wrap">
+        <Head id="proof" meta={<>Z3 SMT solver<br />{CASES.length} theorems</>} title="Not a test. A proof."
+          note="The solver is asked to find any attacker who beats the rule; where one exists it returns it as a counterexample. The proof assumes message labels are honest." />
+        <div className="pf">
+          <div className="pf-list" role="tablist" aria-label="Theorems">
+            {CASES.map(([id, name], i) => {
+              const th = data?.theorems[id];
+              return (
+                <button key={id} type="button" role="tab" aria-selected={i === k} className={th ? (th.holds ? "ok" : "bad") : ""} onClick={() => setK(i)}>
+                  <b>{th ? (th.holds ? "proved" : "broken") : "·"}</b><span>{name}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </figure>
+          <Fig className={`pf-code ${t ? (t.holds ? "ok" : "bad") : ""}`} caption={title} source={`showcase.json · theorems.${key}`}>
+            <div className="pf-head"><span>z3 · smt-lib</span><strong>{t?.result}</strong></div>
+            <pre key={key}>{t?.smt2.trim()}</pre>
+            {t?.counterexample && <div className="pf-cx"><span>counterexample</span>{t.counterexample}</div>}
+          </Fig>
+        </div>
+      </div>
     </section>
   );
 }

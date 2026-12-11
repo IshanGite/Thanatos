@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ChromaticAberrationEffect, VignetteEffect } from "postprocessing";
 
-export const COL = { ice: 0x62d6ff, bad: 0xff4a38, gold: 0xffc95c, dim: 0x2b5272, white: 0xeaf6ff };
+export const COL = { ice: 0xd9d6cc, bad: 0xff5a4f, gold: 0xe2b25a, dim: 0x3d3c37, white: 0xedebe4 };
 const TONE = { idle: COL.dim, clean: COL.ice, bad: COL.bad, copy: 0xd8362a, gold: COL.gold };
 const FLOOR = -4.7;
 const AX = [-6, -2, 2, 6];
@@ -80,8 +80,8 @@ export function createWorld(canvas) {
   let ratio = Math.min(window.devicePixelRatio, 1.25), slow = 0, frames = 0;
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x02060c);
-  scene.fog = new THREE.Fog(0x02060c, 40, 100);
+  scene.background = new THREE.Color(0x0b0b0a);
+  scene.fog = new THREE.Fog(0x0b0b0a, 40, 100);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 220);
   const glow = glowTexture();
   const sprite = (color, size, opacity = 0.5) => {
@@ -473,7 +473,7 @@ export function createWorld(canvas) {
         m.material.uniforms.base.value = f ? 0.2 : id.startsWith("attack") ? 0.1 : 0.34;
       }
       gateState = s.gate;
-      const gc = { idle: COL.ice, check: COL.gold, blocked: COL.bad, allowed: s.gateGold ? COL.gold : COL.ice, off: 0x1b2a3a }[s.gate];
+      const gc = { idle: COL.ice, check: COL.gold, blocked: COL.bad, allowed: s.gateGold ? COL.gold : COL.ice, off: 0x23221f }[s.gate];
       for (const x of gateTints) x.target.set(gc);
       sinkState = s.sink;
       const sc = { bad: COL.bad, good: s.gateGold ? COL.gold : COL.ice, blocked: COL.gold }[s.sink] ?? COL.dim;

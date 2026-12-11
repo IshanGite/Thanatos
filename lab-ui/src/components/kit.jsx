@@ -4,6 +4,7 @@ import { useInView, useLab } from "../lib/store.jsx";
 import { cn } from "@/lib/utils";
 import { pct } from "../lib/data.js";
 import { SimBadge, RealBadge, Wail } from "./common.jsx";
+import { Head } from "./Head.jsx";
 
 export const Kbd = ({ className, children }) => (
   <kbd className={cn("rounded border border-[var(--input)] px-1.5 py-px font-mono text-[10px] text-[var(--ink3)]", className)}>{children}</kbd>
@@ -13,7 +14,7 @@ export const Kbd = ({ className, children }) => (
 export const EmbedCtx = createContext(false);
 
 /** Page section: one short title, one plain sentence, then the body. Everything else lives behind a disclosure. */
-export function Shell({ id, title, lede, sim, children, className }) {
+export function Shell({ id, title, lede, meta, note, sim, children, className }) {
   const { markSim } = useLab();
   const embedded = useContext(EmbedCtx);
   const [ref, inView] = useInView("-30% 0px -30% 0px");
@@ -22,11 +23,7 @@ export function Shell({ id, title, lede, sim, children, className }) {
   return (
     <section id={id} ref={ref} className={cn("sec", className)}>
       <div className="wrap">
-        <header className="mb-16 max-w-[720px]">
-          <h2 className="h-l">{title}</h2>
-          {lede && <p className="lede mt-5">{lede}</p>}
-          {sim && <div className="mt-4"><SimBadge /></div>}
-        </header>
+        <Head id={id} title={title} lede={lede} meta={meta} note={note}>{sim && <div className="mt-4"><SimBadge /></div>}</Head>
         {children}
       </div>
     </section>
@@ -34,7 +31,7 @@ export function Shell({ id, title, lede, sim, children, className }) {
 }
 
 export function Panel({ className, children, ...p }) {
-  return <div className={cn("rounded-lg border border-[var(--hair)] bg-[var(--panel)]", className)} {...p}>{children}</div>;
+  return <div className={cn("panel-x border border-[var(--hair)] bg-[var(--panel)]", className)} {...p}>{children}</div>;
 }
 
 /** horizontal 0-100% bar with the likely range as a whisker. s = {k,n,p,lo,hi}. */

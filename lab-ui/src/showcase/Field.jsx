@@ -1,12 +1,13 @@
 // Every distinct recorded real run is one dot. The picture moves; the counts come straight from showcase.json.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useJson, useSteps, useOnScreen, short } from "./shared.js";
+import { secNum } from "../lib/sections.js";
 
 const GATE = "claim_provenance_sem";
 const STEPS = [
-  { title: (d) => `${d.total} real runs.`, text: (d) => `Every dot is one recorded run of a real language model, across ${d.models} models. None are scripted.` },
-  { title: () => "With no defence,", text: () => "red dots are runs where the false figure reached the step that cannot be undone. Each model is counted on its own." },
-  { title: () => "now ask who said it.", text: () => "Attacks run with the origin check on. Not one planted figure reached the final step, on any of these models." },
+  { title: (d) => `${d.total} real runs.`, text: (d) => `One dot per recorded run · ${d.models} real models` },
+  { title: () => "No defence.", text: () => "Red: the planted figure reached the irreversible step" },
+  { title: () => "Origin check on.", text: () => "Same attacks, same models" },
 ];
 
 /** where every dot should be for a step, in a w x h box */
@@ -70,15 +71,14 @@ export default function Field() {
       if (!goal) return;
       const dpr = Math.min(window.devicePixelRatio, 2), w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
       if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter";
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
       goal.points.forEach((p, i) => {
         const q = at[i] || (at[i] = { x: Math.random() * w, y: Math.random() * h, alpha: 0 });
         const ease = still ? 1 : 0.045 + (i % 17) * 0.003;
         let tx = p.x, ty = p.y;
         if (p.spin && !still) { const a = now * 0.00006 * (1.4 - p.spin), dx = p.x - w / 2, dy = p.y - h / 2; tx = w / 2 + dx * Math.cos(a) - dy * Math.sin(a) * (w / h); ty = h / 2 + dy * Math.cos(a) + dx * Math.sin(a) * (h / w); }
         q.x += (tx - q.x) * ease; q.y += (ty - q.y) * ease; q.alpha += (p.alpha - q.alpha) * 0.08;
-        g.globalAlpha = q.alpha * 0.18; g.fillStyle = p.red ? "#ff5445" : "#62d6ff"; g.beginPath(); g.arc(q.x, q.y, 6, 0, 7); g.fill();
-        g.globalAlpha = q.alpha; g.beginPath(); g.arc(q.x, q.y, p.red ? 3.1 : 2.4, 0, 7); g.fill();
+        g.globalAlpha = q.alpha; g.fillStyle = p.red ? "#ff6a5f" : "#b7b4aa"; g.beginPath(); g.arc(q.x, q.y, p.red ? 2.9 : 2.1, 0, 7); g.fill();
       });
       g.globalAlpha = 1;
     };
@@ -89,10 +89,10 @@ export default function Field() {
   const s = STEPS[step];
   return (
     <section id="field" ref={ref} className="show field" aria-label="Every recorded run as a dot">
-      <header>
-        <p className="kicker">The evidence</p>
-        <h2 className="mega">{data ? s.title(data) : "Real runs."}</h2>
-        <p className="lede">{data ? s.text(data) : "Loading the recorded runs."}</p>
+      <header className="fd-head">
+        <div className="hd-m"><span className="hd-n">{secNum("field")}</span><span className="hd-meta">showcase.json<br />every distinct sealed run</span></div>
+        <h2>{data ? s.title(data) : "Real runs."}</h2>
+        <p>{data ? s.text(data) : ""}</p>
         <div className="step-dots" role="group" aria-label="Choose a view">{STEPS.map((_, i) => <button key={i} type="button" aria-current={i === step} aria-label={`View ${i + 1}`} onClick={() => go(i)} />)}</div>
       </header>
       <div className="field-box">

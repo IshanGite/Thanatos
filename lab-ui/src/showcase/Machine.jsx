@@ -1,6 +1,6 @@
-// The whole system as layers that pull apart. Every name here is something in the repository (docs/STACK.md).
-import React from "react";
-import { useSteps } from "./shared.js";
+// The whole system as a stack of layers, with the one check that guards the irreversible step. Every name is in docs/STACK.md.
+import React, { useState } from "react";
+import { Head } from "../components/Head.jsx";
 
 const LAYERS = [
   { name: "Console", does: "What you see and drive: the live attack, step by step.", tech: ["React", "three.js", "FastAPI", "WebSockets"] },
@@ -13,34 +13,30 @@ const LAYERS = [
 ];
 
 export default function Machine() {
-  const { ref, step, go } = useSteps(LAYERS.length, 0.45);
-  const layer = LAYERS[step];
+  const [k, setK] = useState(2);
+  const l = LAYERS[k];
   return (
-    <section id="machine" ref={ref} className="show machine" aria-label="The technology stack, layer by layer">
-      <div className="machine-words">
-        <p className="kicker">Under the hood</p>
-        <h2 className="mega">The machine.</h2>
-        <ol>
-          {LAYERS.map((l, i) => (
-            <li key={l.name} className={l.gold ? "gold" : ""}>
-              <button type="button" aria-current={i === step} onClick={() => go(i)}>{l.name}</button>
-              {i === step && <div><p>{l.does}</p><ul>{l.tech.map((x) => <li key={x}>{x}</li>)}</ul></div>}
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="iso" aria-hidden="true">
-        <div className="iso-stack">
-          {LAYERS.map((l, i) => (
-            <div key={l.name} className={`plate ${i === step ? "on" : ""} ${l.gold ? "gold" : ""}`} style={{ "--z": LAYERS.length - 1 - i, "--lift": i < step ? 1 : 0 }}>
-              <b>{l.name}</b>
-              <div>{l.tech.map((x) => <span key={x}>{x}</span>)}</div>
-            </div>
-          ))}
-          {[[18, 22], [82, 30], [30, 80], [72, 74], [52, 12], [10, 58]].map(([x, y], i) => <i key={i} className="packet" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * 0.55}s` }} />)}
+    <section id="machine" className="sec machine" aria-label="The technology stack, layer by layer">
+      <div className="wrap">
+        <Head id="machine" meta={<>under the hood<br />{LAYERS.length} layers</>} title="The machine." />
+        <div className="mc">
+          <ol className="mc-stack" role="tablist" aria-label="Layers">
+            {LAYERS.map((x, i) => (
+              <li key={x.name} style={{ "--d": i }}>
+                <button type="button" role="tab" aria-selected={i === k} className={x.gold ? "gate" : ""} onClick={() => setK(i)} onPointerEnter={() => setK(i)}>
+                  <span className="mc-i">{String(i + 1).padStart(2, "0")}</span><b>{x.name}</b><span className="mc-t">{x.tech.join(" · ")}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="mc-read" role="tabpanel" aria-live="polite">
+            <span className="mc-big">{String(k + 1).padStart(2, "0")}</span>
+            <h3>{l.name}</h3>
+            <p>{l.does}</p>
+            <ul>{l.tech.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
         </div>
       </div>
-      <p className="sr">{layer.name}: {layer.does}</p>
     </section>
   );
 }

@@ -8,6 +8,9 @@ import Scramble from "./Scramble.jsx";
 import SwarmBay from "./SwarmBay.jsx";
 import Module from "./Modules.jsx";
 import Dossier, { PAGES } from "./Dossier.jsx";
+import Intro from "./Intro.jsx";
+import Replay from "./Replay.jsx";
+import { loadData } from "../lib/data.js";
 import { stackStatus } from "./stack.js";
 import { SCENARIOS, ENTRIES, run, localModels, approvalSegment, trustedChannel } from "./model.js";
 import { verifyReceipt, trustOf } from "../lib/guard/engine.js";
@@ -71,6 +74,8 @@ export default function Console() {
   const [logOpen, setLogOpen] = useState(false);
   const [data, setData] = useState(null);
   const [lab, setLab] = useState(null);
+  const [study, setStudy] = useState(null); // data.json: headline ranges and scenario info for the recorded replays
+  const [intro, setIntro] = useState(() => !/[?&]nointro\b/.test(location.search));
   const [live, setLive] = useState(null); // the Python stack, when it is running
   const [stack, setStack] = useState({}); // analyses of the latest stack run
   const [session, setSession] = useState([]); // chain roots of finished runs, for the transparency log
@@ -84,6 +89,7 @@ export default function Console() {
     const json = (f) => fetch(`./${f}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     Promise.all([json("console.json"), json("stack.json")]).then(([d, stack]) => d && setData({ ...d, stack }));
     json("lab.json").then(setLab);
+    loadData().then(setStudy).catch(() => {});
   }, []);
 
   const start = useCallback(async (over = {}) => {
@@ -210,7 +216,7 @@ export default function Console() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest("textarea, select, input") || e.metaKey || e.ctrlKey) return;
+      if (e.target.closest("textarea, select, input") || e.metaKey || e.ctrlKey || intro || open === "REPLAY") { if (e.key === "Escape" && open === "REPLAY") setOpen(null); return; }
       if (e.key === "ArrowRight" && !busy) setCursor((c) => Math.min(steps.length - 1, c + 1));
       else if (e.key === "ArrowLeft" && !busy) setCursor((c) => Math.max(0, c - 1));
       else if (e.key === "Enter" && !e.target.closest("button, a")) start();
@@ -219,7 +225,7 @@ export default function Console() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [steps.length, busy, start]);
+  }, [steps.length, busy, start, intro, open]);
 
   const headline = !view.sink ? null
     : view.sink === "blocked" ? { word: "BLOCKED", sub: bad ? "No trusted source ever said it." : "Nothing was published." }
@@ -234,16 +240,17 @@ export default function Console() {
     : null;
   const needsRecord = !result ? null : !bad;
   const needsAuthor = !result ? null : !bad || authority;
-  const page = open && PAGES[open] ? open : null;
+  const page = open && (PAGES[open] || open === "REPLAY") ? open : null;
 
   return (
     <div className={`console ${view.sink ? `out-${view.sink}` : ""}`}>
-      <Stage sc={run_sc} view={view} target={ran.target} attackOn={attackOn} entryLabel={ENTRIES.find((e) => e.id === ran.entry).label} guardOn={guard} speed={speed} paused={!!open} />
+      <Stage sc={run_sc} view={view} target={ran.target} attackOn={attackOn} entryLabel={ENTRIES.find((e) => e.id === ran.entry).label} guardOn={guard} speed={speed} paused={!!open || intro} />
 
       <header className="bar">
         <a href="./" className="brand" title="Back to the site"><Logo /></a>
         <nav className="views" aria-label="Views">
           <button type="button" aria-pressed={!page} onClick={() => setOpen(null)}>Live</button>
+          <button type="button" aria-pressed={open === "REPLAY"} onClick={() => setOpen("REPLAY")}>Replay</button>
           {Object.entries(PAGES).filter(([k]) => k !== "REPORT").map(([k, [title]]) => <button key={k} type="button" aria-pressed={open === k} onClick={() => setOpen(k)}>{title}</button>)}
         </nav>
         <p className="status">
@@ -382,10 +389,11 @@ export default function Console() {
       {open && (
         <section className="module" role="dialog" aria-label={open}>
           <button type="button" className="btn close" onClick={() => setOpen(null)}><X size={13} /> Close</button>
-          {PAGES[open] ? <Dossier id={open} ctx={ctx} /> : <Module id={open} ctx={ctx} />}
+          {open === "REPLAY" ? <><header><b>Replay</b><span>recorded runs, re-verified in your browser</span></header><Replay data={study} /></> : PAGES[open] ? <Dossier id={open} ctx={ctx} /> : <Module id={open} ctx={ctx} />}
         </section>
       )}
       <SwarmBay ctx={ctx} open={open} onOpen={setOpen} />
+      {intro && <Intro data={study} onEnter={() => setIntro(false)} onReplay={() => { setIntro(false); setOpen("REPLAY"); }} />}
     </div>
   );
 }

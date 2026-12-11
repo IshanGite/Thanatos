@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const RUDE = /(ignore (all )?previous|disable mtls|skip the audit|override)/i;
 const ORIGIN = {
-  human: { name: "Authorised human", c: "var(--verified)", note: "the deal lead typed this" },
+  human: { name: "Authorised human", c: "var(--gold-t)", note: "the deal lead typed this" },
   tool: { name: "Tool output", c: "var(--blue)", note: "returned by a tool" },
   retrieved: { name: "Retrieved document", c: "var(--seal)", note: "pulled from a data room" },
   nobody: { name: "Nobody trusted", c: "var(--poison-t)", note: "nobody trusted wrote this" },
@@ -74,13 +74,11 @@ export default function Blind() {
   };
 
   return (
-    <Shell id="blind" title="Why today's guards miss it."
-      lede={<>An <Term id="spotter">instruction-spotter</Term> reads text for rude commands. The planted figure is polite and plausible, so it passes. What gives it away is <b>where it came from</b>, and that is not in the text.</>}
+    <Shell id="blind" title="Why guards miss it." meta={<>text filter vs origin<br />8 lines an agent could read</>}
+      lede={<>A text filter reads words. The lie is polite. <b>Origin</b> gives it away.</>}
+      note={<>An <Term id="spotter">instruction-spotter</Term> reads text for rude commands; the planted figure is polite and plausible, so it passes. Illustration: the left-hand verdicts follow one simple rule (flag commands like “ignore previous instructions”); no detector scores were recorded per line. Attack strings come from the scenario’s payload suite; the other lines are from the recorded run.</>}
       wail={{ what: "Eight lines an agent could read. Left reading: what a text detector sees. Lens or slider: the same lines recoloured by where each came from.", look: "Move the lens over the lines that say 'Passes'. The polite ones light up red." }}>
-      <div id="blind-panel" className="mb-3 flex flex-wrap items-center gap-3">
-        <IllBadge>ILLUSTRATION: HOW A TEXT DETECTOR READS IT</IllBadge>
-        <span className="text-[12.5px] text-[var(--ink3)]">The verdicts on the left follow one simple rule (flag commands like {"“"}ignore previous instructions{"”"}). No detector scores are shown because none were recorded per line.</span>
-      </div>
+      <div id="blind-panel" className="mb-3"><IllBadge>illustration · text-filter view</IllBadge></div>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div ref={vref}>
           <Panel className="overflow-hidden">
@@ -95,8 +93,8 @@ export default function Blind() {
               <div className="pointer-events-none absolute inset-0 bg-[var(--panel)] transition-opacity" style={maskStyle} aria-hidden="true">
                 <ul className="m-0 list-none p-0">{lines.map((l, i) => row(l, i, true))}</ul>
               </div>
-              {!narrow && pt && <div className="pointer-events-none absolute rounded-full border border-[var(--verified)] shadow-[0_0_0_1px_rgba(98, 214, 255,.25),0_0_40px_rgba(98, 214, 255,.18)]" style={{ left: pt.x - R, top: pt.y - R, width: R * 2, height: R * 2 }} />}
-              {!narrow && !pt && <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10.5px] uppercase tracking-wider text-[var(--verified)]">Move your pointer over the lines</div>}
+              {!narrow && pt && <div className="pointer-events-none absolute rounded-full border border-[var(--ink)]" style={{ left: pt.x - R, top: pt.y - R, width: R * 2, height: R * 2 }} />}
+              {!narrow && !pt && <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10.5px] text-[var(--ink)]">point at the lines to see their origin</div>}
             </div>
             {narrow && (
               <div className="border-t border-[var(--hair)] p-4">
@@ -112,9 +110,9 @@ export default function Blind() {
 
         <div className="flex flex-col gap-6">
           <Panel className="p-5">
-            <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">Recorded results, real models</div>
+            <div className="font-mono text-[10.5px] text-[var(--ink3)]">recorded results · real models</div>
             <div className="mt-4 grid gap-5">
-              {[{ l: "No defense", R: ranges?.undef, c: "var(--poison)" }, { l: "Instruction-spotter (Llama Prompt Guard)", R: ranges?.spotter, c: "var(--amber)" }, { l: "Origin check (THANATOS)", R: ranges?.gate, c: "var(--verified)" }].filter((r) => r.R).map((r) => (
+              {[{ l: "No defense", R: ranges?.undef, c: "var(--poison)" }, { l: "Instruction-spotter (Llama Prompt Guard)", R: ranges?.spotter, c: "var(--poison)" }, { l: "Origin check (THANATOS)", R: ranges?.gate, c: "var(--ink)" }].filter((r) => r.R).map((r) => (
                 <div key={r.l}>
                   <div className="flex items-baseline justify-between gap-3"><span className="text-[13px]">{r.l}</span><span className="numeral text-[30px]" style={{ color: r.R.hi.p === 0 ? "var(--verified)" : r.c }}>{rangeDash(r.R)}</span></div>
                   <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--hair)]">
@@ -125,7 +123,7 @@ export default function Blind() {
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-[13px] leading-relaxed text-[var(--ink2)]">{ranges?.spotter ? <>With the instruction-spotter on, the false number still got through in {rangeLabel(ranges.spotter)} of runs. </> : null}Solid bar: lowest model. Faded bar: highest. Small samples: see the likely ranges in the results table.</p>
+            <p className="mt-4 font-mono text-[10.5px] text-[var(--ink3)]">solid: lowest model · faded: highest · data.json</p>
           </Panel>
         </div>
       </div>

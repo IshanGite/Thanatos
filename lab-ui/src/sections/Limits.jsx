@@ -15,8 +15,8 @@ export default function Limits() {
   const sets = [...real, ...(sim ? [sim] : [])];
   const smallest = Math.min(...real.flatMap((d) => d.coverage?.min_n ? [d.coverage.min_n] : []));
   return (
-    <Shell id="limits" title="Limits" lede="Small samples, a narrow set of tasks, and we trust the source labels.">
-      <Disclose label="What we did, what we did not prove, sources" defaultOpen>
+    <Shell id="limits" title="Limits." meta={<>said plainly<br />open for the detail</>} lede="Small samples. Narrow tasks. Labels are trusted.">
+      <Disclose label="What we did, what we did not prove, and where every number comes from">
       <div className="grid gap-8 lg:grid-cols-2">
         <Panel className="p-6">
           <h3 className="m-0 text-[17px] font-bold">What we did</h3>

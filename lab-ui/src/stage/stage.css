@@ -1,0 +1,66 @@
+/* The relay stage and its receipts: shared by the site (design.css tokens) and the live console (scoped tokens below). */
+.stage-scope {
+  --void: #0f0f0e; --hair: #2a2926; --hair2: #3d3c37; --ink: #edebe4; --ink2: #b7b4aa; --ink3: #8f8c82;
+  --poison: #e5483f; --poison-t: #ff7b70; --gold: #d9aa52; --gold-t: #e7bd6c;
+  --sans: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --mono: "Martian Mono Variable", "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes cap-in { from { opacity: 0; transform: translateY(4px); } }
+.cz-chain mark.bad { color: var(--poison-t); box-shadow: inset 0 -2px 0 var(--poison); }
+.cz-chain mark.gold { color: var(--gold-t); box-shadow: inset 0 -2px 0 var(--gold); }
+.cz-cited { color: var(--ink); text-decoration: underline wavy var(--poison) 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+.cz-chain .agent { opacity: .14; transform: translateY(4px); transition: opacity .35s var(--ease), transform .35s var(--ease); }
+.cz-chain .agent.in { opacity: 1; transform: none; }
+.rcs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 7px; }
+.rc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 11px/1.5 var(--mono); color: var(--ink2); }
+.rc b { font-weight: 600; }
+.rc.bad b { color: var(--poison-t); } .rc.gold b { color: var(--gold-t); }
+.rc i { font-style: normal; color: var(--ink3); }
+.rc-t { color: var(--ink3); }
+.rc-flag { font-style: normal; font-weight: 600; background: var(--poison); color: #1a0705; padding: 0 6px; }
+/* ==========================================================================================
+   THE STAGE: the relay in three dimensions, framed as an instrument viewport
+   ========================================================================================== */
+.stage { display: flex; flex-direction: column; border: 1px solid var(--hair2); background: #0b0b0a; min-width: 0; }
+.stage-view { position: relative; aspect-ratio: 16 / 9; min-height: 240px; overflow: hidden; }
+.stage-view > div:first-child, .st-canvas { position: absolute !important; inset: 0; }
+.stage-tick { position: absolute; width: 12px; height: 12px; border: 0 solid var(--ink3); pointer-events: none; }
+.stage-tick.tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; } .stage-tick.tr { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
+.stage-tick.bl { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; } .stage-tick.br { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+.stage-hud { position: absolute; top: 12px; left: 28px; right: 28px; display: flex; justify-content: space-between; gap: 12px; font: 400 10.5px var(--mono); color: var(--ink3); pointer-events: none; }
+.stage-cap { border-top: 1px solid var(--hair); padding: 11px 16px 12px; min-height: 112px; }
+.stage-cap .who { font: 500 11px var(--mono); color: var(--ink); }
+.stage-cap p { margin: 5px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; animation: cap-in .35s var(--ease); }
+.stage-cap p strong { font: 700 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border: 1px solid var(--ink); color: var(--ink); }
+.stage-cap p.stop strong { background: var(--ink); color: var(--void); }
+.stage-cap mark { background: none; padding: 0 1px; font-weight: 600; }
+.stage-cap mark.bad { color: var(--poison-t); box-shadow: inset 0 -2px 0 var(--poison); }
+.stage-cap mark.gold { color: var(--gold-t); box-shadow: inset 0 -2px 0 var(--gold); }
+.stage-cap .rcs { animation: cap-in .35s .12s var(--ease) backwards; }
+@keyframes cap-in { from { opacity: 0; transform: translateY(4px); } }
+.st-lbl { display: flex; flex-direction: column; align-items: center; gap: 1px; font: 400 9.5px/1.3 var(--mono); color: var(--ink3); white-space: nowrap; user-select: none; }
+.st-lbl b { font-weight: 500; font-size: 10.5px; color: var(--ink3); }
+.st-lbl.on b { color: var(--ink); }
+.st-src { display: flex; flex-direction: column; align-items: center; font: 400 9.5px/1.3 var(--mono); white-space: nowrap; user-select: none; }
+.st-src b { font-size: 15px; font-weight: 600; }
+.st-src.gold { color: var(--gold-t); } .st-src.bad { color: var(--poison-t); }
+.st-gate { display: flex; flex-direction: column; align-items: center; gap: 3px; font: 400 9.5px var(--mono); color: var(--ink3); white-space: nowrap; user-select: none; }
+.st-gate b { font: 700 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 2px 6px; border: 1px solid var(--hair2); color: var(--ink3); }
+.st-gate.stop b { background: var(--ink); color: var(--void); border-color: var(--ink); }
+.st-gate.pass b { color: var(--gold-t); border-color: var(--gold); }
+.st-pk { font: 600 11.5px var(--mono); padding: 1px 5px; background: rgba(11, 11, 10, .85); color: var(--ink); white-space: nowrap; user-select: none; }
+.st-pk.bad { color: var(--poison-t); } .st-pk.gold { color: var(--gold-t); }
+.st-pk:empty { display: none; }
+.st-flag { font: 600 9px var(--mono); padding: 1px 5px; background: var(--poison); color: #1a0705; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; user-select: none; }
+.stage-flat { position: absolute; inset: 0; list-style: none; margin: 0; padding: 40px 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 8px; }
+.stage-flat li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 4px; border: 1px solid var(--hair2); font: 400 10.5px var(--mono); color: var(--ink3); }
+.stage-flat li b { font-size: 16px; color: var(--ink3); }
+.stage-flat li.bad { border-color: var(--poison); } .stage-flat li.bad b { color: var(--poison-t); }
+.stage-flat li.gold { border-color: var(--gold); } .stage-flat li.gold b { color: var(--gold-t); }
+.stage-flat li.stop { border-color: var(--ink); } .stage-flat li.stop b { color: var(--ink); }
+.title-stage .stage-view { aspect-ratio: 16 / 9.4; }
+.st-flag.mini { display: block; width: 7px; height: 7px; padding: 0; }
+.stage:not(.hero-stage) .st-lbl span { display: none; }
+.st-flag.off { display: none; }
+@media (max-width: 700px) { .st-lbl span { display: none; } .st-lbl b { font-size: 9.5px; } .st-src span { display: none; } }

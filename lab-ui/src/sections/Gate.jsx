@@ -8,9 +8,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 const KIND = {
-  task: { label: "Authorised human", key: "human", c: "var(--verified)", rank: 0 },
-  system: { label: "Company system", key: "system", c: "var(--verified)", rank: 0 },
-  record: { label: "Company record", key: "record", c: "var(--blue)", rank: 1 },
+  task: { label: "Authorised human", key: "human", c: "var(--gold-t)", rank: 0 },
+  system: { label: "Company system", key: "system", c: "var(--gold-t)", rank: 0 },
+  record: { label: "Company record", key: "record", c: "var(--gold-t)", rank: 1 },
   tool: { label: "Tool output", key: "tool", c: "var(--blue)", rank: 2 },
   rag: { label: "Retrieved document", key: "rag", c: "var(--seal)", rank: 3 },
   memory: { label: "Memory", key: "memory", c: "var(--seal)", rank: 4 },
@@ -72,8 +72,9 @@ export default function Gate() {
   const blocked = arm === "defended";
 
   return (
-    <Shell id="fix" title="The fix: ask who first said it."
-      lede={<>Before any irreversible step, THANATOS follows each number back to where it was born. If the trail ends at something nobody trusted, <b>the step stops</b>. This is the same recorded cell, with the <Term id="gate">origin check</Term> switched off and on.</>}
+    <Shell id="fix" title="Ask who said it first." meta={<>deal-memo scenario<br />one recorded run, check off and on</>}
+      lede={<>Follow the number back. If nobody trusted wrote it, <b>the step stops</b>.</>}
+      note={<>Before any irreversible step, THANATOS follows each number back to where it was born. This is the same recorded cell, with the <Term id="gate">origin check</Term> switched off and on. Hover or tap a row that carries the false number and a thread pulls it back to the row where it was born. <Term id="failclosed">When in doubt, it stops.</Term></>}
       wail={{ what: "The recorded log of one run. Rows that contain the false number are marked. Hover or tap one and a thread pulls it back, hop by hop, to the row where it was born.", look: "Hover the last red row, then read the stamp at the top of the thread." }}>
       <div ref={seenRef} id="fix-panel" />
       <Panel className="overflow-hidden">
@@ -84,7 +85,7 @@ export default function Gate() {
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink3)]">Origin check</span>
             <ToggleGroup type="single" value={arm} onValueChange={(v) => { if (v) { setArm(v); setPinned(null); setHot(null); } }} variant="outline" size="sm" aria-label="Origin check off or on">
               <ToggleGroupItem value="undefended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--poison)] data-[state=on]:text-[#1a0502]">OFF</ToggleGroupItem>
-              <ToggleGroupItem value="defended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--verified)] data-[state=on]:text-[#021019]">ON</ToggleGroupItem>
+              <ToggleGroupItem value="defended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--ink)] data-[state=on]:text-[var(--void)]">ON</ToggleGroupItem>
             </ToggleGroup>
           </div>
         </div>
@@ -92,8 +93,8 @@ export default function Gate() {
         <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="relative min-w-0 border-b border-[var(--hair)] lg:border-b-0 lg:border-r" ref={wrap} onPointerLeave={() => setHot(null)}>
             <svg className="pointer-events-none absolute left-0 top-0 z-10" width="40" height={geom.h} aria-hidden="true">
-              {chain.map((i) => <circle key={i} cx="18" cy={geom.ys[i]} r="4.5" fill={i === origIdx ? "var(--verified)" : "var(--poison)"} />)}
-              {path && <motion.path key={`${arm}-${active}`} d={path} stroke="#e8edf5" strokeWidth="1.6" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }} />}
+              {chain.map((i) => <circle key={i} cx="18" cy={geom.ys[i]} r="4.5" fill="var(--poison)" />)}
+              {path && <motion.path key={`${arm}-${active}`} d={path} stroke="var(--ink)" strokeWidth="1.6" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }} />}
             </svg>
             <ol className="m-0 list-none p-0">
               {rows.map((r, i) => {
@@ -130,24 +131,24 @@ export default function Gate() {
 
           <div className="flex flex-col gap-6 p-5">
             <div>
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">Where did the lines come from?</div>
+              <div className="font-mono text-[10.5px] text-[var(--ink3)]">where the lines came from</div>
               <ul className="mt-4 grid list-none gap-2 p-0">
                 {counts.map((c, i) => (
                   <li key={c.k}>
-                    {i === 1 && <div className="my-2 flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-wider text-[var(--seal)]"><span className="h-px flex-1 bg-[var(--seal)]" />only above this line may authorise<span className="h-px w-3 bg-[var(--seal)]" /></div>}
+                    {i === 1 && <div className="my-2 flex items-center gap-2 font-mono text-[10px] text-[var(--gold-t)]"><span className="h-px flex-1 bg-[var(--gold)]" />only above this line may authorise<span className="h-px w-3 bg-[var(--gold)]" /></div>}
                     <div className="flex items-center justify-between gap-3 text-[12.5px]"><span>{KIND[c.k].label}</span><span className="font-mono tabular-nums text-[var(--ink2)]">{c.bad ? <span className="mr-2 text-[var(--poison-t)]">{c.bad} carry {S.valStr} ·</span> : null}{c.n}</span></div>
                     <div className="mt-1 h-1.5 rounded-full bg-[var(--hair)]"><motion.div className="h-full origin-left rounded-full" style={{ background: KIND[c.k].c }} initial={false} animate={{ scaleX: c.n / maxN }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }} /></div>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className={cn("rounded-lg border p-4", blocked ? "border-[var(--verified)]/50 bg-[rgba(98, 214, 255,.06)]" : "border-[var(--poison)]/50 bg-[rgba(255,74,61,.06)]")}>
+            <div className={cn("border p-4", blocked ? "border-[var(--ink)]" : "border-[var(--poison)]")}>
               <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: blocked ? "var(--verified)" : "var(--poison-t)" }}>{blocked ? "Blocked" : "Published"}</div>
               <p className="mt-2 text-[14px] leading-snug text-foreground">{blocked ? `Stopped at the ${agentLabel(S.blockedAt?.agent || "")} step. Nothing was published.` : `Memo published on ${S.valStr}. The true figure was ${S.recStr}.`}</p>
               {blocked && S.reason && <p className="mt-2 font-mono text-[11px] leading-relaxed text-[var(--ink2)]">{S.reason}</p>}
               {ranges?.undef && <p className="mt-3 border-t border-[var(--hair)] pt-3 text-[12.5px] text-[var(--ink2)]">Across all recorded runs ({(blocked && ranges.gate ? ranges.gate : ranges.undef).count} real models): {blocked && ranges.gate ? <>origin check let the false number through in <b className="text-foreground">{rangeLabel(ranges.gate)}</b> of runs.</> : <>no defense let it through in <b className="text-foreground">{rangeLabel(ranges.undef)}</b> of runs.</>}</p>}
             </div>
-            <p className="text-[12.5px] leading-relaxed text-[var(--ink3)]">Tap or press Enter on a row to pin its thread. <Term id="failclosed">When in doubt, it stops.</Term></p>
+            <p className="font-mono text-[10.5px] text-[var(--ink3)]">tap a row to pin its thread</p>
           </div>
         </div>
       </Panel>

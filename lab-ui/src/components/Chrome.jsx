@@ -3,13 +3,11 @@ import { useLab } from "../lib/store.jsx";
 import { SECTIONS, scrollToId } from "../lib/sections.js";
 import { GLOSSARY } from "../lib/glossary.js";
 import { fmtN, realSets } from "../lib/data.js";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Kbd } from "./kit.jsx";
 import { Switch } from "@/components/ui/switch";
 import { useProf } from "../lib/prof.jsx";
 
@@ -45,19 +43,19 @@ export function TopBar() {
   const models = counted?.models ?? new Set(real.flatMap((d) => d.backends)).size;
   return (
     <header className="bar">
-      <a href="#relay" onClick={(e) => { e.preventDefault(); scrollToId("relay"); }} aria-label="THANATOS, back to top"><Logo /></a>
+      <a href="#relay" onClick={(e) => { e.preventDefault(); scrollToId("relay"); }} aria-label="THANATOS, back to top"><Logo size={24} /></a>
       <Tooltip>
-        <TooltipTrigger asChild><span className="badge real hide-s" tabIndex={0}><i />REAL MODEL RUNS · {fmtN(totalRuns)} · {models} models</span></TooltipTrigger>
+        <TooltipTrigger asChild><span className="badge real hide-s" tabIndex={0}><i />{fmtN(totalRuns)} real runs · {models} models</span></TooltipTrigger>
         <TooltipContent>Headline numbers come from real model runs. Simulated runs are shown separately and always labelled.</TooltipContent>
       </Tooltip>
       <span className="sp" />
-      <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-[var(--ink2)] transition-colors hover:text-foreground">
-        <Switch checked={on} onCheckedChange={setOn} aria-label="Professor mode" /><span className="hide-s">Professor mode</span>
+      <label className="barbtn hide-s" style={{ cursor: "pointer" }}>
+        <Switch checked={on} onCheckedChange={setOn} aria-label="Professor mode" /><span>Professor</span>
       </label>
-      <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setPresent(true)}>Present <Kbd>P</Kbd></Button>
-      <Button size="sm" className="bg-[var(--ink)] text-[#05070b] hover:bg-white" asChild><a href="./demo.html">Live demo</a></Button>
-      <Button size="sm" variant="outline" className="hide-s font-mono text-[11px] uppercase tracking-wider" onClick={() => setGlossary(true)}>Glossary <Kbd>G</Kbd></Button>
-      <Button size="sm" variant="outline" className="font-mono text-[11px] uppercase tracking-wider" onClick={() => setPalette(true)} aria-label="Search and jump">Search <Kbd className="hide-s">{"\u2318"}K</Kbd></Button>
+      <button type="button" className="barbtn hide-s" onClick={() => setPresent(true)}>Present <kbd>P</kbd></button>
+      <button type="button" className="barbtn hide-s" onClick={() => setGlossary(true)}>Glossary <kbd>G</kbd></button>
+      <button type="button" className="barbtn" onClick={() => setPalette(true)} aria-label="Search and jump">Search <kbd className="hide-s">{"\u2318"}K</kbd></button>
+      <a className="barbtn solid" href="./demo.html">Live console</a>
     </header>
   );
 }
