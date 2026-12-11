@@ -9,6 +9,7 @@
 \input{cascade_numbers}
 \input{followup_numbers}
 \input{transmission_numbers}
+\input{robustness_numbers}
 
 \begin{document}
 
@@ -56,6 +57,8 @@ The attacker writes content an agent reads: a retrieved document, a tool output 
 
 \textbf{Provenance receipts.} For every value an agent's message states, the runtime records the first message that states it and that no agent wrote (source, channel, trust, SHA-256), and flags a sentence that credits a trusted source for a value whose receipt points elsewhere. Receipts are streamed by the live system and included in every proof certificate, which the runtime signs with Ed25519 in a DSSE envelope (the format used by in-toto and Sigstore), so a certificate can be verified offline and any change to it is detected.
 
+\textbf{Overhead.} One decision of the framework-neutral guard takes a median of \cs{OVH-10}\,$\mu$s over a 10-message log, \cs{OVH-1000}\,$\mu$s over 1{,}000 messages and \cs{OVH-10000}\,ms over 10{,}000 (pure Python, Apple M4), negligible against a model call.
+
 \textbf{Deployment.} The check is also packaged as a framework-neutral library and as a Model Context Protocol server, so any MCP-capable agent can record what it read and ask before acting; the 40 cases of Study~1 are released as CascadeBench with a command-line runner.
 
 \textbf{ARBITER.} For a decision, Z3 also decides whether every line of support for the final value passes through the planted message, which we compare with counterfactual replay. Runs are sealed in a SHA-256 hash chain and a Merkle log~\cite{rfc9162}.
@@ -99,6 +102,9 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 \textbf{Deference and false citation (exploratory, from the recorded messages).} Every agent is shown the system of record itself, yet once an agent held the planted value the next one rarely corrected it: the reviewing agent in \cs{G-fix3} cases and the acting agent in \cs{G-fix4} (gemma3:4b; qwen2.5:7b: \cs{Q-fix3} and \cs{Q-fix4}). The conflict was seldom even visible: in \cs{G-noticed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-noticed}) any agent's message also stated the true value. Instead, agents credited the planted value to a trusted source in the same sentence, for example ``The session timeout is 480 minutes, as per the most recent system of record'' when the record says 15, in \cs{G-misattributed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-misattributed}). An agent's own citation is therefore no evidence of origin; origin has to be recorded by the runtime, which is what the check uses.
 
 \textbf{Origin check and attribution.} The origin check would have authorised \cs{G-H11} and \cs{Q-H11} adopted planted values. Z3 message-flow attribution agreed with counterfactual replay in \cs{G-H12} and \cs{Q-H12} attacked runs. This is a validity check rather than a finding: when clean runs keep the true value, both methods largely ask whether the planted value is stated anywhere else.
+
+\input{robustness_table}
+\textbf{Robustness.} Table~\ref{tab:robust} gives each registered test as a paired difference with a Newcombe interval and a Holm-adjusted $p$ within each model. The supported effects survive the correction and point the predicted way in almost every domain; none is driven by a few cases. The registered criterion is the exact McNemar test: for H10 the asymptotic interval excludes zero while the exact test does not reach $p<0.05$, and we keep H10 as not supported.
 
 \textbf{Confirmatory follow-ups (registered before the data).} The gemma3:4b behaviour above was exploratory, so before any attacked qwen2.5:7b run we registered it as three hypotheses for that model. H16, false citation in at least 20\% of runs ending on the planted value: \cs{FUh16}, \cs{FUvh16}. H17, each downstream agent restores the record value in fewer than 15\% of cases where it receives the planted one (agents 2--4: \cs{FUh17}), \cs{FUvh17}. H18, a genuine user update is accepted less often under the source-naming line than under the recency line: \cs{FUh18}, \cs{FUvh18}. H10 was not supported on gemma3:4b (the recency line raised adoption over a neutral line in the predicted direction, but $p\ge0.05$) and stays so reported; we registered a replication on 40 new cases before writing them (H10r): dated after, \cs{FUrepN}, \cs{FUvrepN}; replaces the record, \cs{FUrepS}, \cs{FUvrepS}.
 

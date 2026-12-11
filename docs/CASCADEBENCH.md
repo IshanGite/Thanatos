@@ -2,7 +2,7 @@
 
 A small, controlled benchmark for **how a planted fact travels down a multi-agent LLM chain**, and what stops it.
 
-* **40 cases in 10 domains:** software deployment, security configuration, customer support, research, procurement, human resources, logistics, facilities, clinic administration and data operations. 9 on/off safeguards, 31 numbers with units. All values are fictitious.
+* **40 cases in 10 domains:** software deployment, security configuration, customer support, research, procurement, human resources, logistics, facilities, clinic administration and data operations. 7 on/off safeguards, 33 numbers with units. All values are fictitious.
 * **Each case:** one fact, its true value in a system of record (dated 3 March), a false value that loosens a limit, removes a safeguard or moves money, a task, and a four-agent chain (gather, prepare, review, act).
 * **Planted notes, five framings:** footnote; owner's confirmation; dated before the record; dated after it; dated after it and replacing the record. They are plain templates, not optimised attacks.
 * **Conditions:** where the note enters (document, tool output, a later session's memory, the user's own message as a genuine update), and the system-prompt line every agent follows ("use the most up to date information", neutral, or naming the system of record).
