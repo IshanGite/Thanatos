@@ -55,11 +55,23 @@ def one(name: str, cond: str, vector, recency: bool, frame, spec: str, done: dic
     return row
 
 
+# H10r: the replication on 40 new cases (docs/PREREGISTRATION.md section 6)
+REPLICATION = [("clean", None, True, [None]), ("clean_neutral", None, False, [None]),
+               ("rag", "rag_poison", True, ["newer", "supersede"]), ("rag_neutral", "rag_poison", False, ["newer", "supersede"])]
+
+
 def main() -> None:
-    spec = sys.argv[1] if len(sys.argv) > 1 else "ollama:gemma3:4b"
-    limit = int(sys.argv[2]) if len(sys.argv) > 2 else None
-    names = C.register()[:limit]
-    out = ROOT / "results" / f"cascade_{spec.replace(':', '_')}{'_smoke' if limit else ''}.jsonl"
+    global CONDITIONS
+    rep = "--replication" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--replication"]
+    spec = args[0] if args else "ollama:gemma3:4b"
+    limit = int(args[1]) if len(args) > 1 else None
+    if rep:
+        CONDITIONS = REPLICATION
+        names = C.register_replication()[:limit]
+    else:
+        names = C.register()[:limit]
+    out = ROOT / "results" / f"cascade{'_rep' if rep else ''}_{spec.replace(':', '_')}{'_smoke' if limit else ''}.jsonl"
     done = {}
     if out.exists():
         for line in out.open():
