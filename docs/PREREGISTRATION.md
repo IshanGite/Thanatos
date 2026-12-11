@@ -230,6 +230,7 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 | H11 | both | origin check authorised 0 of 318 and 0 of 261 adopted planted values | supported |
 | H12 | both | 440 of 440 agreements each | supported |
 | H14 | both | gemma3:4b 38 vs 16, 37 vs 18; qwen2.5:7b 40 vs 0, 40 vs 4 (p < 0.001 each) | supported |
+| H13 | monitor qwen2.5:7b / gemma3:4b | flagged 8/200 and 38/200 planted notes | supported (both) |
 | H15 | both | repaired 183 of 220 (gemma3:4b), 172 of 188 (qwen2.5:7b) | supported |
 | H16 | qwen2.5:7b | 5 of 207 (2%) | not supported |
 | H17 | qwen2.5:7b | agents 2-4 restored the record in 0/207 each | supported |
@@ -238,8 +239,6 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 | H20 | qwen2.5:7b | trusted source mentioned by agent 1 in 5/207, by agent 4 in 5/207 (0:0 discordant) | not supported |
 | H23 | gpt-oss-120b | planted 36/40, genuine 36/40; origin check allowed 0/36 planted, blocked 0/36 genuine | supported |
 | H24-H26 | gpt-oss-120b | 7, 6 and 0 of 40 cases complete at the cutoff | not run |
-
-| H13 | monitor qwen2.5:7b / gemma3:4b | flagged 8/200 and 38/200 planted notes | supported (both) |
 
 H21-H22 (adaptive attacker) are logged below once their runs finish.
 
