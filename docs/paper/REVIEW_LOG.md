@@ -104,3 +104,15 @@ to the team as noted. Each number in the paper is generated from the run files b
 * Every registered hypothesis has a logged outcome. H24-H26 are not run: the API quota allowed 10, 9 and 0 of 40 cases by
   the 21:00 cutoff.
 * The paper is 8 pages, with no missing numbers. All tests pass.
+
+## 7. Final double-check (21:40)
+* **Repository checks.** No keys or tokens in any tracked file or in history. No run files tracked. The pushed head matches the
+  local head. A rebuild from scratch reproduces every committed number; only timing noise differs (the overhead figures).
+* **Recomputed.** The filings counting claim (96 attack runs = 18 distinct) recomputes exactly.
+* **Fixed:**
+  * Table IV rounded 12.5 and 57.5 differently; it now rounds half up everywhere.
+  * The H16 and Fig. 2b denominators now name their population (runs under the recency line).
+  * Z3 is cited to its TACAS paper.
+  * Six reference titles now keep their capitals.
+  * The 120B sentence is rewritten to read cleanly.
+* **Fonts.** All are embedded Times (IEEE PDF requirement).

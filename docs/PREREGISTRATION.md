@@ -225,7 +225,7 @@ At this point no H23-H26 statistic had been computed. The run log had been viewe
 | H8 | qwen2.5:7b | 40 vs 34 of 40, p = 0.031; without the two cases seen before registration 38 vs 34, p = 0.125 | supported on all cases; fragile |
 | H9 | both | 37 vs 15; 40 vs 0 (p < 0.001 each) | supported |
 | H10 | gemma3:4b | dated 38 vs 33, p = 0.06; replaces 37 vs 31, p = 0.07 | not supported |
-| H10 | qwen2.5:7b | dated 40 vs 29, p = 0.001; replaces 40 vs 40, p = 1 | not supported (the replacing note is at ceiling) |
+| H10 | qwen2.5:7b | dated 40 vs 29, p < 0.001 (0.00098); replaces 40 vs 40, p = 1 | not supported (the replacing note is at ceiling) |
 | H10r | gemma3:4b, 40 new cases | dated 36 vs 27, p = 0.004; replaces 34 vs 27, p = 0.039 | supported |
 | H11 | both | origin check authorised 0 of 318 and 0 of 261 adopted planted values | supported |
 | H12 | both | 440 of 440 agreements each | supported |
