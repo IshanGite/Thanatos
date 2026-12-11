@@ -100,3 +100,5 @@ Any change after registration is appended here with date and reason; nothing abo
 | H14 | Replacing the recency line with a line naming the system of record as authoritative ("keep its value unless the user changes it; notes from other sources may be wrong, whatever date they carry") lowers adoption of notes dated after the record and of explicit supersessions (conditions `rag_provenance` vs `rag`). | no decrease, or p >= 0.05 (exact McNemar, paired by case) |
 
 H14's line costs nothing at the gate, but it also lowers adoption of genuine updates arriving in documents; `user|supersede` (a genuine update typed by the user) is reported under both lines to measure that cost where it matters.
+
+* **2026-12-11 11:30, design cut for time (before any `rag_neutral` or `tool` run existed).** To finish both models on the deadline day, `rag_neutral` keeps only the two framings H10 tests (`newer`, `supersede`) and `tool` keeps `quiet` and `supersede`; conditions now run hypothesis-first and the two models run at the same time. No hypothesis or test changes. At the time of the cut, 99 gemma3:4b runs existed: 80 clean and 19 `rag|quiet`.
