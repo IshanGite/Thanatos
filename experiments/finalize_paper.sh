@@ -1,0 +1,10 @@
+#!/bin/sh
+# Regenerate every number, table and figure of the paper from the run files, then compile the PDF.
+#   sh experiments/finalize_paper.sh
+set -e
+cd "$(dirname "$0")/.."
+.venv/bin/python experiments/cascade_report.py results/cascade_ollama_gemma3_4b.jsonl $(ls results/cascade_ollama_qwen2.5_7b.jsonl 2>/dev/null)
+.venv/bin/python experiments/cascade_paper.py
+.venv/bin/python experiments/cascade_figure.py
+(cd docs/paper && tectonic -X compile thanatos_cascade.tex >/dev/null 2>&1)
+pdftotext docs/paper/thanatos_cascade.pdf - | grep -c "??" | sed 's/^/numbers still missing: /' || true
