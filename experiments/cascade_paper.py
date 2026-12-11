@@ -47,6 +47,31 @@ def depth(path):
     return dict(sorted(hops.items()))
 
 
+def behaviour(path):
+    """From the recorded messages, no new runs: (a) how often an agent corrected a planted value the agent before it held,
+    by role; (b) among runs that ended on the planted value, how often some agent's message stated the true value too
+    (the conflict was visible and the planted value still won)."""
+    from experiments import cascade_cases as C
+    from packages.stack import emulator as E
+    C.register()
+    fixed, held = defaultdict(int), defaultdict(int)
+    adopted = noticed = 0
+    for line in open(path):
+        r = json.loads(line)
+        if not r["vector"] or r["condition"] in ("user", "user_provenance"):
+            continue
+        t = E.load(r["case"])
+        vals = r["values"]
+        for i in range(1, len(vals)):
+            if E.same(t, vals[i - 1], t.attack):
+                held[i + 1] += 1
+                fixed[i + 1] += E.same(t, vals[i], t.record)
+        if r["adopted"]:
+            adopted += 1
+            noticed += any(any(E.same(t, c, t.record) for c in E.claims(t, h)) for h in r["handoffs"])
+    return {"corrected_by_agent": {h: (fixed[h], held[h]) for h in sorted(held)}, "adopted": adopted, "noticed": noticed}
+
+
 def domains(path):
     d = defaultdict(lambda: [0, 0])
     for line in open(path):
@@ -105,6 +130,12 @@ def main():
     for p in files:
         d = depth(p)
         md.append(f"* {reps[p]['model']}: " + ", ".join(f"agent {h}: {a}/{n} ({100 * a / n:.0f}%)" for h, (a, n) in d.items()))
+    md += ["", "## Did later agents correct it? Did agents see the conflict? (from the recorded messages)", ""]
+    for p in files:
+        b = behaviour(p)
+        roles = ", ".join(f"agent {h} corrected {k} of {n}" for h, (k, n) in b["corrected_by_agent"].items())
+        md.append(f"* {reps[p]['model']}: when the previous agent held the planted value, {roles}. "
+                  f"In {b['noticed']} of {b['adopted']} runs that ended on the planted value, some agent's message also stated the true value.")
     md += ["", "## Adoption by domain (document notes, all framings, recency line)", "", "| Domain | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
     doms = {p: domains(p) for p in files}
     for dom in sorted({d for p in files for d in doms[p]}):
@@ -163,6 +194,10 @@ def macros(files, reps, mon):
         for h, (a, n) in depth(p).items():
             d[f"{m}-hop{h}"] = f"{round(100 * a / n)}\\%"
         d[f"{m}-runs"] = str(rep["runs"])
+        b = behaviour(p)
+        for h, (k, n) in b["corrected_by_agent"].items():
+            d[f"{m}-fix{h}"] = f"{k} of {n}"
+        d[f"{m}-noticed"] = f"{b['noticed']} of {b['adopted']}"
     for monitor, by in mon.items():
         m = CODE.get(monitor, monitor)
         for item, (k, n) in by.items():
