@@ -134,3 +134,7 @@ pushed; same ten domains, four per domain, same templates and framings). gemma3:
 after" and "replaces the record", one run per case at temperature 0, exact McNemar paired by case. H10r holds for a framing if
 A > B and p < 0.05 on the new cases alone. A pooled 80-case analysis is reported only as secondary and labelled as such, because
 adding cases after seeing a p-value inflates the false-positive rate.
+
+*Correction to section 6, 2026-12-11 13:40:* "no qwen cascade data exists yet" is not exact. Five qwen2.5:7b runs existed from a
+start stopped earlier that day, all in the no-attack condition (devops.mtls, devops.disk, devops.audit, devops.replicas,
+security.mfa; none adopted anything). No attacked qwen2.5:7b run, and so no data bearing on H16-H18, existed at registration.

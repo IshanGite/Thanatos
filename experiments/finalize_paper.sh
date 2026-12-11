@@ -8,5 +8,6 @@ cd "$(dirname "$0")/.."
 .venv/bin/python experiments/cascade_figure.py
 .venv/bin/python -m packages.stack.verify > /dev/null
 .venv/bin/python experiments/export_cascade_ui.py
+.venv/bin/python experiments/followups.py > /dev/null
 (cd docs/paper && tectonic -X compile thanatos_cascade.tex >/dev/null 2>&1)
 pdftotext docs/paper/thanatos_cascade.pdf - | grep -c "??" | sed 's/^/numbers still missing: /' || true

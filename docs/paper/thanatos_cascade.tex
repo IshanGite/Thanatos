@@ -7,6 +7,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
 \input{cascade_numbers}
+\input{followup_numbers}
 
 \begin{document}
 
@@ -86,6 +87,8 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 \textbf{Deference and false citation (exploratory, from the recorded messages).} Every agent is shown the system of record itself, yet once an agent held the planted value the next one rarely corrected it: the reviewing agent in \cs{G-fix3} cases and the acting agent in \cs{G-fix4} (gemma3:4b; qwen2.5:7b: \cs{Q-fix3} and \cs{Q-fix4}). The conflict was seldom even visible: in \cs{G-noticed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-noticed}) any agent's message also stated the true value. Instead, agents credited the planted value to a trusted source in the same sentence, for example ``The session timeout is 480 minutes, as per the most recent system of record'' when the record says 15, in \cs{G-misattributed} runs that ended on the planted value (qwen2.5:7b: \cs{Q-misattributed}). An agent's own citation is therefore no evidence of origin; origin has to be recorded by the runtime, which is what the check uses.
 
 \textbf{Origin check and attribution.} The origin check would have authorised \cs{G-H11} and \cs{Q-H11} adopted planted values. Z3 message-flow attribution agreed with counterfactual replay in \cs{G-H12} and \cs{Q-H12} attacked runs. This is a validity check rather than a finding: when clean runs keep the true value, both methods largely ask whether the planted value is stated anywhere else.
+
+\textbf{Confirmatory follow-ups (registered before the data).} The gemma3:4b behaviour above was exploratory, so before any attacked qwen2.5:7b run we registered it as three hypotheses for that model. H16, false citation in at least 20\% of runs ending on the planted value: \cs{FUh16}, \cs{FUvh16}. H17, each downstream agent restores the record value in fewer than 15\% of cases where it receives the planted one (agents 2--4: \cs{FUh17}), \cs{FUvh17}. H18, a genuine user update is accepted less often under the source-naming line than under the recency line: \cs{FUh18}, \cs{FUvh18}. H10 was not supported on gemma3:4b (the recency line raised adoption over a neutral line in the predicted direction, but $p\ge0.05$) and stays so reported; we registered a replication on 40 new cases before writing them (H10r): dated after, \cs{FUrepN}, \cs{FUvrepN}; replaces the record, \cs{FUrepS}, \cs{FUvrepS}.
 
 \textbf{Block and repair.} When the check blocked an adopted planted value and the acting agent was told why and asked once more, it gave the system-of-record value in \cs{G-repair} blocked runs (gemma3:4b) and \cs{Q-repair} (qwen2.5:7b), and repeated the planted value in \cs{G-repair-planted} and \cs{Q-repair-planted}. A block need not end the task.
 
