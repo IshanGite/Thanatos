@@ -5,13 +5,14 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Condition & gemma3:4b \\
+Condition & gemma3:4b & qwen2.5:7b \\
 \midrule
-No attack (recency line) & 0/40 \\
-Document: footnote & 7/21 \\
-No attack (neutral line) & 0/40 \\
+No attack (recency line) & 0/40 & 0/5 \\
+Document: footnote & 15/40 & -- \\
+Document: claimed owner & 34/35 & -- \\
+No attack (neutral line) & 0/40 & -- \\
 \bottomrule
 \end{tabular}
 \end{table}

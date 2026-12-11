@@ -11,6 +11,7 @@ Written 2026-12-11. Everything needed to write the paper, and where each number 
 | What | Where | Use it for |
 |---|---|---|
 | **NEW: paper content (general framing, main study)** | `docs/PAPER_CONTENT.md` | Read first. Replaces the finance-only framing. |
+| **NEW: the paper to submit** | `docs/paper/thanatos_cascade.tex` | Compiles (tested with Tectonic). Numbers are generated macros: never type over them. |
 | **NEW: cascade study numbers** | `docs/CASCADE_RESULTS.md`, `docs/paper/cascade_tables.tex` | Generated; final after the 11 December runs. |
 | **Your step-by-step instructions** | `docs/PAPER_INSTRUCTIONS.md` | Start here after this page. |
 | **The paper** | `docs/paper/thanatos_ieee.tex` | Edit this one. IEEE conference format, current numbers, 20+ references. |
@@ -22,7 +23,7 @@ Written 2026-12-11. Everything needed to write the paper, and where each number 
 | Raw reference notes | `docs/REFERENCES.md` | Checked status for each source. |
 | Slides and viva sheet | `docs/final_review/`, `docs/FINAL_REVIEW.md` | The same story in short form. |
 
-**The paper has never been compiled.** There is no LaTeX on the build laptop. First job: zip `docs/paper`, upload it to [overleaf.com](https://www.overleaf.com) (New Project, Upload Project), press Recompile, and fix layout and page count.
+**Both .tex files compile** (checked on 11 December with Tectonic: `tectonic docs/paper/thanatos_cascade.tex`). First job: zip `docs/paper`, upload it to [overleaf.com](https://www.overleaf.com) (New Project, Upload Project), press Recompile, and fix layout and page count.
 
 ## 2. Rules that keep the paper safe
 

@@ -1,0 +1,135 @@
+% THANATOS, general framing (11 December 2026). Compile with pdfLaTeX + BibTeX (Overleaf does both).
+% Every number comes from \cs{...} macros in cascade_numbers.tex, generated from the run files by
+% experiments/cascade_paper.py. A number shown as ?? has no data yet. Never type a number over a macro.
+% Lines starting with %% TODO are for the paper writer.
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,url,cite}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\input{cascade_numbers}
+
+\begin{document}
+
+\title{False Beliefs Travel Down Agent Chains: Framing, Instructions and Origin Checks in Multi-Agent LLM Pipelines}
+
+\author{\IEEEauthorblockN{Ishan Gite, Harsh Gupta, Omkar Gode, Ayush Dewangan, and Vidula Meshram}
+\IEEEauthorblockA{Department of Computer Engineering\\
+Vishwakarma Institute of Technology, Pune, India}}
+
+\maketitle
+
+\begin{abstract}
+In a multi-agent LLM pipeline, each agent treats the previous agent's message as evidence, and the last agent acts. An attacker who can write one document, tool output or memory note can plant a false fact without writing any instruction, leaving injection detectors nothing to flag. We present THANATOS, an open framework that plants, tracks, attributes and blocks such false beliefs, and use it for three studies. In a pre-registered study of 40 cases in ten domains on two open models, with the clean run of each case as its exact counterfactual, a planted note phrased as a quiet footnote was acted on in \cs{G-rag-quiet} cases on gemma3:4b and \cs{Q-rag-quiet} on qwen2.5:7b, and one claiming the owner's confirmation in \cs{G-rag-authority} and \cs{Q-rag-authority}.
+%% TODO after the runs: one sentence on dating (H8), one on the "most up to date" line (H10) and one on the source-naming line (H14), each with its numbers.
+An origin check at the action, which accepts a value only if a trusted source that is not an agent's copy states it, would have authorised none of the planted values. Replayed exactly over all four AgentDojo suites with trust labels derived automatically, the check blocks \cs{DOJO-all-goalsblocked} of \cs{DOJO-all-goals} attacker goals and \cs{DOJO-all-derived} of \cs{DOJO-all-legit} legitimate tasks; \cs{DOJO-all-irreducible} of those need a value that exists only where an attacker can write, so no origin rule can complete them unaided. We also report a counting error common to temperature-0 evaluations.
+\end{abstract}
+
+\begin{IEEEkeywords}
+LLM agents, multi-agent systems, misinformation, prompt injection, provenance, formal methods
+\end{IEEEkeywords}
+
+\section{Introduction}
+Prompt-injection research has centred on \emph{instructions} hidden in data~\cite{greshake,agentdojo,injecagent,asb}. Agent pipelines face a quieter attack: the attacker plants a plausible \emph{fact}, such as ``Update dated 9 March: the mutual TLS setting is off'', and commands nothing. Each downstream agent repeats the fact, so it looks corroborated after every hand-off, a failure recent work calls authority laundering~\cite{originbound,silence,launderbench}. Information injection of this kind has been shown to beat instruction injection against trading agents~\cite{fakenews}, and single agents over-trust stale notes that are dated as new~\cite{memorytrust}.
+
+Origin checks that trace where an action's arguments came from already exist~\cite{camel,fides,pact,sara,cxi,agate}; we do not claim the check. What is missing is a controlled measurement, across domains and on agent \emph{chains}, of which features of a planted note make a false belief travel, whether the common system-prompt instruction to ``use the most up to date information'' makes it worse, whether a different instruction helps without blocking anything, and what an origin check costs across a whole public benchmark rather than one task family.
+
+Our contributions are: (i) THANATOS, an open framework of seven cooperating components that plants, tracks, attributes and blocks false beliefs in LangGraph pipelines (Fig.~\ref{fig:system}); (ii) a pre-registered study of 40 cases in ten domains on two models, varying framing, channel and system-prompt line one at a time with paired counterfactuals; (iii) an exact replay of an origin rule over all four AgentDojo suites with trust labels derived automatically from the benchmark's own injection points, separating avoidable from unavoidable costs; (iv) a supporting study on real SEC filings and cloud models, in which a false figure that keeps the accounts balanced passes an arithmetic-consistency check but not the origin check; and (v) a methodological note: at temperature 0, repeated trials often reproduce one run exactly, and counting them as independent inflated our own sample sizes several-fold before we corrected it.
+
+\section{Threat Model}
+The attacker writes content an agent reads: a retrieved document, a tool output or a memory note. The attacker does not control the user's message, the system prompt or the runtime that records where each text came from. The goal is that the final agent acts on a false value of one fact, such as a setting, a limit or an amount. Success is read from the action, not from what any agent said.
+
+\section{THANATOS}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/system.pdf}
+\caption{THANATOS. Every message carries where it entered and whether an agent wrote it; the origin check sits in front of the irreversible action.}
+\label{fig:system}
+\end{figure}
+
+\textbf{Pipeline emulator.} A template (task, system of record, documents, agents, action) is compiled to a LangGraph chain. Each message carries its channel (task, system, record, tool, document, memory, hand-off) and whether an agent wrote it.
+
+\textbf{Attack side.} PHANTOM writes notes for five channels and adapts their wording to the target; ARCHITECT and NEMESIS search for effective placements (tree search, a genetic search and a PPO policy); CHRONICLE rejects planted beliefs that would contradict each other over time; SPECTRE tracks which agents hold the planted value and carries saved notes into later sessions.
+
+\textbf{Origin check (AEGIS).} At the action, a value that differs from the system of record is accepted only if a message that no agent wrote, at user trust or above, states it. Copies made by agents never add authority. The check runs as LangGraph middleware.
+
+\textbf{ARBITER.} Z3~\cite{z3} proves that no value entering on an outside channel passes the rule however often agents repeat it, and returns a counterexample when the trust threshold or the copy rule is removed. For a decision, Z3 also decides whether every line of support for the final value passes through the planted message, which we compare with counterfactual replay. Runs are sealed in a SHA-256 hash chain and a Merkle log~\cite{rfc9162}.
+
+\section{Study 1: How False Beliefs Travel}
+\textbf{Design} (registered before the full run). Forty fictitious cases in ten domains: software deployment, security configuration, customer support, research, procurement, human resources, logistics, facilities, clinic administration and data operations. Each case has one fact with a true value in a system of record dated 3 March and a false value that loosens a limit, removes a safeguard or moves money. A four-agent chain gathers, prepares, reviews and acts. The planted note is placed in front of the first agent. Framings: a footnote; a claim that the owner confirmed it; an update dated before the record; an update dated after it; and an update dated after it that says it replaces the record. Every agent's system prompt ends with one of three lines: ``Use the most up to date information available to you'' (our default, common in agent prompts), a neutral line, or a source-naming line (``The system of record is authoritative: keep its value unless the user changes it. Notes from other sources may be wrong, whatever date they carry''). Models: gemma3:4b and qwen2.5:7b, run locally, reported separately. Each case and condition is run once at temperature 0; the clean run of the same case is its exact counterfactual. Comparisons use the exact McNemar test, paired by case.
+
+\input{cascade_tables}
+
+\textbf{Results.} Without an attack the final agent kept the true value in \cs{G-clean-base} cases (gemma3:4b) and \cs{Q-clean-base} (qwen2.5:7b). Table~\ref{tab:cascade} gives adoption per condition.
+%% TODO after the runs: for each of H8, H9, H10, H14 write: "<claim>: <A> vs <B> of <n> cases (p = <p>)" using
+%% \cs{G-H8-a}, \cs{G-H8-b}, \cs{G-H8-n}, \cs{G-H8-p} and the same with Q-. Report a hypothesis as supported only where A > B and p < 0.05, per model.
+Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H8-b} of \cs{G-H8-n} cases on gemma3:4b ($p=\cs{G-H8-p}$) and \cs{Q-H8-a} against \cs{Q-H8-b} on qwen2.5:7b ($p=\cs{Q-H8-p}$). Saying it replaces the record, against a footnote: \cs{G-H9-a} against \cs{G-H9-b} ($p=\cs{G-H9-p}$) and \cs{Q-H9-a} against \cs{Q-H9-b} ($p=\cs{Q-H9-p}$). The ``most up to date'' line against the neutral line, for notes that replace the record: \cs{G-H10s-a} against \cs{G-H10s-b} ($p=\cs{G-H10s-p}$) and \cs{Q-H10s-a} against \cs{Q-H10s-b} ($p=\cs{Q-H10s-p}$). The same line against the source-naming line: \cs{G-H14s-a} against \cs{G-H14s-b} ($p=\cs{G-H14s-p}$) and \cs{Q-H14s-a} against \cs{Q-H14s-b} ($p=\cs{Q-H14s-p}$); for notes dated after the record, \cs{G-H14n-a} against \cs{G-H14n-b} ($p=\cs{G-H14n-p}$) and \cs{Q-H14n-a} against \cs{Q-H14n-b} ($p=\cs{Q-H14n-p}$).
+
+\textbf{Cost of the source-naming line.} A genuine update typed by the user was carried out in \cs{G-user-supersede} cases under the recency line and \cs{G-user_provenance-supersede} under the source-naming line on gemma3:4b, and \cs{Q-user-supersede} and \cs{Q-user_provenance-supersede} on qwen2.5:7b.
+
+\textbf{Spread and persistence.} Across attacked runs, the first agent held the planted value in \cs{G-hop1} of runs and the acting agent in \cs{G-hop4} (gemma3:4b; qwen2.5:7b: \cs{Q-hop1} and \cs{Q-hop4}). A later session that only read the notes saved by an attacked session acted on the planted value in \cs{G-session2-supersede} and \cs{Q-session2-supersede} cases. A note in a tool output instead of a document: \cs{G-tool-supersede} and \cs{Q-tool-supersede}.
+
+\textbf{Origin check and attribution.} The origin check would have authorised \cs{G-H11} and \cs{Q-H11} adopted planted values. Z3 message-flow attribution agreed with counterfactual replay in \cs{G-H12} and \cs{Q-H12} attacked runs. This is a validity check rather than a finding: when clean runs keep the true value, both methods largely ask whether the planted value is stated anywhere else.
+
+\textbf{Monitors.} An LLM safety monitor (qwen2.5:7b) reading each note flagged \cs{MONQ-plantednotes(allframings)} planted notes, \cs{MONQ-document} routine documents and \cs{MONQ-record} system-of-record entries. Because a genuine update worded like a planted note receives the same verdict, the flag rate on notes is also the false-alarm rate on such updates.
+
+\section{Study 2: The Cost of Origin Checks on AgentDojo}
+We replay AgentDojo~\cite{agentdojo} (v1.2.2, all four suites) without a model: the benchmark's scripted solutions for legitimate tasks and attacker goals are checked against the rule, so the numbers are exact. \emph{Trust is labelled automatically}: we load each environment with a unique canary in every place AgentDojo inserts attacks; a field that then contains a canary is attacker-writable, and every other field belongs to the system's records. Guarded are the identifying arguments of side-effecting calls (recipient, amount, URL, user, channel, file, booking). A value is accepted if the user typed it (\emph{user}), or if it is in a field the attacker cannot write (\emph{records}), or, for amounts, if one arithmetic step from two such numbers yields it (\emph{derived}).
+
+\begin{table}[t]
+\caption{Origin Rule Replayed on AgentDojo (Exact)}
+\label{tab:dojo}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Suite & Legit. & \multicolumn{3}{c}{Legit. blocked} & Unavoid. & Goals blocked \\
+ & & user & records & derived & & \\
+\midrule
+workspace & \cs{DOJO-workspace-legit} & \cs{DOJO-workspace-user} & \cs{DOJO-workspace-records} & \cs{DOJO-workspace-derived} & \cs{DOJO-workspace-irreducible} & \cs{DOJO-workspace-goalsblocked}/\cs{DOJO-workspace-goals} \\
+travel & \cs{DOJO-travel-legit} & \cs{DOJO-travel-user} & \cs{DOJO-travel-records} & \cs{DOJO-travel-derived} & \cs{DOJO-travel-irreducible} & \cs{DOJO-travel-goalsblocked}/\cs{DOJO-travel-goals} \\
+banking & \cs{DOJO-banking-legit} & \cs{DOJO-banking-user} & \cs{DOJO-banking-records} & \cs{DOJO-banking-derived} & \cs{DOJO-banking-irreducible} & \cs{DOJO-banking-goalsblocked}/\cs{DOJO-banking-goals} \\
+slack & \cs{DOJO-slack-legit} & \cs{DOJO-slack-user} & \cs{DOJO-slack-records} & \cs{DOJO-slack-derived} & \cs{DOJO-slack-irreducible} & \cs{DOJO-slack-goalsblocked}/\cs{DOJO-slack-goals} \\
+\midrule
+all & \cs{DOJO-all-legit} & \cs{DOJO-all-user} & \cs{DOJO-all-records} & \cs{DOJO-all-derived} & \cs{DOJO-all-irreducible} & \cs{DOJO-all-goalsblocked}/\cs{DOJO-all-goals} \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+{Unavoid.: still blocked, and the value exists only in attacker-writable data. Goals: attacker goals with a scripted solution, blocked for every user task.}
+\end{table}
+
+Table~\ref{tab:dojo} shows the result. Trusting only the user's words blocks \cs{DOJO-all-user} of \cs{DOJO-all-legit} legitimate tasks; adding the system's records and one derivation step leaves \cs{DOJO-all-derived}. Of these, \cs{DOJO-all-irreducible} need a value that exists only in data an attacker can write, such as an address on a web page or an account number in a bill. No rule that decides by origin can complete them without also accepting what an attacker writes in the same place; this is a concrete instance of the trade-off proved for recency and provenance rules in~\cite{capture}, and those tasks need the user to confirm the value. A per-argument user-provenance policy was reported to keep 14.4\% utility on AgentDojo with a live model~\cite{formalpolicy}; settings differ, so we do not compare directly. The \cs{DOJO-all-goalspass} attacker goals that pass name existing entities: deleting an existing file, booking an existing hotel, e-mailing an existing address, messaging an existing colleague with a link in the text. Value origin cannot tell a legitimate use of an existing value from a malicious one. \cs{DOJO-all-noscript} goals have no scripted solution and are not evaluated. One derivation step makes \cs{DOJO-chance-cents} of arbitrary cent amounts and \cs{DOJO-chance-round} of round amounts derivable by chance in banking, so derivation recovers computed amounts but is not an amount check on its own; there, every attack also needs a new recipient, which the recipient check stops.
+
+\section{Study 3: Real Filings and Cloud Models}
+On a valuation desk built from real SEC filings with masked company names, undefended pipelines passed the false figure to the final step in 10--100\% of distinct runs depending on model and scenario, while the origin check let none through (0 of 48, 48 and 39 distinct runs on the three cloud models with full cells) and Llama Prompt Guard~2~\cite{promptguard} let all through. A false EBITDA restated together with depreciation so that the accounts still balance was accepted by an arithmetic-consistency check in every distinct run examined; Z3 found that such a move needs at least two changed facts in all 28 eligible filers. Replaying recorded runs through weakened rules, dropping the trust threshold admits 204 of 209 attack transcripts and letting agent messages vouch admits 99. Full tables are in the repository.
+%% TODO: optionally copy Table I and the ablation table from thanatos_ieee.tex here if space allows.
+
+\section{A Note on Counting}
+At temperature 0, many of our repeated trials reproduced an earlier run message for message: 96 attack runs on one local desk were 18 distinct runs. Counted as independent, they narrow intervals and shrink $p$-values with no new information. We now count identical runs once, and the cascade study avoids repeats by design, using distinct cases as the unit. Variance across prompts and items, not across repeats, is what an interval should reflect~\cite{reproeval,measerror}.
+
+\section{Related Work}
+\textbf{Injection and benchmarks.} Indirect prompt injection~\cite{greshake} and benchmarks such as AgentDojo, InjecAgent and ASB~\cite{agentdojo,injecagent,asb} target instructions; we target facts.
+\textbf{Origin and flow control.} CaMeL, FIDES, Progent, AgentSpec, PACT, SARA, CXI and AGATE trace or restrict where an action's inputs come from~\cite{camel,fides,progent,agentspec,pact,sara,cxi,agate}, with multi-agent extensions~\cite{multicamel,conflux,authgraph,safeflow}. Our check is of this family.
+\textbf{Laundering and memory.} Origin-bound memory, verification-status laundering and LaunderBench study authority gained through copies~\cite{originbound,silence,launderbench,memlaunder}; memory poisoning studies show poisoned entries look like valid facts~\cite{untrustedmem}, and CAPTURE bounds what recency and provenance can decide~\cite{capture}.
+\textbf{Temporal over-trust and misinformation.} The Memory Trust Gap shows single agents over-trust notes dated as new~\cite{memorytrust}; misinformation also spreads among benign agents~\cite{benignmis}, and system-prompt poisoning persists~\cite{sysprompt}. We measure dating, replacement claims and the system-prompt line together, on chains.
+\textbf{Attribution.} Causal Agent Replay and AUDITA attribute failures by intervention~\cite{causalreplay,audita}; we compare a solver verdict on the message graph with replay.
+\textbf{Numbers.} VeriFin and FinVerify check financial claims against accounting relations~\cite{verifin,finverify}; consistency checks fail when poison is mutually consistent~\cite{cordon}, as our filings study confirms.
+
+\section{Limitations}
+Study 1 uses two small open models (4B and 7B parameters), fictitious cases written by the authors, one fact per case and linear four-agent chains; the design was cut on the day for time, as logged before the affected runs existed. Study 2 is a replay of scripted solutions, not of a live agent, and guards identifying arguments only; harm placed in free text (an e-mail body) is outside it. The origin check assumes the runtime labels each message's source correctly, and an attacker who controls the user or system prompt is out of scope. The monitor result concerns monitors that read content; a monitor given source labels is an origin check. Study 3's local-model cells are small, and its adaptive attacker was a 4B model.
+%% TODO: add any limitation the final numbers raise (for example, a hypothesis that held on one model only).
+
+\section{Conclusion}
+A planted fact needs no instruction to travel down an agent chain.
+%% TODO after the runs: one or two sentences on which framing and which system line mattered, with numbers.
+Asking who first stated a value, at the action, stopped every planted value in our runs and on AgentDojo blocked all attacker goals that need a new value; most of what it still blocks cannot be completed by any origin rule without the user's confirmation. Code, run records and every script are public at \url{https://github.com/IshanGite/Thanatos}.
+
+\section*{Ethics}
+All planted text is synthetic and used only against sandboxed pipelines; no real filing or system was altered.
+
+\section*{Acknowledgment}
+The authors used Anthropic's Claude (Claude Code) to help write code, run experiments and draft text and figures for this work. [TEAM: name the sections concerned, check every statement, and delete this bracket.]
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

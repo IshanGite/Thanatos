@@ -1,6 +1,6 @@
 # THANATOS paper: content to write from
 
-Written 11 December 2026 for the paper writer. **This replaces the finance-only framing of `docs/paper/thanatos_ieee.tex`.** THANATOS is about false beliefs in any multi-agent LLM pipeline. Finance was only one of the demonstration domains.
+Written 11 December 2026 for the paper writer. **This replaces the finance-only framing of `docs/paper/thanatos_ieee.tex`. The paper itself, in this framing, is `docs/paper/thanatos_cascade.tex`: it compiles (4 pages), and every number in it is a macro generated from the data (`docs/paper/cascade_numbers.tex`), so it cannot drift from the results. A `??` in the PDF means that number is still running.** THANATOS is about false beliefs in any multi-agent LLM pipeline. Finance was only one of the demonstration domains.
 
 Every number in the results comes from `docs/CASCADE_RESULTS.md` (cascade study, generated) and `docs/RESULTS.md` (finance and real-filing study, generated). Do not type numbers from memory: copy them from those two files. Sentences marked **[fill from CASCADE_RESULTS.md]** wait for the runs that finish on 11 December.
 
