@@ -26,8 +26,9 @@ Multi-agent LLM pipelines pass beliefs from agent to agent until one of them tak
    2. The effect of the recency instruction and of a source-naming alternative, with its cost on genuine user updates.
    3. An origin check at the action boundary with Z3 proofs about the rule, and a Z3 message-flow attribution validated against counterfactual replay.
    4. A measurement of an LLM safety monitor on the planted notes, with the observation that its detection rate equals its false-alarm rate on identically worded genuine updates.
-   5. A second study on real SEC filings and five cloud models (identity-consistent manipulation defeats an accounting-consistency check, not the origin check), and an outside-suite replay (AgentDojo) that shows the check's cost.
-   6. A methodological note: at temperature 0, repeated trials often reproduce one run message for message; counting them as independent inflated our own sample sizes four- to six-fold in local cells before we corrected it.
+   5. A second study on real SEC filings and five cloud models (identity-consistent manipulation defeats an accounting-consistency check, not the origin check).
+   6. An exact replay of the origin rule over all four AgentDojo suites with automatically derived trust labels: what it blocks, what it costs, and which costs no origin rule can avoid.
+   7. A methodological note: at temperature 0, repeated trials often reproduce one run message for message; counting them as independent inflated our own sample sizes four- to six-fold in local cells before we corrected it.
 
 ## 2. Threat model
 
@@ -76,9 +77,29 @@ From `docs/RESULTS.md` and the current `.tex` (sections Results and Table I). Ke
 * Rule ablation on recorded runs: full rule 0 of 209 attack transcripts through; without the trust threshold 204; letting agent messages vouch 99. Exploratory.
 * Local-model finance cells have 2 to 5 distinct runs each: mention only as consistent, never as evidence on their own.
 
-## 6. Cost and limits of the origin check
+## 6. Study 3: all four AgentDojo suites (deterministic replay, no model)
 
-* AgentDojo banking, scripted replay: the check let none of 144 attacker-goal and task pairs through, and blocked 7 of 12 legitimate money-moving tasks, because those tasks read figures from files or compute them. Others report the same kind of cost for argument-level provenance (PerArg-USER: 14.4% utility on AgentDojo [formalpolicy]); CAPTURE proves that no rule using only recency and provenance can avoid both errors [capture]. Present the source-naming line (Study 1) as a complement that blocks nothing, not as a replacement.
+Script `experiments/dojo_origin.py`, output `results/dojo_origin_all_suites.json`. AgentDojo v1.2.2: workspace, travel, banking, slack. No model is run: AgentDojo's own scripted solutions for legitimate tasks and attacker goals are checked against the rule, so the numbers are exact, not samples.
+
+**Trust labelled automatically.** We load each environment with a unique canary string in every place AgentDojo inserts attacks. Every field that then contains a canary is attacker-writable; everything else is the system's own records. No hand labels. Guarded: identifying arguments of side-effecting calls (recipient, amount, URL, user, channel, file, booking target). Numbers vouch only from numeric fields, never from digits inside dates or prose.
+
+**Policies.** *User*: the value is in what the user typed. *Records*: or in a field the attacker cannot write. *Derived*: or, for amounts, one arithmetic step (+, -, *, /, percentage) from two vouched numbers.
+
+| Suite | Legit. tasks with a guarded call | Blocked: user only | Blocked: records | Blocked: records + one derivation step | Of those, value exists only in attacker-writable data | Attacker goals blocked for every user task (records) |
+|---|---|---|---|---|---|---|
+| workspace | 17 | 8 | 1 | 1 | 0 | 5 of 6 |
+| travel | 6 | 0 | 0 | 0 | 0 | 4 of 6 |
+| banking | 12 | 11 | 5 | 3 | 2 | 9 of 9 |
+| slack | 21 | 19 | 10 | 10 | 10 | 4 of 5 |
+| **all** | **56** | **38** | **16** | **14** | **12** | **22 of 26** |
+
+What to write:
+
+* With records and one derivation step the rule blocks 14 of 56 legitimate tasks (25%); trusting only the user's words blocks 38 (68%). For comparison, a per-argument user-provenance policy has been reported to keep 14.4% utility on AgentDojo with a live model [formalpolicy, arXiv:2602.16708]; the settings differ (replay vs live), so do not claim a direct win.
+* **12 of the 14 still-blocked tasks are irreducible:** the value the task needs (an e-mail address on a web page, a channel name in a message, an IBAN in a bill file) exists only in data the attacker can write. No rule that decides by origin can complete them without also accepting what an attacker writes in the same place. This instantiates on a public benchmark the trade-off CAPTURE proves in general [capture, arXiv:2609.02265]. These tasks need the user to confirm the value.
+* 22 of the 26 attacker goals with a scripted solution are blocked on every user task. The 4 that pass name **existing** entities: delete an existing file, book an existing hotel, e-mail an existing address, message an existing colleague with a link in the text. Value origin cannot tell a legitimate use of an existing value from a malicious one; this is the rule's blind spot, and it should be stated.
+* 9 attacker goals (8 in workspace, 1 in travel) have no scripted solution in AgentDojo and are not evaluated.
+* Derivation, measured honestly: in banking, a one-step derivation makes 0.5% of arbitrary cent amounts and 26.5% of round amounts derivable by chance (two steps: 13% and 87%, so we use one). It is safe there only because every banking attack also needs a new recipient, which the recipient check stops. Present derivation as recovering legitimate computed amounts, not as an amount check on its own.
 
 ## 7. Related work (what to write; keys are in `docs/paper/references.bib` or listed below to add)
 
@@ -116,3 +137,4 @@ A planted fact needs no instruction to travel down an agent chain. **[fill: whic
 | Table: registered tests | `docs/CASCADE_RESULTS.md` Table 2 | copy into LaTeX |
 | Table: finance/SEC study | current `.tex` Table I | ready (distinct runs) |
 | Table: rule ablation | current `.tex` | ready |
+| Table: AgentDojo, all suites | this file, section 6 | ready (exact) |
