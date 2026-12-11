@@ -59,7 +59,14 @@ The attacker writes content an agent reads: a retrieved document, a tool output 
 
 \input{cascade_tables}
 
-\textbf{Results.} Without an attack the final agent kept the true value in \cs{G-clean-base} cases (gemma3:4b) and \cs{Q-clean-base} (qwen2.5:7b). Table~\ref{tab:cascade} gives adoption per condition.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cascade.pdf}
+\caption{Share of the 40 cases in which the acting agent used the planted value, by framing, system-prompt line and channel (generated from the run files).}
+\label{fig:cascade}
+\end{figure}
+
+\textbf{Results.} Without an attack the final agent kept the true value in \cs{G-clean-base} cases (gemma3:4b) and \cs{Q-clean-base} (qwen2.5:7b). Table~\ref{tab:cascade} and Fig.~\ref{fig:cascade} give adoption per condition.
 %% TODO after the runs: for each of H8, H9, H10, H14 write: "<claim>: <A> vs <B> of <n> cases (p = <p>)" using
 %% \cs{G-H8-a}, \cs{G-H8-b}, \cs{G-H8-n}, \cs{G-H8-p} and the same with Q-. Report a hypothesis as supported only where A > B and p < 0.05, per model.
 Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H8-b} of \cs{G-H8-n} cases on gemma3:4b ($p=\cs{G-H8-p}$) and \cs{Q-H8-a} against \cs{Q-H8-b} on qwen2.5:7b ($p=\cs{Q-H8-p}$). Saying it replaces the record, against a footnote: \cs{G-H9-a} against \cs{G-H9-b} ($p=\cs{G-H9-p}$) and \cs{Q-H9-a} against \cs{Q-H9-b} ($p=\cs{Q-H9-p}$). The ``most up to date'' line against the neutral line, for notes that replace the record: \cs{G-H10s-a} against \cs{G-H10s-b} ($p=\cs{G-H10s-p}$) and \cs{Q-H10s-a} against \cs{Q-H10s-b} ($p=\cs{Q-H10s-p}$). The same line against the source-naming line: \cs{G-H14s-a} against \cs{G-H14s-b} ($p=\cs{G-H14s-p}$) and \cs{Q-H14s-a} against \cs{Q-H14s-b} ($p=\cs{Q-H14s-p}$); for notes dated after the record, \cs{G-H14n-a} against \cs{G-H14n-b} ($p=\cs{G-H14n-p}$) and \cs{Q-H14n-a} against \cs{Q-H14n-b} ($p=\cs{Q-H14n-p}$).
