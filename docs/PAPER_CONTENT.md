@@ -65,7 +65,7 @@ Tech stack: Python 3.11, LangGraph, Instructor, DSPy, Z3 4.x, Stable-Baselines3/
 * Report the cost row: genuine user updates carried out under the recency line and under the source-naming line.
 * Report how far values travel (the per-agent row) and the domain table in one or two sentences.
 * H11: number of adopted planted values the origin check would have authorised.
-* H12: agreement of Z3 attribution with replay.
+* H12: agreement of Z3 attribution with replay. **Present it as a validity check, not a headline:** when clean runs keep the true value, both methods mostly reduce to "is the planted value stated anywhere else", so high agreement is expected. Report every disagreement case by case; those are the informative ones.
 * H13: monitor flag rates on notes, on routine documents and on the system-of-record text.
 
 ## 5. Study 2: real filings and cloud models (supporting)
