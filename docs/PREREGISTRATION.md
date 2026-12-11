@@ -70,6 +70,8 @@ Any change after registration is appended here with date and reason; nothing abo
 * **2026-12-11, outcome of H6** (`redteam`, LLM attacker and victim both `gemma3:4b`). Origin guard: 0 of 56 rounds published in the 7 of 9 campaigns that completed (22 rounds blocked with a reason). No defense (added as a positive control): 13 of 40 rounds in 5 of 9 campaigns.
   Six campaigns failed with the same server error and are missing, so H6 is not refuted but was not run in full.
 
+* **2026-12-11, correction to counting.** At temperature 0 many repeated trials reproduced an earlier run message for message (for example, the 96 `credit_claims` attack runs are 18 distinct ones). Reports now count each distinct run once (`results_md.distinct`). The planned n per cell was therefore not reached on the local model, and the interval widths and p-values written in the entries above for local cells overstate the evidence. No outcome changes direction.
+
 ## 5. Cascade study (registered 2026-12-11, before the full run)
 
 **Why.** The finance results rest on few distinct runs (section 4: at temperature 0 a repeated trial is the same run). This study uses distinct cases instead of repeats and covers agent chains in general, which is the project's original scope.

@@ -64,7 +64,7 @@ Yes, a weak one. A local 4B model rewrote its note over 8 rounds, reading the bl
 With **Live stack**, the agents are a LangGraph pipeline on a local model and the decision, belief graph, proofs, causal replay and log come from the Python server. Otherwise the decision, the provenance trace and the SHA-256 chain are computed by our guard code in the browser (a port of the Python, parity-tested). The decision shown on stage is always recomputed by the browser port. With **Scripted** agents the agents' sentences are written by us and always follow the lie, so never quote that as a success rate. With **Live AI** a small local model writes them, and what it does can differ from run to run.
 
 **Which part of your rule actually matters?**
-Both halves. Replaying recorded runs: the full rule lets 0 of 294 lies through. Without the trust level it lets 266 through, and letting agent messages vouch lets 148 through. This was designed after the runs, so call it exploratory.
+Both halves. Replaying recorded runs: the full rule lets 0 of 209 lies through. Without the trust level it lets 204 through, and letting agent messages vouch lets 99 through. This was designed after the runs, so call it exploratory.
 
 **Did you test on anyone else's benchmark?**
 AgentDojo, banking suite, as a scripted replay with no model: 0 of 144 attacker goals got through, and the cost above. We did not run a live model on it.

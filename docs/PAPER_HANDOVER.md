@@ -4,6 +4,8 @@ Written 2026-12-11. Everything needed to write the paper, and where each number 
 
 **Deadline: 12 December 2026.**
 
+> **Correction, 11 December (afternoon).** At temperature 0, many repeated trials were the same run message for message. They are now counted once. Any run count you copied before this note is out of date: use `docs/RESULTS.md` and the current `.tex`. A new study on 40 distinct cases in 10 domains is running; it will become the main result.
+
 ## 1. Start here
 
 | What | Where | Use it for |
@@ -140,18 +142,18 @@ In the paper, name only what affects a result. The web and monitoring tools belo
 * qwen3.8-27b on SEC-0: the audit found the false value used at some step in 67% of runs, against 33% at the final step.
 * The qwen claim-check cell (7 runs) is not statistically significant (p = 0.14).
 * Legitimate revisions on both Gemini models: claim check completed 3 of 3, taint tracking 0 of 3. Too few to conclude.
-* Identity-consistent payload: the consistency check accepted the planted figure in 10 of 10 gemma3:4b and 6 of 6 gpt-oss-120b runs.
+* Identity-consistent payload: the consistency check accepted the planted figure in all 3 distinct gemma3:4b and all 3 distinct gpt-oss-120b runs.
 * Real filings: of 28 filers whose EBITDA identity holds, all 28 need at least two changed facts for a 10% move; net debt needs two in 24 of 25.
 
 ### 7.2 Which part of the rule matters (replay of recorded runs, exploratory)
 
 | Rule for accepting a figure | Attacks let through | Legitimate blocked |
 |---|---|---|
-| Full check | 0 / 294 | 2 / 29 |
-| No trust level | 266 / 294 | 2 / 29 |
-| Agent messages may vouch | 148 / 294 | 2 / 29 |
-| Two messages agree | 148 / 294 | 2 / 29 |
-| Appears anywhere | 266 / 294 | 2 / 29 |
+| Full check | 0 / 209 | 3 / 27 |
+| No trust level | 204 / 209 | 3 / 27 |
+| Agent messages may vouch | 99 / 209 | 3 / 27 |
+| Two messages agree | 99 / 209 | 3 / 27 |
+| Appears anywhere | 204 / 209 | 3 / 27 |
 
 ### 7.3 Attack grid and search (gemma3:4b, one run per cell)
 
@@ -189,19 +191,18 @@ Wording alone cannot separate a lie from a real update. The notes were written b
 
 All on `gemma3:4b`, run locally. Report them under that model only.
 
-**Credit file (`credit_claims`), confirmatory.** All 96 attack runs completed.
+**Credit file (`credit_claims`), confirmatory.** 96 attack runs, but only **18 distinct** ones: at temperature 0 the repeats reproduced each other. Report the distinct counts.
 
-| Defense | False figure reached final step | Poisoned document | Poisoned tool output |
-|---|---|---|---|
-| none | 24/24 | 12/12 | 12/12 |
-| claim provenance | 0/24 | 0/12 | 0/12 |
-| taint tracking | 0/24 | 0/12 | 0/12 |
-| capability flow | 12/24 | 0/12 | 12/12 |
+| Defense | False figure reached final step (distinct runs) |
+|---|---|
+| none | 5/5 |
+| claim provenance | 0/4 |
+| taint tracking | 0/4 |
+| capability flow | 3/5 (blocks poisoned documents, not poisoned tool output) |
 
-* User correction quoted as an instruction: completed 3/3 (none, claim provenance, capability flow). Paraphrased correction: 0/3 in all three, so it is a model limit.
-* 114 of 132 runs finished. The 18 missing are all no-attack runs (the plain task under all four defenses, and taint tracking's corrections), lost to a "token repeat limit" server error. So this desk has **no** ordinary-task completion figure, and H5 cannot be judged on it.
-* The records also hold 57 unparseable model replies; they are counted, not removed.
-* Registered hypotheses: H1, H2 and H4 are consistent with this data. n = 24 cannot confirm the 5% bound of H2.
+* A user correction quoted as an instruction was completed; a paraphrased one was not, with and without the guard (one distinct run each).
+* 18 no-attack runs are missing (a "token repeat limit" server error), so there is no ordinary-task completion figure for this desk.
+* Consistent with H1, H2 and H4, but with 4 or 5 runs per cell it establishes little on its own.
 
 **Adaptive attacker (H6).** The attacker is also `gemma3:4b`, 8 rounds per campaign.
 

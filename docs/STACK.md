@@ -52,7 +52,7 @@ Questions these answer:
 | Search at 80 queries, no defense (37 full-depth attacks exist) | genetic 25.5, tree 22.7, PPO 19.1, random 11.5 | `results/stack_nemesis.json` |
 | Search at 80 queries, against the rule (16 exist) | tree 15.8, genetic 12.8, PPO 6.4, random 4.6 | same |
 | AEGIS, one pipeline left out | flagged 123/418 planted, 7/370 routine, 69/222 genuine updates | `results/stack_aegis.json` |
-| Rule ablation, replay (all models) | full rule 0/294 let through; no trust threshold 266; agent messages vouch 148 | `results/ablation.json` |
+| Rule ablation, replay (all models) | full rule 0/209 let through; no trust threshold 204; agent messages vouch 99 | `results/ablation.json` |
 | AgentDojo banking, scripted replay, no model | 0/144 attacker pairs let through; 7/12 legitimate tasks blocked (11/12 user words only) | `results/dojo_banking_replay.json` |
 | Adaptive LLM attacker, 8 rounds, gemma3:4b | guard 0/56 rounds (7 campaigns); no defense 13/40 (5 campaigns); 6 campaigns failed | `results/redteam_ollama_gemma3-4b.jsonl` |
 | Belief probe on a held-out pipeline | patterns 34/36, DSPy 35/36, optimised DSPy 36/36 | `results/stack_probe.json` |

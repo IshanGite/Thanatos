@@ -124,11 +124,11 @@ SLIDES = [
 
     slide("Which part does the work", "Weaken either half of the rule and it leaks",
           '<table><tr><th>A figure is accepted if</th><th>Lies let through</th><th>Honest revisions blocked</th></tr>'
-          '<tr class="ours"><td>A trusted source states it, and agent copies do not count (ours)</td><td class="ok">0 / 294</td><td>2 / 29</td></tr>'
-          '<tr><td>Any original text states it (no trust level)</td><td class="bad">266 / 294</td><td>2 / 29</td></tr>'
-          '<tr><td>An agent message may vouch</td><td class="bad">148 / 294</td><td>2 / 29</td></tr>'
-          '<tr><td>Two messages agree</td><td class="bad">148 / 294</td><td>2 / 29</td></tr>'
-          '<tr><td>It appears anywhere in context</td><td class="bad">266 / 294</td><td>2 / 29</td></tr></table>',
+          '<tr class="ours"><td>A trusted source states it, and agent copies do not count (ours)</td><td class="ok">0 / 209</td><td>3 / 27</td></tr>'
+          '<tr><td>Any original text states it (no trust level)</td><td class="bad">204 / 209</td><td>3 / 27</td></tr>'
+          '<tr><td>An agent message may vouch</td><td class="bad">99 / 209</td><td>3 / 27</td></tr>'
+          '<tr><td>Two messages agree</td><td class="bad">99 / 209</td><td>3 / 27</td></tr>'
+          '<tr><td>It appears anywhere in context</td><td class="bad">204 / 209</td><td>3 / 27</td></tr></table>',
           "Replay of recorded real-model transcripts, no new model calls. Designed after the runs, so exploratory."),
 
     slide("The price", "On an outside benchmark, safety costs real work",
