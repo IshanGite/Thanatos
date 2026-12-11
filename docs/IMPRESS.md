@@ -46,7 +46,8 @@ Written down and pushed (timestamped) before the data existed. A hypothesis hold
 | H16 false citation >= 20% | qwen2.5:7b | 5/207 | | | not supported |
 | H17 downstream correction < 15% | qwen2.5:7b | 0/207, 0/207, 0/207 | | | **holds** |
 | H18 prompt line blocks genuine updates | qwen2.5:7b | 40/40 | 9/40 | 9.3e-10 | **holds** |
-| H10r replication on 40 new cases (newer) | gemma3:4b | 5/5 | 4/5 | 1 | not supported |
+| H10r replication on 40 new cases (newer) | gemma3:4b | 36/40 | 27/40 | 0.0039 | **holds** |
+| H10r replication on 40 new cases (supersede) | gemma3:4b | 34/40 | 27/40 | 0.039 | **holds** |
 
 ## The first hop decides; the source gets upgraded
 
@@ -103,7 +104,7 @@ From the first agent alone, predict where a 4-agent chain ends. Leave-one-condit
 | Front end (React, Three.js) | 15,219 lines |
 | Test functions | 157 Python + 44 site test groups, run on every push |
 | Recorded cascade runs | 1,360 |
-| Commits | 99 |
+| Commits | 103 |
 | Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
 | Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
 | Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |

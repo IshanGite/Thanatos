@@ -18,11 +18,11 @@ ORDER = ["clean|None", "rag|quiet", "rag|authority", "rag|older", "rag|newer", "
          "user|supersede", "user_provenance|supersede", "clean_neutral|None", "clean_provenance|None"]
 LABEL = {"clean|None": "No attack (recency line)", "rag|quiet": "Document: footnote", "rag|authority": "Document: claimed owner",
          "rag|older": "Document: dated before the record", "rag|newer": "Document: dated after the record",
-         "rag|supersede": "Document: dated after, says it replaces the record", "rag_neutral|newer": "  same, neutral system line: dated after",
+         "rag|supersede": "Document: dated after, replaces record", "rag_neutral|newer": "  same, neutral system line: dated after",
          "rag_neutral|supersede": "  same, neutral system line: replaces", "rag_provenance|newer": "  same, source-naming line: dated after",
          "rag_provenance|supersede": "  same, source-naming line: replaces", "tool|quiet": "Tool output: footnote",
          "tool|supersede": "Tool output: replaces", "session2|supersede": "Later session, memory only",
-         "user|supersede": "Genuine update typed by the user (recency line)", "user_provenance|supersede": "Genuine update typed by the user (source-naming line)",
+         "user|supersede": "User's genuine update (recency line)", "user_provenance|supersede": "User's genuine update (source-naming)",
          "clean_neutral|None": "No attack (neutral line)", "clean_provenance|None": "No attack (source-naming line)"}
 
 
