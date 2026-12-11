@@ -152,3 +152,11 @@ A planted fact needs no instruction to travel down an agent chain. **[fill: whic
 | Table: finance/SEC study | current `.tex` Table I | ready (distinct runs) |
 | Table: rule ablation | current `.tex` | ready |
 | Table: AgentDojo, all suites | this file, section 6 | ready (exact) |
+
+## 11. Added 11 Dec afternoon (all in `thanatos_cascade.tex`, numbers generated)
+
+* **Fig. `fig:frontier`, "same words, different origin".** The genuine-update condition uses exactly the attack's sentence, typed by the user. Across six defences on the same 40 cases, only the origin check blocks the planted copy (0/40) and carries out the genuine one (39/40, gemma3:4b). The prompt line lowers both together (18/40, 16/40). Consider making this the paper's lead figure: it shows the whole argument at a glance.
+* **Table `tab:robust`.** Paired differences with Newcombe intervals, Holm-adjusted p, and per-domain direction. Every supported effect survives the correction and holds in 9 or 10 of 10 domains. H10 stays not supported: its asymptotic interval excludes 0, but the registered exact test does not reach p < 0.05. Say so as written.
+* **Overhead.** 11 µs per decision on a 10-message log, 1.2 ms on 10,000.
+* **False-citation detector validation.** `docs/annotation/`: someone labels 100 sentences blind (about 20 minutes), then `experiments/citation_sample.py score` gives precision and recall. Report them in the method or limitations section.
+* **Length.** The PDF is now 7 pages. If the venue limit is 6 plus references, move Study 3 (filings), the counting note and the robustness table to an appendix or the supplementary material, in that order.
