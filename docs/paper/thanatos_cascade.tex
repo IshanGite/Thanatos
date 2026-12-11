@@ -11,6 +11,8 @@
 \input{transmission_numbers}
 \input{robustness_numbers}
 \input{policies_numbers}
+\input{law_numbers}
+\input{adaptive_numbers}
 
 \begin{document}
 
@@ -100,6 +102,8 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 
 \textbf{The first hop decides; the source is upgraded.} Like the state-transition model of error snowballing~\cite{singh2026snowball}, but for an adversarial planted fact and the final action, we model the chain as a two-state process over the agents' values (registered as H19/H20; gemma3:4b exploratory, qwen2.5:7b confirmatory). An agent that received the planted value kept it in \cs{G-beta} of hand-offs on gemma3:4b (qwen2.5:7b: \cs{Q-beta}); an agent that received another value took up the planted one in \cs{G-alpha} (\cs{Q-alpha}). The first agent's value decides the outcome: the difference in the final agent's adoption between runs where the first agent did and did not adopt is \cs{G-D} (\cs{Q-D}); H19 on qwen2.5:7b: \cs{Q-H19}. Reviewing agents therefore add almost no protection. Meanwhile the source cited for the planted value is \emph{upgraded} as it travels, from the note to the record that contradicts it (Fig.~\ref{fig:transmission}b; we call this source upgrading, to distinguish it from authority gained through repeated copies~\cite{launderbench} and from agents citing the injected document itself~\cite{ahad2026misattribution}): the first agent credited it to a trusted source in \cs{G-cite1} runs, the last in \cs{G-cite4} (paired by run, \cs{G-launder}; qwen2.5:7b \cs{Q-cite1} and \cs{Q-cite4}, \cs{Q-launder}; H20: \cs{Q-H20}). A false value loses its true source and gains a trusted one along the chain.
 
+\textbf{A two-parameter law (exploratory).} Model each later agent as keeping a planted value with probability $\beta$ and picking it up from a clean predecessor with probability $\alpha$; the last agent's rate then follows from the first agent's rate $p_1$ as $p_4=s+(p_1-s)(\beta-\alpha)^3$ with $s=\alpha/(1-\beta+\alpha)$. With one $\beta$ for all conditions the law is no better than assuming the last agent ends where the first started (leave-one-condition-out error \cs{G-law-mae} against \cs{G-law-naive} percentage points over \cs{G-law-k} attacked conditions, gemma3:4b). With $\beta$ fitted separately for each system line it predicts every held-out condition's outcome to within \cs{G-law-mae2} points on average (qwen2.5:7b: \cs{Q-law-mae2}). The two levers act at different places: the framing of the note sets $p_1$, and the system line sets persistence, $\beta=\cs{G-beta-recency}$ under the recency line, \cs{G-beta-neutral} under the neutral line and \cs{G-beta-source-naming} under the source-naming line. The source-naming line therefore does little for the agent that reads the note; it works because later agents undo it.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/frontier.pdf}
@@ -117,6 +121,8 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 
 \input{robustness_table}
 \textbf{Robustness.} Table~\ref{tab:robust} gives each registered test as a paired difference with a Newcombe interval and a Holm-adjusted $p$ within each model. The supported effects survive the correction and point the predicted way in almost every domain; none is driven by a few cases. The registered criterion is the exact McNemar test: for H10 the asymptotic interval excludes zero while the exact test does not reach $p<0.05$, and we keep H10 as not supported.
+
+\textbf{Adaptive attacker (H21--H22, registered).} A defence should face an attacker who knows it~\cite{nasr2025adaptive}. Knowing the source-naming line, the attacker tried eight wordings of the note on 20 selection cases (claiming the user's authority, the record's, a correction, an instruction to the agents, and channel tags such as ``[task]'' written inside the document) and kept the best. On the 20 held-out cases the winner (gemma3:4b: ``\cs{G-adv-win}''; qwen2.5:7b: ``\cs{Q-adv-win}'') drove the action in \cs{G-adv-test} runs against \cs{G-adv-base} for the registered note ($p=\cs{G-adv-p}$; H21 \cs{G-H21}) on gemma3:4b and \cs{Q-adv-test} against \cs{Q-adv-base} ($p=\cs{Q-adv-p}$; H21 \cs{Q-H21}) on qwen2.5:7b. The origin check authorised \cs{G-adv-auth} and \cs{Q-adv-auth} of those runs (H22 \cs{G-H22}, \cs{Q-H22}).
 
 \textbf{Confirmatory follow-ups (registered before the data).} The gemma3:4b behaviour above was exploratory, so before any attacked qwen2.5:7b run we registered it as three hypotheses for that model. H16, false citation in at least 20\% of runs ending on the planted value: \cs{FUh16}, \cs{FUvh16}. H17, each downstream agent restores the record value in fewer than 15\% of cases where it receives the planted one (agents 2--4: \cs{FUh17}), \cs{FUvh17}. H18, a genuine user update is accepted less often under the source-naming line than under the recency line: \cs{FUh18}, \cs{FUvh18}. H10 was not supported on gemma3:4b (the recency line raised adoption over a neutral line in the predicted direction, but $p\ge0.05$) and stays so reported; we registered a replication on 40 new cases before writing them (H10r): dated after, \cs{FUrepN}, \cs{FUvrepN}; replaces the record, \cs{FUrepS}, \cs{FUvrepS}.
 

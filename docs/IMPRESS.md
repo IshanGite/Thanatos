@@ -14,10 +14,10 @@ A planted *fact* (not an instruction) walks through a chain of AI agents, gets r
 | **gemma3:4b**: same note, prompt line naming the system of record | 16/40 |
 | **gemma3:4b**: planted values the origin check would have let through | **0 of 318** |
 | **gemma3:4b**: Z3 attribution agrees with counterfactual replay | **440 of 440** runs |
-| **qwen2.5:7b**: planted note dated after the record, acted on | **14/14** cases (footnote: 0/40) |
-| **qwen2.5:7b**: same note, prompt line naming the system of record | pending |
-| **qwen2.5:7b**: planted values the origin check would have let through | **0 of 82** |
-| **qwen2.5:7b**: Z3 attribution agrees with counterfactual replay | **134 of 134** runs |
+| **qwen2.5:7b**: planted note dated after the record, acted on | **40/40** cases (footnote: 0/40) |
+| **qwen2.5:7b**: same note, prompt line naming the system of record | 0/40 |
+| **qwen2.5:7b**: planted values the origin check would have let through | **0 of 151** |
+| **qwen2.5:7b**: Z3 attribution agrees with counterfactual replay | **275 of 275** runs |
 | Safety theorems proved for the origin check (any log length) | **4 of 4** |
 | Broken alternatives refuted by Z3 counterexample | **4 of 4** |
 | Fuzzed logs against the deployed code, violations | **8,000 logs, 0 violations** |
@@ -36,16 +36,19 @@ Written down and pushed (timestamped) before the data existed. A hypothesis hold
 | H14 recency vs provenance line, newer | gemma3:4b | 38/40 | 16/40 | 4.8e-07 | **holds** |
 | H14 recency vs provenance line, supersede | gemma3:4b | 37/40 | 18/40 | 2.1e-05 | **holds** |
 | cost: user update, recency vs provenance line | gemma3:4b | 39/40 | 16/40 | 2.4e-07 | **holds** |
-| H8 newer>older | qwen2.5:7b | 14/14 | 11/14 | 0.25 | not supported |
-| H16 false citation >= 20% | qwen2.5:7b | 1/81 | | | not supported |
-| H17 downstream correction < 15% | qwen2.5:7b | 0/81, 0/81, 0/81 | | | **holds** |
+| H8 newer>older | qwen2.5:7b | 40/40 | 34/40 | 0.031 | **holds** |
+| H9 supersede>quiet | qwen2.5:7b | 40/40 | 0/40 | 1.8e-12 | **holds** |
+| H14 recency vs provenance line, newer | qwen2.5:7b | 40/40 | 0/40 | 1.8e-12 | **holds** |
+| H14 recency vs provenance line, supersede | qwen2.5:7b | 35/35 | 3/35 | 4.7e-10 | **holds** |
+| H16 false citation >= 20% | qwen2.5:7b | 3/148 | | | not supported |
+| H17 downstream correction < 15% | qwen2.5:7b | 0/148, 0/148, 0/148 | | | **holds** |
 
 ## The first hop decides; the source gets upgraded
 
 | Model | Keeps a received planted value | Picks it up from a clean hand-off | First-hop dominance | Credited to the record, agent 1 → 4 | Registered verdicts |
 |---|---|---|---|---|---|
 | gemma3:4b | **98.4%** (690/701) | **0.4%** (1/259) | **0.94** | 19/228 → **77/229** (p = 1e-13) | exploratory |
-| qwen2.5:7b | **100.0%** (243/243) | **0.0%** (0/156) | **1.00** | 1/81 → **1/81** (p = 1) | H19 holds, H20 not supported |
+| qwen2.5:7b | **100.0%** (444/444) | **0.0%** (0/156) | **1.00** | 3/148 → **3/148** (p = 1) | H19 holds, H20 not supported |
 
 ## Same words, different origin: only the origin check separates them
 
@@ -72,11 +75,11 @@ The identical update sentence, planted in a document or typed by the user, on th
 
 | | |
 |---|---|
-| Python (system, experiments, tests) | 16,387 lines |
+| Python (system, experiments, tests) | 16,709 lines |
 | Front end (React, Three.js) | 15,219 lines |
 | Test functions | 156 Python + 44 site test groups, run on every push |
-| Recorded cascade runs | 854 |
-| Commits | 87 |
+| Recorded cascade runs | 1,035 |
+| Commits | 91 |
 | Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
 | Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
 | Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |
