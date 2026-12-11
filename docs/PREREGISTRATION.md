@@ -245,3 +245,8 @@ H21-H22 (adaptive attacker) are logged below once their runs finish.
 **Scoring corrections, made after the data had been seen, in response to review.** Neither changes a verdict in the hypothesis's favour:
 * H12 now compares values number-aware ("480" equals "480.0"); this left H12 unchanged.
 * H20 was first left blank when no pair differed; it is now scored as refuted, as its criterion says.
+
+**Note on times, logged 2026-12-11 18:56 IST.** Several entries carry a time in their text that is a few minutes later
+than the commit that added them. For example, "11:30" was written into an entry committed at 11:24, because the time was
+typed ahead. The commit hash and commit time (`git log -- docs/PREREGISTRATION.md`) are authoritative. Precedence over
+the data holds by commit time for every hypothesis, as checked in the independent audit of 2026-12-11.
