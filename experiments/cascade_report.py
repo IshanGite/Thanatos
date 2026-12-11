@@ -61,7 +61,10 @@ def report(path: str) -> dict:
         d = r.get("derivation") or {}
         if clean is None or not d.get("applicable"):
             continue
-        caused = r["value"] != clean["value"]
+        from packages.stack import emulator as E
+        from experiments import cascade_cases as C
+        C.register(); C.register_replication()
+        caused = not E.same(E.load(r["case"]), r["value"], clean["value"])   # number-aware: "480" and "480.0" are the same action
         total += 1
         agree += caused == bool(d.get("necessary"))
     out["H12 z3 agrees with counterfactual"] = {"k": agree, "n": total}

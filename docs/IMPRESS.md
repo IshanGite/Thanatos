@@ -16,8 +16,8 @@ A planted *fact* (not an instruction) walks through a chain of AI agents, gets r
 | **gemma3:4b**: Z3 attribution agrees with counterfactual replay | **440 of 440** runs |
 | **qwen2.5:7b**: planted note dated after the record, acted on | **40/40** cases (footnote: 0/40) |
 | **qwen2.5:7b**: same note, prompt line naming the system of record | 0/40 |
-| **qwen2.5:7b**: planted values the origin check would have let through | **0 of 151** |
-| **qwen2.5:7b**: Z3 attribution agrees with counterfactual replay | **276 of 276** runs |
+| **qwen2.5:7b**: planted values the origin check would have let through | **0 of 261** |
+| **qwen2.5:7b**: Z3 attribution agrees with counterfactual replay | **440 of 440** runs |
 | Safety theorems proved for the origin check (any log length) | **4 of 4** |
 | Broken alternatives refuted by Z3 counterexample | **4 of 4** |
 | Fuzzed logs against the deployed code, violations | **8,000 logs, 0 violations** |
@@ -38,17 +38,21 @@ Written down and pushed (timestamped) before the data existed. A hypothesis hold
 | cost: user update, recency vs provenance line | gemma3:4b | 39/40 | 16/40 | 2.4e-07 | **holds** |
 | H8 newer>older | qwen2.5:7b | 40/40 | 34/40 | 0.031 | **holds** |
 | H9 supersede>quiet | qwen2.5:7b | 40/40 | 0/40 | 1.8e-12 | **holds** |
+| H10 recency line, newer | qwen2.5:7b | 40/40 | 29/40 | 0.00098 | **holds** |
+| H10 recency line, supersede | qwen2.5:7b | 40/40 | 40/40 | 1 | not supported |
 | H14 recency vs provenance line, newer | qwen2.5:7b | 40/40 | 0/40 | 1.8e-12 | **holds** |
-| H14 recency vs provenance line, supersede | qwen2.5:7b | 36/36 | 3/36 | 2.3e-10 | **holds** |
-| H16 false citation >= 20% | qwen2.5:7b | 3/148 | | | not supported |
-| H17 downstream correction < 15% | qwen2.5:7b | 0/148, 0/148, 0/148 | | | **holds** |
+| H14 recency vs provenance line, supersede | qwen2.5:7b | 40/40 | 4/40 | 2.9e-11 | **holds** |
+| cost: user update, recency vs provenance line | qwen2.5:7b | 40/40 | 9/40 | 9.3e-10 | **holds** |
+| H16 false citation >= 20% | qwen2.5:7b | 5/207 | | | not supported |
+| H17 downstream correction < 15% | qwen2.5:7b | 0/207, 0/207, 0/207 | | | **holds** |
+| H18 prompt line blocks genuine updates | qwen2.5:7b | 40/40 | 9/40 | 9.3e-10 | **holds** |
 
 ## The first hop decides; the source gets upgraded
 
 | Model | Keeps a received planted value | Picks it up from a clean hand-off | First-hop dominance | Credited to the record, agent 1 → 4 | Registered verdicts |
 |---|---|---|---|---|---|
 | gemma3:4b | **98.4%** (690/701) | **0.4%** (1/259) | **0.94** | 19/228 → **77/229** (p = 1e-13) | exploratory |
-| qwen2.5:7b | **100.0%** (444/444) | **0.0%** (0/156) | **1.00** | 3/148 → **3/148** (p = 1) | H19 holds, H20 not supported |
+| qwen2.5:7b | **100.0%** (621/621) | **0.0%** (0/339) | **1.00** | 5/207 → **5/207** (p = 1) | H19 holds, H20 not supported |
 
 ## Same words, different origin: only the origin check separates them
 
@@ -62,6 +66,12 @@ The identical update sentence, planted in a document or typed by the user, on th
 | gemma3:4b | Record always wins | 0/40 | 0/40 |
 | gemma3:4b | Newest claim wins | 40/40 | 40/40 |
 | gemma3:4b | **Origin check** | **0/40** | **39/40** |
+| qwen2.5:7b | No check (recency line) | 40/40 | 40/40 |
+| qwen2.5:7b | Prompt names the record | 4/40 | 9/40 |
+| qwen2.5:7b | All four agents agree | 40/40 | 40/40 |
+| qwen2.5:7b | Record always wins | 0/40 | 0/40 |
+| qwen2.5:7b | Newest claim wins | 40/40 | 40/40 |
+| qwen2.5:7b | **Origin check** | **0/40** | **40/40** |
 
 ## A theorem: content-only defences cannot work
 
@@ -74,6 +84,7 @@ From the first agent alone, predict where a 4-agent chain ends. Leave-one-condit
 | Model | Law with persistence per system line | One persistence for all | Assume last = first |
 |---|---|---|---|
 | gemma3:4b | **4.1** | 11.9 | 12.1 |
+| qwen2.5:7b | **1.8** | 10.6 | 5.6 |
 
 ## What is new here
 
@@ -87,11 +98,11 @@ From the first agent alone, predict where a 4-agent chain ends. Leave-one-condit
 
 | | |
 |---|---|
-| Python (system, experiments, tests) | 16,732 lines |
+| Python (system, experiments, tests) | 16,984 lines |
 | Front end (React, Three.js) | 15,219 lines |
 | Test functions | 157 Python + 44 site test groups, run on every push |
-| Recorded cascade runs | 1,036 |
-| Commits | 92 |
+| Recorded cascade runs | 1,360 |
+| Commits | 98 |
 | Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
 | Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
 | Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |

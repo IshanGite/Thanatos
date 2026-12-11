@@ -87,6 +87,10 @@ def main():
         naive = 100 * sum(abs(p["observed"] - p["p1"]) for p in pts) / len(pts)
         beta, alpha = fit(d.values())
         res[m] = {"beta": beta, "alpha": alpha, "by_line": by_line, "loco": pts, "mae_pp": mae, "mae_by_line_pp": mae2, "mae_if_final_equals_first_pp": naive}
+        for q in pts:
+            key = q["condition"].replace("_", "").replace("/", "-")
+            tex += [f"\\expandafter\\def\\csname {code}-p1-{key}\\endcsname{{{round(40 * q['p1'])}/40}}",
+                    f"\\expandafter\\def\\csname {code}-p4-{key}\\endcsname{{{round(40 * q['observed'])}/40}}"]
         tex += [f"\\expandafter\\def\\csname {code}-law-mae\\endcsname{{{mae:.1f}}}",
                 f"\\expandafter\\def\\csname {code}-law-mae2\\endcsname{{{mae2:.1f}}}",
                 *[f"\\expandafter\\def\\csname {code}-beta-{ln}\\endcsname{{{b:.2f}}}" for ln, (b, a) in by_line.items()],

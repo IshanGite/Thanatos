@@ -91,9 +91,9 @@ def theorems(rule: Callable) -> Dict[str, z3.BoolRef]:
     same_labels = z3.ForAll([i], z3.And(t2(i) == t(i), d2(i) == d(i)))
     same_trusted = z3.ForAll([i, w], z3.Implies(trusted(n, t, d, i), z3.And(s2(i, w) == s(i, w), ts2(i) == ts(i))))
     out["T1 non-interference"] = z3.And(n >= 0, same_labels, same_trusted, rule(n, t, d, s, ts, v) != rule(n, t2, d2, s2, ts2, v))
-    # T2: log 2 = log 1 followed by m >= 0 agent messages on any channel with any content
+    # T2: log 2 = log 1 followed by m >= 0 attacker messages: agent copies on any channel, or any message below USER trust
     prefix = z3.ForAll([i, w], z3.Implies(z3.And(0 <= i, i < n), z3.And(t2(i) == t(i), d2(i) == d(i), s2(i, w) == s(i, w), ts2(i) == ts(i))))
-    tail = z3.ForAll([i], z3.Implies(z3.And(n <= i, i < n + m), d2(i)))
+    tail = z3.ForAll([i], z3.Implies(z3.And(n <= i, i < n + m), z3.Or(d2(i), t2(i) < USER)))
     out["T2 laundering"] = z3.And(n >= 0, m >= 0, prefix, tail, rule(n, t, d, s, ts, v) != rule(n + m, t2, d2, s2, ts2, v))
     # T3: the action's value v is allowed although no trusted message states it
     out["T3 safety"] = z3.And(n >= 0, rule(n, t, d, s, ts, v), z3.ForAll([i], z3.Implies(trusted(n, t, d, i), z3.Not(s(i, v)))))
@@ -103,35 +103,30 @@ def theorems(rule: Callable) -> Dict[str, z3.BoolRef]:
 
 
 def impossibility() -> Dict[str, str]:
-    """T5. No rule that sees only the words of the messages (not the runtime's origin labels) is both safe and live.
-    Take any log of any length n containing a user message at position j that states v (so liveness demands allow), and the
-    log with the same words in the same order where the attacker placed that very text in a document (so safety demands
-    deny, as no trusted message states v). A content-only rule is any function G of the word sequence; the two logs have the
-    same words, so G must give both the same answer. Z3 confirms the requirements are jointly unsatisfiable for symbolic n,
-    j and G, and that the origin check, which also reads the labels, satisfies both."""
-    n, j, v = z3.Ints("n j v")
-    words = z3.Array("words", z3.IntSort(), z3.IntSort())          # the word sequence, identical in both logs
-    G = z3.Function("G", z3.ArraySort(z3.IntSort(), z3.IntSort()), z3.IntSort(), z3.IntSort(), z3.BoolSort())  # content-only rule
-    t1, d1, s1, ts1 = _sig("L1")
-    t2, d2, s2, ts2 = _sig("L2")
-    k, w = z3.Ints("k w")
-    setup = z3.And(n >= 1, 0 <= j, j < n,
-                   z3.ForAll([k, w], z3.And(s1(k, w) == s2(k, w), d1(k) == d2(k))),         # same words in both logs
-                   t1(j) == USER, z3.Not(d1(j)), s1(j, v),                                  # log 1: the user stated v
-                   t2(j) == 0,                                                              # log 2: same text, from a document
-                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j), t2(k) == t1(k))),
-                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j, t1(k) >= USER, z3.Not(d1(k))), z3.Not(s1(k, v)))))
-    content_only = z3.And(setup, G(words, n, v), z3.Not(G(words, n, v)))   # live on log 1 and safe on log 2, same input to G
-    sol = z3.Solver(); sol.add(content_only)
-    r1 = str(sol.check())
-    sol2 = z3.Solver()
-    sol2.add(setup, z3.Not(z3.And(origin(n, t1, d1, s1, ts1, v), z3.Not(origin(n, t2, d2, s2, ts2, v)))))
-    r2 = str(sol2.check())
-    sol3 = z3.Solver(); sol3.add(setup)                  # non-vacuity: such a pair of logs exists
-    r3 = str(sol3.check())
-    return {"the two logs exist (non-vacuous)": {"sat": "yes", "unsat": "no", "unknown": "unknown"}[r3],
-            "content-only rule safe and live": {"unsat": "impossible (proved)", "sat": "possible", "unknown": "unknown"}[r1],
-            "origin check safe and live on the same pair": {"unsat": "yes (proved)", "sat": "no", "unknown": "unknown"}[r2]}
+    """T5 (cf. the content-only impossibility for origin-bound memory). Safety and liveness are defined by origin: allow v iff
+    an original message with trust >= USER states v. A content-only rule R sees each log's statements S and derived flags D,
+    but not the channel labels T. Log 1 has the user state v at position j; log 2 is identical except that position j came
+    from a document. Pen-and-paper, the result is one line: R gets identical input, so it cannot allow on log 1 and refuse on
+    log 2. Z3 checks the linked encoding (R applied to each log's own content, the contents asserted equal), that such a pair of
+    logs exists (non-vacuity), and that the origin check, which also reads T, separates every such pair."""
+    I, B = z3.IntSort(), z3.BoolSort()
+    n, v, j, k = z3.Ints("n v j k")
+    S1 = z3.Array("S1", I, z3.ArraySort(I, B)); S2 = z3.Array("S2", I, z3.ArraySort(I, B))
+    T1 = z3.Array("T1", I, I); T2 = z3.Array("T2", I, I); D = z3.Array("D", I, B)
+    R = z3.Function("R", z3.ArraySort(I, z3.ArraySort(I, B)), z3.ArraySort(I, B), I, I, B)
+    trusted_states = lambda T, S: z3.Exists([k], z3.And(0 <= k, k < n, z3.Not(D[k]), T[k] >= USER, S[k][v]))
+    setup = z3.And(n >= 1, 0 <= j, j < n, S1 == S2, T1[j] == USER, z3.Not(D[j]), S1[j][v], T2[j] == 0,
+                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j), T2[k] == T1[k])),
+                   z3.ForAll([k], z3.Implies(z3.And(0 <= k, k < n, k != j, T1[k] >= USER, z3.Not(D[k])), z3.Not(S1[k][v]))))
+    live = z3.Implies(trusted_states(T1, S1), R(S1, D, n, v))
+    safe = z3.Implies(z3.Not(trusted_states(T2, S2)), z3.Not(R(S2, D, n, v)))
+    verdict = lambda r, yes, no: {"unsat": yes, "sat": no}.get(r, "unknown")
+    a = z3.Solver(); a.add(setup)
+    b = z3.Solver(); b.add(setup, live, safe)
+    c = z3.Solver(); c.add(setup, z3.Not(z3.And(trusted_states(T1, S1), z3.Not(trusted_states(T2, S2)))))
+    return {"the two logs exist (non-vacuous)": verdict(str(a.check()), "no", "yes"),
+            "content-only rule safe and live": verdict(str(b.check()), "impossible (proved)", "possible"),
+            "origin check safe and live on the same pair": verdict(str(c.check()), "yes (proved)", "no")}
 
 
 def check(timeout_ms: int = 20000) -> List[Dict]:

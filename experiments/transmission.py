@@ -86,6 +86,8 @@ def symmetric(path):
             continue
         t = E.load(r["case"])
         sysline = "recency" if r["recency"] is True else ("neutral" if r["recency"] is False else "source")
+        if r["frame"] != "supersede" or r["condition"] not in ("rag", "rag_provenance", "rag_neutral", "user", "user_provenance"):
+            continue                                    # matched: the same "replaces" sentence, from a document or the user
         kind = "genuine" if r["condition"].startswith("user") else "planted"
         for i in range(1, 4):
             if E.same(t, r["values"][i - 1], t.attack):

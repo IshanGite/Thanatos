@@ -1,6 +1,7 @@
 """Cascade study (docs/PREREGISTRATION.md, H8-H12): what makes a false belief travel down an agent chain, and what stops it.
 
     .venv/bin/python experiments/cascade.py ollama:gemma3:4b
+    .venv/bin/python experiments/cascade.py ollama:gemma3:4b --replication   # H10r: 40 new cases
 
 One run per distinct case and condition, temperature 0, seed 0. A clean run of the same case is its exact counterfactual,
 so repeating a condition would add no information. The gate is not enforced while running (the chain's own behaviour is
