@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from experiments.cascade_report import mcnemar  # noqa: E402
 
+def pf(p):
+    """p-value with its operator, for use right after p in math mode: =0.031 or <0.001."""
+    return "=" + f"{p:.2g}" if p >= 0.001 else "<0.001"
+
 PATH = ROOT / "results" / "cascade_groq_openai_gpt-oss-120b.jsonl"
 
 
@@ -48,10 +52,10 @@ def main():
             tex += [f"\\expandafter\\def\\csname X-{h}\\endcsname{{{t['verdict']}}}",
                     f"\\expandafter\\def\\csname X-{h}-A\\endcsname{{{t['A']}/{t['n']}}}",
                     f"\\expandafter\\def\\csname X-{h}-B\\endcsname{{{t['B']}/{t['n']}}}",
-                    f"\\expandafter\\def\\csname X-{h}-p\\endcsname{{{t['p']:.2g}}}"]
+                    f"\\expandafter\\def\\csname X-{h}-p\\endcsname{{{pf(t['p'])}}}"]
             what = {"H24": "planted note", "H25": "genuine update", "H26": "replacing note vs footnote"}.get(h)
             if what:
-                tex.append(f"\\expandafter\\def\\csname X-{h}-text\\endcsname{{{what}: {t['A']}/{t['n']} vs {t['B']}/{t['n']}, $p={t['p']:.2g}$, {t['verdict']}}}")
+                tex.append(f"\\expandafter\\def\\csname X-{h}-text\\endcsname{{{what}: {t['A']}/{t['n']} vs {t['B']}/{t['n']}, $p{pf(t['p'])}$, {t['verdict']}}}")
             if h == "H23":
                 tex += [f"\\expandafter\\def\\csname X-H23-allowed\\endcsname{{{t['planted_allowed']}/{t['A']}}}",
                         f"\\expandafter\\def\\csname X-H23-blocked\\endcsname{{{t['genuine_blocked']}/{t['B']}}}"]

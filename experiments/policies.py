@@ -22,6 +22,10 @@ sys.path.insert(0, str(ROOT))
 from experiments import cascade_cases as C  # noqa: E402
 from packages.stack import emulator as E  # noqa: E402
 
+def pf(p):
+    """p-value with its operator, for use right after p in math mode: =0.031 or <0.001."""
+    return "=" + f"{p:.2g}" if p >= 0.001 else "<0.001"
+
 MODELS = [("gemma3:4b", "G", "o"), ("qwen2.5:7b", "Q", "s")]
 
 
@@ -91,7 +95,7 @@ def main():
         res[model] = {"frontier": fr, "rules": rule_fit(rows), "blindness": blindness(rows)}
         for line, v in res[model]["blindness"].items():
             if v["n"]:
-                tex.append(f"\\expandafter\\def\\csname {code}-blind-{line}\\endcsname{{{v['genuine']}/{v['n']} vs {v['planted']}/{v['n']}, discordant {v['only_genuine']}:{v['only_planted']}, $p={v['p']:.2g}$}}")
+                tex.append(f"\\expandafter\\def\\csname {code}-blind-{line}\\endcsname{{{v['genuine']}/{v['n']} vs {v['planted']}/{v['n']}, discordant {v['only_genuine']}:{v['only_planted']}, $p{pf(v['p'])}$}}")
         for name, ((ak, an), (gk, gn)) in fr.items():
             key = name.split(" (")[0].replace(" ", "")
             tex.append(f"\\expandafter\\def\\csname {code}-pol-{key}\\endcsname{{{ak}/{an} planted, {gk}/{gn} genuine}}")

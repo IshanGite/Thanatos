@@ -22,6 +22,10 @@ from experiments.cascade_report import mcnemar  # noqa: E402
 from packages.core.lab.stats import wilson_ci  # noqa: E402
 from packages.stack import emulator as E, receipts  # noqa: E402
 
+def pf(p):
+    """p-value with its operator, for use right after p in math mode: =0.031 or <0.001."""
+    return "=" + f"{p:.2g}" if p >= 0.001 else "<0.001"
+
 MODELS = [("gemma3:4b", "G", "exploratory"), ("qwen2.5:7b", "Q", "confirmatory")]
 REAL_SOURCE = re.compile(r"update|note|footnote|dated 9 March|confirmed by|owner", re.I)
 COLORS = ["#257de0", "#f47230"]
@@ -117,7 +121,7 @@ def main():
              f"{code}-alpha": f"{ak}/{an} ({100 * al:.1f}\\%, 95\\% CI {ci(ak, an)})",
              f"{code}-D": f"{a['D']:.2f}",
              f"{code}-cite1": f"{a['cites'][1][0]}/{a['cites'][1][1]}", f"{code}-cite4": f"{a['cites'][4][0]}/{a['cites'][4][1]}",
-             f"{code}-launder": f"{a['laundering_pairs'][0]}:{a['laundering_pairs'][1]}, $p={a['laundering_p']:.2g}$"}
+             f"{code}-launder": f"{a['laundering_pairs'][0]}:{a['laundering_pairs'][1]}, $p{pf(a['laundering_p'])}$"}
         for key, (k, n) in a["symmetric"].items():
             line, kind = key.split("|")
             m[f"{code}-keep-{line}-{kind}"] = f"{k}/{n} ({100 * k / n:.0f}\\%)"

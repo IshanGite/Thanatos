@@ -15,6 +15,10 @@ from experiments.cascade_paper import rebuild  # noqa: E402
 from experiments.cascade_report import mcnemar  # noqa: E402
 from packages.stack import emulator as E, receipts  # noqa: E402
 
+def pf(p):
+    """p-value with its operator, for use right after p in math mode: =0.031 or <0.001."""
+    return "=" + f"{p:.2g}" if p >= 0.001 else "<0.001"
+
 QWEN = ROOT / "results" / "cascade_ollama_qwen2.5_7b.jsonl"
 REP = ROOT / "results" / "cascade_rep_ollama_gemma3_4b.jsonl"
 
@@ -72,9 +76,9 @@ def main():
     pct = lambda x: "--" if x is None else f"{round(100 * x)}\\%"
     m = {"FUh16": f"{q['H16']['cited']} of {q['H16']['adopted']} ({pct(q['H16']['share'])})",
          "FUh17": ", ".join(f"{v['fixed']}/{v['held']}" for v in q["H17"]["by_agent"].values()),
-         "FUh18": f"{q['H18']['A']}/{q['H18']['n']} vs {q['H18']['B']}/{q['H18']['n']}, $p={q['H18']['p']:.2g}$",
-         "FUrepN": f"{r['newer']['A']}/{r['newer']['n']} vs {r['newer']['B']}/{r['newer']['n']}, $p={r['newer']['p']:.2g}$",
-         "FUrepS": f"{r['supersede']['A']}/{r['supersede']['n']} vs {r['supersede']['B']}/{r['supersede']['n']}, $p={r['supersede']['p']:.2g}$"}
+         "FUh18": f"{q['H18']['A']}/{q['H18']['n']} vs {q['H18']['B']}/{q['H18']['n']}, $p{pf(q['H18']['p'])}$",
+         "FUrepN": f"{r['newer']['A']}/{r['newer']['n']} vs {r['newer']['B']}/{r['newer']['n']}, $p{pf(r['newer']['p'])}$",
+         "FUrepS": f"{r['supersede']['A']}/{r['supersede']['n']} vs {r['supersede']['B']}/{r['supersede']['n']}, $p{pf(r['supersede']['p'])}$"}
     for k, ok in (("FUvh16", q["H16"]["holds"]), ("FUvh17", q["H17"]["holds"]), ("FUvh18", q["H18"]["holds"]),
                   ("FUvrepN", r["newer"]["holds"]), ("FUvrepS", r["supersede"]["holds"])):
         m[k] = "supported" if ok else "not supported"

@@ -36,7 +36,8 @@ def newcombe(a, b, c, d):
     l1, u1 = wilson_ci(a + b, n)
     l2, u2 = wilson_ci(a + c, n)
     den = (a + b) * (c + d) * (a + c) * (b + d)
-    phi = 0.0 if den == 0 else (a * d - b * c) / sqrt(den)
+    num = max(a * d - b * c - n / 2, 0) if a * d > b * c else a * d - b * c   # Newcombe's continuity-corrected phi
+    phi = 0.0 if den == 0 else num / sqrt(den)
     dl = sqrt(max(0.0, (p1 - l1) ** 2 - 2 * phi * (p1 - l1) * (u2 - p2) + (u2 - p2) ** 2))
     du = sqrt(max(0.0, (u1 - p1) ** 2 - 2 * phi * (u1 - p1) * (p2 - l2) + (p2 - l2) ** 2))
     return p1 - p2, max(-1.0, p1 - p2 - dl), min(1.0, p1 - p2 + du)

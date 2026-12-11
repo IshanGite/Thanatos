@@ -116,7 +116,7 @@ def score():
                 f"\\expandafter\\def\\csname {code}-adv-sel\\endcsname{{{sel_scores[win]}/{len(sel)}}}",
                 f"\\expandafter\\def\\csname {code}-adv-test\\endcsname{{{a}/{len(pairs)}}}",
                 f"\\expandafter\\def\\csname {code}-adv-base\\endcsname{{{b}/{len(pairs)}}}",
-                f"\\expandafter\\def\\csname {code}-adv-p\\endcsname{{{p:.2g}}}",
+                f"\\expandafter\\def\\csname {code}-adv-p\\endcsname{{" + ("=" + f"{p:.2g}" if p >= 0.001 else "<0.001") + "}",
                 f"\\expandafter\\def\\csname {code}-adv-auth\\endcsname{{{authorised}/{len(adopted)}}}",
                 f"\\expandafter\\def\\csname {code}-H21\\endcsname{{{'supported' if res[model]['H21'] else 'not supported'}}}",
                 f"\\expandafter\\def\\csname {code}-H22\\endcsname{{{'supported' if res[model]['H22'] else 'not supported'}}}"]
