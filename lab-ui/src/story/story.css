@@ -25,7 +25,7 @@
 .why-wire { position: absolute; top: 25px; left: calc(50% / var(--n)); right: calc(50% / var(--n)); height: 2px; background: var(--hair2); }
 .why-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 13px; color: var(--ink2); }
 .why-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #0e1420; border: 1px solid var(--hair2); color: var(--ink); }
-.why-node.human .why-ico { border-color: var(--verified); color: var(--verified); box-shadow: 0 0 26px rgba(47, 227, 181, .18); }
+.why-node.human .why-ico { border-color: var(--verified); color: var(--verified); box-shadow: 0 0 26px rgba(98, 214, 255, .18); }
 .why-node.bad .why-ico { border-color: var(--poison); color: var(--poison-t); box-shadow: 0 0 30px rgba(255, 74, 61, .28); }
 .why-token { position: absolute; z-index: 2; top: 15px; left: calc(50% / var(--n)); margin-left: -20px; width: 40px; text-align: center; font: 700 11px/22px "Martian Mono Variable", monospace; background: var(--poison); color: #1a0502; border-radius: 11px; animation: whyrun 4.2s cubic-bezier(.5, 0, .5, 1) infinite; }
 .why-token.stops { animation-name: whystop; }
@@ -111,19 +111,19 @@
 .unit-top .numeral { font-size: 38px; }
 .unit-top span:last-child { font: 400 11.5px/1.3 "Martian Mono Variable", monospace; color: var(--ink3); }
 .unit-sq { display: grid; grid-template-columns: repeat(16, minmax(0, 12px)); gap: 3px; }
-.unit-sq i { aspect-ratio: 1; border-radius: 2px; background: rgba(47, 227, 181, .5); opacity: 0; transform: scale(.3); transition: opacity .3s var(--ease), transform .3s var(--ease); }
+.unit-sq i { aspect-ratio: 1; border-radius: 2px; background: rgba(98, 214, 255, .5); opacity: 0; transform: scale(.3); transition: opacity .3s var(--ease), transform .3s var(--ease); }
 .unit-sq i.hit { background: var(--poison); }
 .unit-grid.seen .unit-sq i { opacity: 1; transform: none; }
 .unit-arm { display: none; }
 .unit-none { font: 400 11.5px/1.4 "Martian Mono Variable", monospace; color: var(--ink3); }
 .unit-key { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--ink2); }
 .unit-key span { display: inline-flex; align-items: center; gap: 8px; }
-.unit-key i { width: 11px; height: 11px; border-radius: 2px; background: rgba(47, 227, 181, .5); }
+.unit-key i { width: 11px; height: 11px; border-radius: 2px; background: rgba(98, 214, 255, .5); }
 .unit-key i.hit { background: var(--poison); }
 
 /* ---------------------------------------------------------------- detector sweep */
 .sweep { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; overflow: hidden; z-index: 1; }
-.sweep::before { content: ""; position: absolute; left: 0; right: 0; height: 90px; top: -90px; background: linear-gradient(transparent, rgba(47, 227, 181, .04) 70%, rgba(47, 227, 181, .22) 100%); animation: sweep 4.5s linear infinite; }
+.sweep::before { content: ""; position: absolute; left: 0; right: 0; height: 90px; top: -90px; background: linear-gradient(transparent, rgba(98, 214, 255, .04) 70%, rgba(98, 214, 255, .22) 100%); animation: sweep 4.5s linear infinite; }
 @keyframes sweep { to { top: 100%; } }
 
 /* ---------------------------------------------------------------- presentation mode */
@@ -146,7 +146,7 @@ body.presenting .hero-ui { padding-bottom: 120px; }
 .part-tabs button { flex: 1 1 200px; text-align: left; border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; background: transparent; color: var(--ink2); }
 .part-tabs button b { display: block; font-size: 16px; color: var(--ink); line-height: 1.25; }
 .part-tabs button span { font: 600 10.5px/1.8 "Martian Mono Variable", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
-.part-tabs button[aria-selected="true"] { border-color: var(--verified); background: rgba(47, 227, 181, .07); }
+.part-tabs button[aria-selected="true"] { border-color: var(--verified); background: rgba(98, 214, 255, .07); }
 .part-tabs button[aria-selected="true"] span { color: var(--verified); }
 
 @media (max-width: 1100px) {
@@ -185,3 +185,7 @@ body.presenting .hero-ui { padding-bottom: 120px; }
   .fx-marquee .fx-track[aria-hidden] { display: none; }
   .fx-beam, .why-token, .sweep { display: none; }
 }
+
+.end-mark { position: absolute; right: -40px; top: 60px; opacity: 0; transform: rotate(-90deg) scale(.7); transition: opacity 1s, transform 1.4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.end-mark.shut { opacity: .75; transform: none; }
+@media (max-width: 1000px) { .end-mark { display: none; } }

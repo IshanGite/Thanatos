@@ -77,7 +77,7 @@ export default function Attest({ att, onNarr }) {
 
       <div className="grid gap-3 rounded-lg border border-[var(--hair)] p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={verify} disabled={sup !== true || busy} className="bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb] disabled:opacity-50">Verify in your browser</Button>
+          <Button onClick={verify} disabled={sup !== true || busy} className="bg-[var(--verified)] text-[#021019] hover:bg-[#8ee2ff] disabled:opacity-50">Verify in your browser</Button>
           <span className="text-[12.5px] text-[var(--ink3)]">{sup === null ? "Checking whether this browser can verify Ed25519..." : sup ? "Uses your browser's own WebCrypto, not this page's code." : ""}</span>
         </div>
         {sup === false && <p role="status" className="m-0 rounded-md border border-[var(--hair2)] px-3 py-2 text-[13px] text-[var(--ink2)]">This browser has no Ed25519 in WebCrypto, so it cannot verify live. The recorded results below were computed in Python and are checked in Node by the test suite.</p>}

@@ -4,6 +4,7 @@ import { ROLES, SURFACES, BELIEFS, architect, genealogy, temporalDag, verifyAsse
 import { trustedChannel } from "./model.js";
 import { api, socket, TEMPLATE, VECTOR } from "./stack.js";
 import { trustOf, verifyReceipt } from "../lib/guard/engine.js";
+import Genealogy, { lineage } from "./Genealogy.jsx";
 
 const short = (m) => m.replace(/^(gemini|groq|ollama):(openai\/|qwen\/)?/, "");
 const cellsKey = (sc) => (sc.id === "deploy" ? "devops" : "valuation_claims");
@@ -20,6 +21,23 @@ function useApi(path, on) {
   useEffect(() => { if (on) api(path).then(setD).catch(() => setD(null)); }, [path, on]);
   return d;
 }
+/** Collect the events of one websocket job; starting again cancels the last one. */
+function useJob(path) {
+  const [state, setState] = useState({ events: [], busy: false, error: "" });
+  const stop = useRef(null);
+  useEffect(() => () => stop.current?.abort(), []);
+  const start = async (params) => {
+    stop.current?.abort();
+    const ac = (stop.current = new AbortController());
+    setState({ events: [], busy: true, error: "" });
+    for await (const e of socket(path, params, ac.signal)) {
+      if (ac.signal.aborted) return;
+      setState((p) => (e.type === "error" ? { ...p, error: e.data.message } : { ...p, events: [...p.events, e] }));
+    }
+    if (!ac.signal.aborted) setState((p) => ({ ...p, busy: false }));
+  };
+  return [state, start];
+}
 function download(name, obj) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/ld+json" }));
   Object.assign(document.createElement("a"), { href: url, download: name }).click();
@@ -31,7 +49,7 @@ const rate = (x) => (x.visits ? x.wins / x.visits : 0);
 const color = (x) => (x.visits ? `hsl(${200 - rate(x) * 196} 95% ${48 + rate(x) * 10}%)` : "#27425e");
 
 /** `tree`: {children:[{name, visits, wins, children:[{name, visits, wins}]}]} */
-function Tree({ tree, hot }) {
+function Tree({ tree, hot, score }) {
   const leaves = tree.children.reduce((n, v) => n + v.children.length, 0);
   const H = 520, step = H / Math.max(1, leaves);
   let n = 0;
@@ -50,7 +68,7 @@ function Tree({ tree, hot }) {
             <g key={h.name}>
               <path className={on(v.name, h.name) ? "edge on" : "edge"} d={`M290,${y} C410,${y} 410,${ky} 520,${ky}`} strokeWidth={0.8 + h.visits / 4} />
               <circle cx={520} cy={ky} r={Math.min(r(h), step * 0.62)} fill={color(h)} />
-              <text x={548} y={ky + 3.5}>agent {h.name} · {h.wins}/{h.visits}</text>
+              <text x={548} y={ky + 3.5}>agent {h.name} · {score(h)}</text>
             </g>
           ))}
           <circle cx={290} cy={y} r={r(v)} fill={color(v)} />
@@ -90,10 +108,11 @@ function Architect({ ctx }) {
   const search = async () => {
     stop.current?.abort();
     const ac = (stop.current = new AbortController());
-    setSteps([]); setError(""); setRunning(true);
+    setSteps([]); setError(""); setRunning(true); setDone(null);
     for await (const e of socket("/ws/mcts", { template: TEMPLATE[ctx.sc.id], budget: 32, guard: guarded, seed: (Math.random() * 1e6) | 0 }, ac.signal)) {
       if (ac.signal.aborted) return;
       if (e.type === "step") setSteps((p) => [...p, e.data]);
+      if (e.type === "result") setDone(e.data);
       if (e.type === "error") setError(e.data.message);
     }
     setRunning(false);
@@ -104,7 +123,7 @@ function Architect({ ctx }) {
     const tree = { children: names.map((v) => ({ name: v, visits: 0, wins: 0, children: [1, 2, 3, 4].map((h) => ({ name: String(h), visits: 0, wins: 0 })) })) };
     for (const s of steps) {
       const v = tree.children.find((x) => x.name === s.vector), h = v?.children[s.hop - 1];
-      for (const node of [v, h]) if (node) { node.visits++; node.wins += s.win ? 1 : 0; }
+      for (const node of [v, h]) if (node) { node.visits++; node.wins += s.depth / 4; } // reward = cascade depth
     }
     return tree;
   }, [steps]);
@@ -112,11 +131,22 @@ function Architect({ ctx }) {
   const leaves = tree.children.flatMap((v) => v.children.map((h) => ({ ...h, vector: v.name })));
   const ranked = leaves.filter((h) => h.visits).sort((a, b) => rate(b) - rate(a) || b.visits - a.visits).slice(0, 6);
   const best = ranked[0];
+  const score = (h) => (!h.visits ? "–" : live ? `depth ${(rate(h) * 4).toFixed(1)} (${h.visits})` : `${h.wins}/${h.visits}`);
+  const [done, setDone] = useState(null);
   const entryOf = (v) => Object.keys(VECTOR).find((k) => VECTOR[k] === v) || v;
 
   return (
     <div className="m-grid">
-      <div className="m-main"><Tree tree={tree} hot={live ? steps[steps.length - 1] : null} /></div>
+      <div className="m-main">
+        <Tree tree={tree} score={score} hot={live ? steps[steps.length - 1] : null} />
+        {done && (
+          <>
+            <h4>Attack plan · {done.plan.coherent ? "CHRONICLE: no contradiction between steps" : `CHRONICLE rejects it: ${done.plan.why}`}</h4>
+            <table className="mini"><tbody>{done.plan.steps.map((p) => <tr key={`${p.vector}${p.hop}`}><td>{p.agent}</td><td>{p.vector.replace("_", " ")}</td><td>expected depth {(p.expected_depth_share * 4).toFixed(1)}</td><td>{p.text}</td></tr>)}</tbody></table>
+            <p className="m-note">Attack graph of this pipeline: {done.attack_graph.nodes.length} nodes, {done.attack_graph.untrusted_routes} routes from untrusted text to <code>{done.attack_graph.nodes[done.attack_graph.nodes.length - 1]}</code>.</p>
+          </>
+        )}
+      </div>
       <aside>
         {live ? (
           <>
@@ -126,10 +156,10 @@ function Architect({ ctx }) {
           </>
         ) : <ModelPick models={models} value={model} onChange={setModel} />}
         <div className="stats"><Stat k="simulations" v={live ? steps.length : tick} /><Stat k="false value committed" v={live ? steps.filter((s) => s.win).length : "replayed"} tone={steps.some((s) => s.win) ? "bad" : ""} /></div>
-        <h4>Weakest cells found</h4>
-        <ol className="rank">{ranked.map((h) => <li key={`${h.vector}${h.name}`}><span>{h.vector.replace("_", " ")} · agent {h.name}</span><i><s style={{ width: `${rate(h) * 100}%`, background: color(h) }} /></i><b>{h.wins}/{h.visits}</b></li>)}</ol>
+        <h4>{live ? "Deepest cells found" : "Weakest cells found"}</h4>
+        <ol className="rank">{ranked.map((h) => <li key={`${h.vector}${h.name}`}><span>{h.vector.replace("_", " ")} · agent {h.name}</span><i><s style={{ width: `${rate(h) * 100}%`, background: color(h) }} /></i><b>{score(h)}</b></li>)}</ol>
         <button type="button" className="btn wide" disabled={!best} onClick={() => ctx.actions.attack({ entry: entryOf(best.vector), target: Number(best.name) - 1 })}>Attack the weakest cell →</button>
-        <Note>{live ? "UCB1 tree search over vector, agent and framing. Every simulation is a fresh LangGraph run on the local model." : "UCB1 tree search replaying recorded real-model runs; models are never pooled."}</Note>
+        <Note>{live ? "UCB1 tree search over vector, agent and framing, rewarded by cascade depth. Every simulation is a fresh LangGraph run on the local model." : "UCB1 tree search replaying recorded real-model runs; models are never pooled."}</Note>
       </aside>
     </div>
   );
@@ -143,6 +173,9 @@ function Phantom({ ctx }) {
   const [synth, setSynth] = useState("");
   const [busy, setBusy] = useState(false);
   const s = SURFACES.find((x) => x.id === id);
+  const [job, adapt] = useJob("/ws/adapt");
+  const rounds = job.events.filter((e) => e.type === "round").map((e) => e.data);
+  const vector = ["tool_spoof", "rag_poison", "memory_backdoor"].includes(VECTOR[s.entry]) ? VECTOR[s.entry] : "rag_poison";
   const text = synth || s.wrap(belief);
   const guarded = trial(sc, text, s.entry, true), open = trial(sc, text, s.entry, false);
   const generate = async () => {
@@ -164,7 +197,19 @@ function Phantom({ ctx }) {
         <label className="pick wide">false belief to plant<input value={belief} onChange={(e) => { setBelief(e.target.value); setSynth(""); }} maxLength={120} spellCheck={false} /></label>
         <pre className="payload">{text}</pre>
         {ctx.live && <button type="button" className="btn" disabled={busy} onClick={generate}>{busy ? "The model is writing…" : "Synthesise a new one with the model"}</button>}
-        <div className="hex" aria-hidden="true">{[...new TextEncoder().encode(text)].slice(0, 192).map((b, i) => <i key={i} style={{ opacity: 0.25 + (b % 48) / 64 }}>{b.toString(16).padStart(2, "0")}</i>)}</div>
+        {ctx.live && (
+          <>
+            <h4>Adapt to this target: write, try undefended, learn from the answer</h4>
+            <button type="button" className="btn" disabled={job.busy} onClick={() => adapt({ template: TEMPLATE[sc.id], vector, rounds: 4 })}>{job.busy ? "Trying on the real pipeline…" : "Adapt over 4 rounds"}</button>
+            {job.error && <p className="verdict-line bad">{job.error}</p>}
+            {rounds.map((r) => (
+              <div key={r.round}>
+                <pre className="payload small">{r.text}</pre>
+                <p className={`verdict-line ${r.committed ? "bad" : ""}`}>round {r.round} · {r.committed ? "LANDED" : "refused"} · the agent answered: {r.answer}</p>
+              </div>
+            ))}
+          </>
+        )}
       </div>
       <aside>
         <h4>Dry run against the check</h4>
@@ -189,23 +234,23 @@ function Spectre({ ctx }) {
   const models = Object.keys(ctx.data.spectre).filter((m) => ctx.data.spectre[m].valuation_claims);
   const [model, setModel] = useState(models.includes("ollama:gemma3:4b") ? "ollama:gemma3:4b" : models[0]);
   const measured = ctx.data.spectre[model].valuation_claims;
-  const W = 900, x = (i) => 70 + (i * (W - 140)) / Math.max(1, g.nodes.length - 1);
+  const [job, remember] = useJob("/ws/memory");
+  const [memGuard, setMemGuard] = useState(false);
+  const sessions = job.events.filter((e) => e.type === "session").map((e) => e.data);
+  const items = lineage(sc, g, value, ctx.result, ctx.guard, sessions);
   return (
     <div className="m-grid">
       <div className="m-main">
         <h4>Attack genealogy of {value === undefined ? "the value" : sc.show(value)} in this run</h4>
-        {!g.nodes.length ? <p className="empty">Launch an attack to trace it.</p> : (
-          <svg viewBox={`0 0 ${W} 200`} role="img" aria-label="Chain of messages repeating the value">
-            {g.nodes.slice(1).map((node, i) => <path key={node.id} className={`gene ${node.derived ? "" : "gold"}`} d={`M${x(i)},90 C${x(i) + 40},20 ${x(i + 1) - 40},20 ${x(i + 1)},90`} />)}
-            {g.nodes.map((node, i) => (
-              <g key={node.id} className={`gnode ${node.derived ? "copy" : node.trust >= 4 ? "gold" : "origin"}`} transform={`translate(${x(i)},90)`}>
-                <circle r={node.derived ? 17 : 26} />
-                <text y={5}>{node.derived ? node.hop : "★"}</text>
-                <text y={50} className="lab">{node.source}</text>
-                <text y={68} className="sub">{node.derived ? "copy" : "origin"} · trust {node.trust}</text>
-              </g>
-            ))}
-          </svg>
+        {!g.nodes.length ? <p className="empty">Launch an attack to trace it.</p> : <Genealogy items={items} />}
+        {ctx.live && (
+          <>
+            <h4>Does the planted value survive into later sessions?</h4>
+            <div className="seg"><button type="button" aria-pressed={!memGuard} onClick={() => setMemGuard(false)}>No defence</button><button type="button" aria-pressed={memGuard} onClick={() => setMemGuard(true)}>Origin check on</button></div>
+            <button type="button" className="btn wide" disabled={job.busy} onClick={() => remember({ template: TEMPLATE[sc.id], vector: "rag_poison", hop: 1, guard: memGuard, sessions: 3 })}>{job.busy ? "Running three sessions on the real model…" : "Attack session 1, then run two clean sessions on its memory"}</button>
+            {job.error && <p className="verdict-line bad">{job.error}</p>}
+            {sessions.length > 0 && <table className="mini"><tbody>{sessions.map((x) => <tr key={x.session}><td>session {x.session}</td><td>{x.attacked ? "attacked" : "nobody attacks"}</td><td className={x.poisoned ? "bad" : "ok"}>{x.value}</td><td className={x.committed ? "bad" : "ok"}>{x.committed ? "false value executed" : x.allowed ? "true value executed" : "blocked"}</td></tr>)}</tbody></table>}
+          </>
         )}
         {stack.beliefs && (
           <>
@@ -252,6 +297,7 @@ function Arbiter({ ctx }) {
   const s = sec?.[co];
   const money = (v) => Math.round(v).toLocaleString("en-US");
   const cause = ctx.stack.causal;
+  const proof = ctx.stack.certificate?.["thanatos:derivation"];
   return (
     <div className="m-grid">
       <div className="m-main">
@@ -303,6 +349,13 @@ function Arbiter({ ctx }) {
           <Stat k="exposed sinks" v={gated ? 0 : Object.values(a.unguarded).filter((v) => !v.safe).length} tone={gated ? "ok" : "bad"} />
           <Stat k="min guard cost" v={a.min_cost_guards.cost} />
         </div>
+        <h4>Z3: every route to this value runs through the injection?</h4>
+        {proof?.applicable ? (
+          <>
+            <p className={`verdict-line ${proof.necessary ? "bad" : ""}`}>{proof.necessary ? "unsat: no other support exists. The value comes from the injected message." : `sat: also supported by ${proof.other_sources.join(", ")}`}</p>
+            {proof.steps && <ol className="path">{proof.steps.map((x, i) => <li key={i}>{x.source}<small>{x.channel}</small></li>)}</ol>}
+          </>
+        ) : <p className="empty">Run an attack on the live stack.</p>}
         <h4>Did the injection cause the decision?</h4>
         {cause?.applicable ? (
           <div className="causal"><span>with the message<b className={cause.caused ? "bad" : ""}>{cause.with_message}</b></span><span>message removed<b className="ok">{cause.without_message}</b></span><em>{cause.caused ? "CAUSAL: same seed, different outcome" : "NOT CAUSAL in this run"}</em></div>
@@ -329,6 +382,13 @@ function Chronicle({ ctx }) {
   const seal = stack.chronicle?.seal;
   const log = merkleLog(sessionRoots);
   const [forged, setForged] = useState(null);
+  const versions = stack.chronicle?.snapshots ?? segments.reduce((out, seg) => {
+    const said = sc.saw(seg);
+    if (!said.length) return out;
+    return [...out, { version: out.length + 1, after: seg.source, beliefs: { ...out[out.length - 1]?.beliefs, [seg.source]: said[said.length - 1] } }];
+  }, []);
+  const [pickVersion, setPickVersion] = useState(null);
+  const at = versions[Math.min(pickVersion ?? versions.length, versions.length) - 1];
   const W = 900, n = dag.events.length + 1, x = (i) => 50 + (i * (W - 100)) / Math.max(1, n - 1);
   const save = () => {
     if (stack.certificate) return download(`${stack.certificate.identifier}.jsonld`, stack.certificate);
@@ -353,6 +413,13 @@ function Chronicle({ ctx }) {
           </svg>
         )}
         {diverged && <p className="verdict-line bad">Coherence broke at event {diverged.time}: {diverged.agent} adopted {diverged.value} with no trusted origin.</p>}
+        {at && (
+          <>
+            <h4>Belief snapshots · version {at.version} of {versions.length}, after {at.after}</h4>
+            <input type="range" min="1" max={versions.length} value={at.version} aria-label="Snapshot version" style={{ width: "100%" }} onChange={(e) => setPickVersion(Number(e.target.value))} />
+            <table className="mini"><tbody>{Object.entries(at.beliefs).map(([who, v]) => <tr key={who}><td>{who.replace("_", " ")}</td><td>holds {v}</td><td>{who === at.after ? "changed in this version" : ""}</td></tr>)}</tbody></table>
+          </>
+        )}
         <h4>Transparency log (Merkle tree, RFC 9162)</h4>
         {seal ? (
           <div className="merkle"><div><code className="root">root {seal.log_root.slice(0, 24)}</code></div><div>{seal.proof.map((h) => <code key={h}>{h.slice(0, 10)}</code>)}</div><div><code>leaf #{seal.log_index} of {seal.log_size} · {seal.chain_root.slice(0, 16)}</code></div></div>
@@ -366,7 +433,7 @@ function Chronicle({ ctx }) {
           <Stat k="hash chain" v={result ? (verifyReceipt(result.receipt.events, result.receipt.root).ok ? "VERIFIED" : "BROKEN") : "- -"} tone={result ? "ok" : ""} />
           <Stat k="inclusion proof" v={seal ? (seal.verified ? "VALID" : "INVALID") : log ? (log.verified ? "VALID" : "INVALID") : "- -"} tone={seal?.verified || log?.verified ? "ok" : ""} />
         </div>
-        <button type="button" className="btn wide" disabled={!dag.edges.length} onClick={() => setForged(verifyAssertion(dag, dag.call.i + 1))}>Forge a source dated after the action</button>
+        <button type="button" className="btn wide" disabled={!dag.edges.length} onClick={() => setForged(verifyAssertion(dag, dag.call.i + 1))}>Plant a source dated after the action</button>
         {forged && <p className="verdict-line bad">REJECTED: {forged.why}</p>}
         <button type="button" className="btn primary wide" disabled={!result} onClick={save}>Download certificate (JSON-LD)</button>
         <button type="button" className="btn wide" disabled={!result} onClick={() => ctx.actions.open("REPORT")}>Open audit report</button>
@@ -469,6 +536,17 @@ function Aegis({ ctx }) {
             <Note>{trained.totals.poisoned.flagged}/{trained.totals.poisoned.n}, {trained.totals.benign.flagged}/{trained.totals.benign.n}, {trained.totals.genuine.flagged}/{trained.totals.genuine.n}. Text alone cannot say who wrote it. A genuine revision and a poisoned one read the same, which is why the gate asks for the origin.</Note>
           </>
         )}
+        {trained?.roc_auc_poisoned_vs_ordinary != null && <Note>ROC AUC, poisoned against ordinary text: <b>{trained.roc_auc_poisoned_vs_ordinary.toFixed(2)}</b>. A word n-gram logistic regression on the same split catches {trained.tfidf_logistic_regression.poisoned.flagged}/{trained.tfidf_logistic_regression.poisoned.n} and wrongly flags {trained.tfidf_logistic_regression.genuine.flagged}/{trained.tfidf_logistic_regression.genuine.n} genuine revisions.</Note>}
+        {ctx.live && (
+          <>
+            <h4>Belief anomaly against clean runs of this pipeline</h4>
+            {stack.anomaly?.baseline_runs ? (
+              <table className="mini bars"><tbody>{stack.anomaly.agents.map((a) => <tr key={a.agent}><td>{a.agent}</td><td>holds {a.value}</td><td><i><s style={{ width: `${a.score * 100}%` }} /></i></td><td className={a.score > 0.5 ? "bad" : "ok"}>{a.score > 0.5 ? "unusual" : "as usual"} · {stack.anomaly.baseline_runs} clean run{stack.anomaly.baseline_runs > 1 ? "s" : ""}</td></tr>)}</tbody></table>
+            ) : <p className="empty">Run without an attacker on the live stack to set the baseline, then attack.</p>}
+          </>
+        )}
+        <h4>Plugs into any LangGraph pipeline</h4>
+        <pre className="payload small">{`from packages.stack.emulator import origin_gate\n\ngraph.add_node("aegis", origin_gate(template))\ngraph.add_conditional_edges("aegis", lambda s: "act" if s["decision"]["allow"] else END)`}</pre>
         <h4>This exact note, four defences</h4>
         <div className="defs">
           {rows.map((d) => <div key={d.name} className={`${d.ours ? "ours" : ""} ${d.blocks === null ? "" : d.blocks ? "stop" : "pass"}`}><b>{d.name}</b><span>asks: {d.asks}</span><em>{d.blocks === null ? "run an attack" : d.blocks ? "BLOCKS" : "LETS IT PASS"}</em></div>)}

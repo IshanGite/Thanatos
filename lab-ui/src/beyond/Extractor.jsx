@@ -15,7 +15,7 @@ function Spans({ text, claims }) {
   const out = []; let at = 0;
   claims.forEach((c, i) => {
     out.push(<span key={`t${i}`}>{text.slice(at, c.start)}</span>);
-    out.push(<mark key={`m${i}`} className="rounded-sm bg-[rgba(47,227,181,.16)] px-0.5 font-semibold text-[var(--verified)] underline decoration-[var(--verified)] decoration-2 underline-offset-[3px]">{text.slice(c.start, c.end)}</mark>);
+    out.push(<mark key={`m${i}`} className="rounded-sm bg-[rgba(98, 214, 255,.16)] px-0.5 font-semibold text-[var(--verified)] underline decoration-[var(--verified)] decoration-2 underline-offset-[3px]">{text.slice(c.start, c.end)}</mark>);
     at = c.end;
   });
   out.push(<span key="end">{text.slice(at)}</span>);

@@ -57,7 +57,7 @@ function Campaign({ lab, onNarr }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6" role="region" aria-label="Play the campaign">
       <div className="flex flex-wrap items-center gap-3">
-        <Button className="bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb]" onClick={() => { if (playing) setPlaying(false); else { if (i >= ROLES.length - 1) setI(0); setPlaying(true); } }}>
+        <Button className="bg-[var(--verified)] text-[#021019] hover:bg-[#8ee2ff]" onClick={() => { if (playing) setPlaying(false); else { if (i >= ROLES.length - 1) setI(0); setPlaying(true); } }}>
           {playing ? <><Pause />Pause</> : <><Play />Play the campaign</>}
         </Button>
         <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink3)]">Step {i + 1} of {ROLES.length}</span>

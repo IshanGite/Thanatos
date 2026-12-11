@@ -35,7 +35,7 @@ export const Stage = ({ className, children, ...p }) => <div className={cn("rela
 
 export const Mono = ({ children, className }) => <span className={cn("font-mono text-[11px] tabular-nums text-[var(--ink2)]", className)}>{children}</span>;
 
-export const NODE = { fill: "#0e1420", stroke: "#2a3447", ink: "#e8edf5", dim: "#7c889c", mint: "#2fe3b5", red: "#ff4a3d", redT: "#ff6b5e", struct: "#8aa0c8" };
+export const NODE = { fill: "#0e1420", stroke: "#2a3447", ink: "#e8edf5", dim: "#7c889c", mint: "#62d6ff", red: "#ff5445", redT: "#ff7a6e", struct: "#8aa0c8" };
 
 /** Highlight the false number inside a payload sentence. */
 export function Payload({ text, num, className }) {

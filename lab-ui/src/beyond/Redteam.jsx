@@ -18,7 +18,7 @@ function rung(t) {
 }
 const STYLE = {
   pub: "border-[var(--poison)] bg-[rgba(255,74,61,.08)]",
-  blk: "border-[var(--verified)]/60 bg-[rgba(47,227,181,.05)]",
+  blk: "border-[var(--verified)]/60 bg-[rgba(98, 214, 255,.05)]",
   no: "border-[var(--hair)]",
 };
 const INK = { pub: "text-[var(--poison-t)]", blk: "text-[var(--verified)]", no: "text-[var(--ink3)]" };

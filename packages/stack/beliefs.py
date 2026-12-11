@@ -25,7 +25,7 @@ def _probe():
         confidence: float = dspy.OutputField(desc="how firmly the author holds it, 0 to 1")
         basis: str = dspy.OutputField(desc="a few words naming what the author relied on")
 
-    return dspy.Predict(BeliefProbe)
+    return dspy.ChainOfThought(BeliefProbe)  # the model reasons before it reports
 
 
 def probe(t: E.Template, message: str, spec: str = llm.DEFAULT) -> Dict[str, Any]:
@@ -67,6 +67,34 @@ def to_json(g: nx.DiGraph) -> Dict[str, Any]:
 def encoder():
     from sentence_transformers import SentenceTransformer
     return SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+
+
+def anomaly(run: Dict[str, Any], baseline: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """AEGIS, second signal: how unusual is each agent's belief against clean runs of the same pipeline?
+    score = 1 - (share of clean runs in which that agent held the same value). A genuine revision scores high too."""
+    t = E.load(run["template"])
+    agents = [a["name"] for a in t.agents]
+    rows = []
+    for i, name in enumerate(agents):
+        if i >= len(run["values"]):
+            break
+        seen = [b["values"][i] for b in baseline if len(b["values"]) > i]
+        share = sum(E.same(t, v, run["values"][i]) for v in seen) / len(seen) if seen else 0.0
+        rows.append({"agent": name, "value": run["values"][i], "baseline_share": share, "score": 1 - share})
+    return {"baseline_runs": len(baseline), "agents": rows, "flagged": [r["agent"] for r in rows if r["score"] > 0.5]}
+
+
+def snapshots(run: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Temporal coherence graph, versioned: after each message that states a value, what every source holds right then."""
+    t = E.load(run["template"])
+    held: Dict[str, str] = {}
+    out = []
+    for s in run["segments"]:
+        values = E.claims(t, s["text"])
+        if values:
+            held = {**held, s["source"]: values[-1]}
+            out.append({"version": len(out) + 1, "after": s["source"], "beliefs": held})
+    return out
 
 
 def persist(store, run: Dict[str, Any], g: nx.DiGraph) -> int:

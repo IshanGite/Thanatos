@@ -13,13 +13,16 @@ import { Kbd } from "./kit.jsx";
 import { Switch } from "@/components/ui/switch";
 import { useProf } from "../lib/prof.jsx";
 
+import { useJson } from "../showcase/shared.js";
+import Logo from "../brand/Logo.jsx";
+
 export function useActiveSection(ready = true) {
   const [active, setActive] = useState("relay");
   useEffect(() => {
     if (!ready) return;
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
-    if (!els.length) return;
     const on = () => {
+      const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean); // the appendix mounts on demand
+      if (!els.length) return;
       const mid = innerHeight * 0.4;
       let cur = els[0].id;
       for (const el of els) { if (el.getBoundingClientRect().top - mid <= 0) cur = el.id; }
@@ -37,11 +40,12 @@ export function TopBar() {
   const { data, setGlossary, setPalette, setPresent } = useLab();
   const { on, setOn } = useProf();
   const real = realSets(data);
-  const totalRuns = real.reduce((a, d) => a + d.n_runs, 0);
-  const models = new Set(real.flatMap((d) => d.backends)).size;
+  const counted = useJson("showcase.json"); // distinct sealed real runs, the same count every screen uses
+  const totalRuns = counted?.total ?? real.reduce((a, d) => a + d.n_runs, 0);
+  const models = counted?.models ?? new Set(real.flatMap((d) => d.backends)).size;
   return (
     <header className="bar">
-      <a className="mark" href="#relay" onClick={(e) => { e.preventDefault(); scrollToId("relay"); }} aria-label="THANATOS, back to top"><i />THANATOS</a>
+      <a href="#relay" onClick={(e) => { e.preventDefault(); scrollToId("relay"); }} aria-label="THANATOS, back to top"><Logo /></a>
       <Tooltip>
         <TooltipTrigger asChild><span className="badge real hide-s" tabIndex={0}><i />REAL MODEL RUNS · {fmtN(totalRuns)} · {models} models</span></TooltipTrigger>
         <TooltipContent>Headline numbers come from real model runs. Simulated runs are shown separately and always labelled.</TooltipContent>
@@ -99,7 +103,7 @@ export function Glossary() {
         <ScrollArea className="min-h-0 flex-1">
           <div className="px-5 pb-10 pt-2" ref={ref}>
             {list.map((g) => (
-              <div key={g.id} data-id={g.id} className={`border-b py-4 ${glossary === g.id ? "-mx-5 bg-gradient-to-r from-[rgba(47,227,181,.1)] to-transparent px-5" : ""}`}>
+              <div key={g.id} data-id={g.id} className={`border-b py-4 ${glossary === g.id ? "-mx-5 bg-gradient-to-r from-[rgba(98, 214, 255,.1)] to-transparent px-5" : ""}`}>
                 <h3 className="m-0 text-[16px] font-bold text-foreground">{g.plain}</h3>
                 <p className="my-1 text-[14px] text-muted-foreground">{g.gloss}</p>
                 <div className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink3)]">Technical name: {g.tech}</div>

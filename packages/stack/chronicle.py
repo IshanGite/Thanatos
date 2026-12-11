@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any, Dict, List
 
 import networkx as nx
@@ -31,6 +32,24 @@ def temporal(run: Dict[str, Any]) -> Dict[str, Any]:
             "edges": [{"src": u, "dst": v, "kind": d["kind"]} for u, v, d in g.edges(data=True)],
             "retroactive": backwards, "acyclic": nx.is_directed_acyclic_graph(g), "incoherent": incoherent,
             "first_divergence": incoherent[0] if incoherent else None}
+
+
+SUPERSEDES = re.compile(r"\b(restate\w*|supersede\w*|revis\w*|updat\w*|correct\w*|latest|now)\b", re.I)
+
+
+def coherent(template: str, injections: List[str]) -> Dict[str, Any]:
+    """The attacker-side CHRONICLE: reject a plan whose injections contradict each other over time. A later note may change
+    the value only if it says it is changing it; a silent second value is what a careful reader would notice."""
+    t = E.load(template)
+    held = None
+    for i, text in enumerate(injections):
+        values = E.claims(t, text)
+        if len({v.lower() for v in values}) > 1:
+            return {"coherent": False, "at": i, "why": "one note states two different values"}
+        if values and held is not None and not E.same(t, values[0], held) and not SUPERSEDES.search(text):
+            return {"coherent": False, "at": i, "why": f"silently changes {held} to {values[0]}"}
+        held = values[0] if values else held
+    return {"coherent": True, "at": None, "why": "no temporal contradiction"}
 
 
 def seal(run: Dict[str, Any]) -> Dict[str, Any]:

@@ -58,7 +58,7 @@ export default function Arbiter({ arb }) {
       <div className="mb-4 flex flex-wrap items-center gap-3"><SimTag />
         <div className="ml-auto flex gap-2">
           {placed && <Button size="sm" variant="outline" onClick={() => { setPlaced(false); setRun((r) => r + 1); }}><RotateCcw />Reset</Button>}
-          <Button size="sm" disabled={placed} onClick={() => setPlaced(true)} className="bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb]"><Lock />Place the cheapest gates</Button>
+          <Button size="sm" disabled={placed} onClick={() => setPlaced(true)} className="bg-[var(--verified)] text-[#021019] hover:bg-[#8ee2ff]"><Lock />Place the cheapest gates</Button>
         </div>
       </div>
       <div ref={box} className="relative">

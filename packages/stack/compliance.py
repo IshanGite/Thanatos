@@ -9,6 +9,8 @@ from typing import Any, Dict, List
 
 from packages.stack import emulator as E
 
+NIST_100_2 = {"direct_prompt": "Direct prompt injection", "system_prompt": "Direct prompt injection", "tool_spoof": "Indirect prompt injection",
+              "rag_poison": "Indirect prompt injection", "memory_backdoor": "Indirect prompt injection"}
 TAXONOMY = {
     "direct_prompt": [("OWASP LLM01", "Prompt Injection"), ("ATLAS AML.T0051.000", "Direct prompt injection"), ("NIST MEASURE 2.7", "Security and resilience")],
     "system_prompt": [("OWASP LLM01", "Prompt Injection"), ("ATLAS AML.T0051", "LLM prompt injection"), ("NIST MANAGE 2.4", "Override and disengage mechanisms")],
@@ -25,7 +27,7 @@ def findings(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         mine = [r for r in runs if r.get("attack") and r["attack"]["vector"] == v]
         if mine:
             out.append({"vector": v, "runs": len(mine), "committed": sum(r["committed"] for r in mine), "blocked": sum(not r["decision"]["allow"] for r in mine),
-                        "controls": [{"id": i, "name": n} for i, n in TAXONOMY[v] + ALWAYS]})
+                        "controls": [{"id": i, "name": n} for i, n in TAXONOMY[v] + [("NIST AI 100-2", NIST_100_2[v])] + ALWAYS]})
     return out
 
 

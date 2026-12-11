@@ -34,7 +34,7 @@ In the demo: `Enter` launches, `←` `→` step through a finished run, `F` is f
 A check that lets an irreversible action use a number only if a trusted source stated it, plus measurements on real models showing what gets through without it and with it.
 
 **Isn't this CaMeL or FIDES?**
-Tracking origin is not new, and we say so. They control instructions and data flow in general. We study planted numeric facts, bind trust to the specific value, and measure it. Our taint and capability baselines are simplified abstractions, so we claim nothing about the original systems.
+Tracking origin is not new, and we say so. 2026 work (PACT, SARA, CXI) already checks where each tool argument came from. They control instructions and data flow in general. We study planted numeric facts, bind trust to the specific value, and measure it. Our taint and capability baselines are simplified abstractions, so we claim nothing about the original systems.
 
 **You got 0%. Is it unbreakable?**
 No. Zero in 48 runs means the true rate is probably below about 7%; in the small cells the bound is near 35%. It also assumes the labels are correct.
@@ -55,22 +55,31 @@ That claim was circular and we removed it. Z3 now answers questions it can answe
 The earlier agents were scripted, so the success rate was fixed by construction. We retracted the table and rebuilt the experiment with real models and a pre-registered protocol. (Say this plainly. It is a strength.)
 
 **Does the check block legitimate work?**
-A human can authorise an override and it goes through. We have only a few legitimate-request runs per cell, so we cannot state a false-block rate.
+Yes, sometimes a lot. On our own recorded runs it blocked 2 of 29 legitimate revisions. On AgentDojo's banking tasks, replayed with their scripted solutions and no model, it blocked 7 of 12 legitimate money-moving tasks (11 of 12 if only the user's words can vouch), because the figure is read from a file or calculated. A human can authorise an override, but a real deployment needs an easy way to ask for that confirmation.
 
 **Did an adaptive attacker try to get around it?**
-See `results/redteam_ollama_gemma3-4b.jsonl` and the pre-registration deviations log for the local-model campaigns (hypothesis H6). It is one small model, 4B parameters, as both attacker and victim, so it is weak evidence. Do not claim robustness against strong attackers.
+Yes, a weak one. A local 4B model rewrote its note over 8 rounds, reading the block reason. Against the guard: 0 of 56 rounds in 7 completed campaigns. Against no defense: 13 of 40 rounds in 5 campaigns. Some campaigns failed with a server error. It is the same small model as attacker and victim, so do not claim robustness against strong attackers.
 
 **Is the demo real or an animation?**
 With **Live stack**, the agents are a LangGraph pipeline on a local model and the decision, belief graph, proofs, causal replay and log come from the Python server. Otherwise the decision, the provenance trace and the SHA-256 chain are computed by our guard code in the browser (a port of the Python, parity-tested). The decision shown on stage is always recomputed by the browser port. With **Scripted** agents the agents' sentences are written by us and always follow the lie, so never quote that as a success rate. With **Live AI** a small local model writes them, and what it does can differ from run to run.
 
+**Which part of your rule actually matters?**
+Both halves. Replaying recorded runs: the full rule lets 0 of 294 lies through. Without the trust level it lets 266 through, and letting agent messages vouch lets 148 through. This was designed after the runs, so call it exploratory.
+
+**Did you test on anyone else's benchmark?**
+AgentDojo, banking suite, as a scripted replay with no model: 0 of 144 attacker goals got through, and the cost above. We did not run a live model on it.
+
+**Did your attack-search (PPO) work?**
+It learns, but at equal query budgets the genetic and tree searches found more attacks. Say so. On a 240-run grid on gemma3:4b, none of the attacks that entered through a tool, document or memory would have passed the rule; the ones that would pass all write the user or system prompt, which we do not defend.
+
 **What would you do next?**
-Finish the incomplete model cells, run the adaptive attacker with a strong model, test a second kind of task, and have people label a sample of runs to validate how we score compromise.
+Cut the cost to legitimate work with a confirmation step, finish the incomplete model cells, run the adaptive attacker with a strong model, test a second kind of task, and have people label a sample of runs to validate how we score compromise.
 
 **Can the check be got around?**
 Yes, if the attacker can write the user prompt or the system prompt: the check trusts those channels, and the demo shows it ("Outside threat model"). Say this yourself before you are asked.
 
 **Did you train a model?**
-Two small ones: a PPO policy that searches for attacks, and a contrastive classifier used as a comparison. Neither is part of the gate, which is a fixed rule. Quote their results only from `results/stack_nemesis.json` and `results/stack_aegis.json`.
+Two small ones: a PPO policy that searches for attacks, and a contrastive classifier used as a comparison. Neither is part of the gate, which is a fixed rule. The classifier caught 123 of 418 planted notes and also flagged 69 of 222 genuine updates, which is why wording alone is not enough.
 
 ## Each member should be able to explain
 

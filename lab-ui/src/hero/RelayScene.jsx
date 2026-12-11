@@ -8,7 +8,7 @@ import { ToneMappingMode, BlendFunction } from "postprocessing";
 import * as THREE from "three";
 import { XS, XV, GX, targets, camKeys, clamp, smooth } from "./relayModel.js";
 
-const MINT = new THREE.Color(0.1, 1.0, 0.68);
+const MINT = new THREE.Color(0.14, 0.7, 1.0);
 const RED = new THREE.Color(1.0, 0.16, 0.1);
 const GOLD = new THREE.Color(0.74, 0.8, 0.9); // neutral steel (was gold): colour is reserved for true (mint) and false (red)
 const damp = THREE.MathUtils.damp;
@@ -100,7 +100,7 @@ function Chamber({ x, i, S, name, live }) {
       </mesh>
       <mesh position={[0, -1.39, 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[9, 6.5]} />
-        <meshBasicMaterial ref={light} map={glowTex} color="#2fe3b5" transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} opacity={0.16} />
+        <meshBasicMaterial ref={light} map={glowTex} color="#62d6ff" transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} opacity={0.16} />
       </mesh>
       <Lbl position={[0, 1.85, 1.2]} center zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
         <div className={`ch-label ${tag.startsWith("ACTED") || tag.startsWith("BLOCK") ? "bad" : tag ? "echo" : ""}`}>

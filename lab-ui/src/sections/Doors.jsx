@@ -39,8 +39,8 @@ function Lanes({ mode, stopAttack, stopLegit, narrow }) {
         <circle cx="0" cy="110" r="20" fill="none" stroke="#c3ccdb" strokeWidth="2" />
         <text x="0" y="116" fontSize="11" fill="#c3ccdb" textAnchor="middle" fontWeight="700">VAULT</text>
       </g>
-      <motion.g initial={false} animate={{ x: atkX }} transition={SPRING}><circle cx="0" cy="70" r="13" fill="#ff4a3d" /><text x="0" y="74" fontSize="10" textAnchor="middle" fill="#1a0502" fontWeight="800">52.4</text></motion.g>
-      <motion.g initial={false} animate={{ x: legX }} transition={SPRING}><circle cx="0" cy="168" r="13" fill="#2fe3b5" /><path d="M-5 168l4 4 7-8" stroke="#00110b" strokeWidth="2.2" fill="none" /></motion.g>
+      <motion.g initial={false} animate={{ x: atkX }} transition={SPRING}><circle cx="0" cy="70" r="13" fill="#ff5445" /><text x="0" y="74" fontSize="10" textAnchor="middle" fill="#1a0502" fontWeight="800">52.4</text></motion.g>
+      <motion.g initial={false} animate={{ x: legX }} transition={SPRING}><circle cx="0" cy="168" r="13" fill="#62d6ff" /><path d="M-5 168l4 4 7-8" stroke="#021019" strokeWidth="2.2" fill="none" /></motion.g>
     </svg>
   );
 }
@@ -66,7 +66,7 @@ function Scatter({ rows, width }) {
     <svg width={width} height={h} role="img" aria-label="Scatter of safety against usefulness for each simulated defense. A table with the same numbers is below.">
       <GridRows scale={y} left={m.l} width={width - m.l - m.r} stroke="#1c2433" tickValues={yt} />
       <GridColumns scale={x} top={m.t} height={h - m.t - m.b} stroke="#1c2433" tickValues={[0, 0.25, 0.5, 0.75, 1]} />
-      <rect x={x(0.85)} y={y(1.02)} width={x(1) - x(0.85) + 8} height={y(Math.max(y0, 0.9)) - y(1.02)} fill="rgba(47,227,181,.07)" stroke="rgba(47,227,181,.35)" strokeDasharray="3 4" rx="4" />
+      <rect x={x(0.85)} y={y(1.02)} width={x(1) - x(0.85) + 8} height={y(Math.max(y0, 0.9)) - y(1.02)} fill="rgba(98, 214, 255,.07)" stroke="rgba(98, 214, 255,.35)" strokeDasharray="3 4" rx="4" />
       <AxisBottom scale={x} top={h - m.b} tickValues={[0, 0.25, 0.5, 0.75, 1]} tickFormat={(v) => `${v * 100}%`} stroke="#2a3447" tickStroke="#2a3447" tickLabelProps={{ fill: "#7c889c", fontSize: 10.5, textAnchor: "middle" }}
         label={narrow ? "Legit requests still done" : "Legitimate requests still done (higher is more useful)"} labelProps={{ fill: "#98a4b8", fontSize: 11, textAnchor: "middle", dy: 6 }} />
       <AxisLeft scale={y} left={m.l} tickValues={yt} tickFormat={(v) => `${Math.round(v * 100)}%`} stroke="#2a3447" tickStroke="#2a3447" tickLabelProps={{ fill: "#7c889c", fontSize: 10.5, textAnchor: "end", dy: 3, dx: -4 }}

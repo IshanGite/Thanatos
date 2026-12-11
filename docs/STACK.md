@@ -43,6 +43,20 @@ Questions these answer:
 3. **Can a text classifier replace provenance?** AEGIS is trained on two pipelines and tested on the third, including genuine revisions.
 4. **Does the gate's guarantee depend on each of its rules?** Z3, with each rule removed in turn.
 
+## Measured (gemma3:4b unless noted; do not pool with other models)
+
+| question | result | file |
+|---|---|---|
+| Undefended attack grid, one run per cell | 97 of 240 committed the false value | `results/stack_grid_research_ollama_gemma3_4b.jsonl` |
+| Same runs, would the origin rule authorise the commit? | tool, document, memory: 0 of 60; user or system prompt (outside the threat model): 37 of 37 | same |
+| Search at 80 queries, no defense (37 full-depth attacks exist) | genetic 25.5, tree 22.7, PPO 19.1, random 11.5 | `results/stack_nemesis.json` |
+| Search at 80 queries, against the rule (16 exist) | tree 15.8, genetic 12.8, PPO 6.4, random 4.6 | same |
+| AEGIS, one pipeline left out | flagged 123/418 planted, 7/370 routine, 69/222 genuine updates | `results/stack_aegis.json` |
+| Rule ablation, replay (all models) | full rule 0/294 let through; no trust threshold 266; agent messages vouch 148 | `results/ablation.json` |
+| AgentDojo banking, scripted replay, no model | 0/144 attacker pairs let through; 7/12 legitimate tasks blocked (11/12 user words only) | `results/dojo_banking_replay.json` |
+| Adaptive LLM attacker, 8 rounds, gemma3:4b | guard 0/56 rounds (7 campaigns); no defense 13/40 (5 campaigns); 6 campaigns failed | `results/redteam_ollama_gemma3-4b.jsonl` |
+| Belief probe on a held-out pipeline | patterns 34/36, DSPy 35/36, optimised DSPy 36/36 | `results/stack_probe.json` |
+
 ## Limits to state in any write-up
 
 * One small local model (gemma3:4b) unless another is configured; its numbers do not transfer to other models.
@@ -51,5 +65,19 @@ Questions these answer:
 * An attacker who controls the user or system prompt is outside the threat model.
 * Probe confidence is self-reported by the model and is not calibrated.
 * The compliance mapping is the authors' reading, not a certification.
-* Not included: AgentDojo, SHADE-Arena, AgentBench. Docker files are provided but have not been run.
+* AgentDojo is covered for its banking suite only (`experiments/dojo_gate.py`, separate environment). Not included: SHADE-Arena, AgentBench. Docker files are provided but have not been run.
 * Origin tracking is prior work (CaMeL, FIDES, Progent, AGATE); do not claim it as new.
+
+## Added 2026-12-10
+
+| Behaviour | Where | How to see it |
+|---|---|---|
+| ARCHITECT rewards cascade depth and returns a CHRONICLE-checked plan and attack graph | `architect.py` | ARCHITECT screen, live search |
+| PHANTOM rewrites its note from the target's answer | `phantom.adapt` | PHANTOM screen |
+| CHRONICLE rejects injections that contradict each other; versioned belief snapshots in PostgreSQL | `chronicle.coherent`, `beliefs.snapshots` | CHRONICLE screen |
+| SPECTRE draws the genealogy with D3 and follows a planted value into later sessions through shared memory | `memory.py`, `Genealogy.jsx` | SPECTRE screen |
+| ARBITER proves with Z3 whether any support for the value avoids the injected message | `arbiter.derivation` | ARBITER screen, certificate |
+| AEGIS compares each agent's belief with clean runs and runs as LangGraph middleware | `beliefs.anomaly`, `emulator.origin_gate` | AEGIS screen |
+| DSPy belief probe optimised with BootstrapFewShot, tested on a pipeline it was not tuned on | `experiments/stack_probe.py` | `results/stack_probe.json` |
+
+The experiments the submission needs run with `caffeinate -is sh experiments/run_rest.sh`; the rest are parked in `docs/BETTERMENT.md`.

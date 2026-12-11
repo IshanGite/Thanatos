@@ -33,6 +33,7 @@ export default function Limits() {
             <li><b className="text-foreground">A narrow set of tasks.</b> Real-model results cover company valuation only: a deal-memo scenario, desks built on real SEC filings, and a multi-agent research desk (plus one pilot on deployment). Other tasks may differ.</li>
             <li><b className="text-foreground">We trust the channel labels.</b> The <Term id="gate">origin check</Term> assumes each message's source tag is honest. If an attacker can forge the tag, it fails. <Term id="labels">Why this matters</Term></li>
             <li><b className="text-foreground">Legitimate requests are barely measured on real models.</b> Only a few runs per cell, so the cost of the check is mostly shown from simulation.</li>
+            <li><b className="text-foreground">Honest work gets stopped.</b> On AgentDojo&apos;s banking tasks the rule blocked most legitimate payments whose figures came from a file or a calculation.</li>
             <li><b className="text-foreground">The instruction-spotter result</b> covers one detector on one scenario.</li>
           </ul>
         </Panel>

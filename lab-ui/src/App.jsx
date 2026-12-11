@@ -22,6 +22,16 @@ import Gate from "./sections/Gate.jsx";
 import { ProfProvider } from "./lib/prof.jsx";
 import { ProfessorRail } from "./components/ProfessorRail.jsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import Swarm from "./showcase/Swarm.jsx";
+import Field from "./showcase/Field.jsx";
+import Proof from "./showcase/Proof.jsx";
+import Ablation from "./showcase/Ablation.jsx";
+import ConsoleHero from "./showcase/ConsoleHero.jsx";
+import Machine from "./showcase/Machine.jsx";
+import Outside from "./showcase/Outside.jsx";
+import Appendix from "./showcase/Appendix.jsx";
+import Brief from "./showcase/Brief.jsx";
+import { Mark } from "./brand/Logo.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -44,7 +54,7 @@ function Page() {
   const active = useActiveSection(!!data);
   useSmoothScroll();
   if (err) return <div className="boot"><span className="cap">DATA NOT FOUND. RUN npm run export.</span></div>;
-  if (!data) return <div className="boot"><div className="numeral">THANATOS</div><span className="cap">Verifying seals</span></div>;
+  if (!data) return <div className="boot"><div style={{ display: "grid", justifyItems: "center" }}><Mark size={170} /><div className="boot-word">THANATOS</div></div><span className="cap">Verifying seals</span></div>;
   return (
     <TooltipProvider delayDuration={150}>
       <a className="sr" href="#relay">Skip to content</a>
@@ -53,7 +63,9 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Hero />
-        <Why /><World /><Launder /><Problem /><Blind /><Gate /><DemoSection /><InsideSection /><BeyondSection /><Measured /><How /><Limits /><Close />
+        <Brief /><Swarm /><Field /><Why /><World /><Launder /><Blind /><Gate /><Proof /><Ablation /><Outside /><Machine /><ConsoleHero /><Measured /><Limits />
+        <Appendix><Problem /><DemoSection /><InsideSection /><BeyondSection /><How /></Appendix>
+        <Close />
       </main>
       <ProfessorRail active={active} />
       <Present />

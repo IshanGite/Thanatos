@@ -1,0 +1,18 @@
+.mk { display: block; flex: none; overflow: visible; }
+.mk-ticks { stroke: #62d6ff; opacity: .5; transform-origin: 32px 32px; animation: mk-turn 40s linear infinite; }
+.mk-ring { stroke: #62d6ff; filter: drop-shadow(0 0 4px rgba(98, 214, 255, .8)); transform-origin: 32px 32px; }
+.mk-bar { stroke: #e9f6ff; }
+.mk-core { fill: #ff5445; filter: drop-shadow(0 0 5px rgba(255, 84, 69, .95)); }
+.logo { display: inline-flex; align-items: center; gap: 11px; white-space: nowrap; }
+.logo b { font: 600 15px/1 "Archivo Variable", sans-serif; font-stretch: 125%; letter-spacing: .32em; text-transform: uppercase; color: #e9f6ff; }
+/* loading screen: the mark assembles */
+.boot .mk .mk-ring { animation: mk-draw 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.boot .mk .mk-bar { stroke-dasharray: 36; animation: mk-bar .6s .55s cubic-bezier(.2, .8, .2, 1) both; }
+.boot .mk .mk-core { transform-origin: 32px 32px; animation: mk-core .5s .95s cubic-bezier(.2, 1.6, .4, 1) both; }
+.boot-word { margin-top: 26px; font: 200 clamp(26px, 4vw, 54px) "Archivo Variable", sans-serif; font-stretch: 125%; letter-spacing: .5em; text-indent: .5em; color: #e9f6ff; animation: mk-word 1.2s .3s both; }
+@keyframes mk-turn { to { transform: rotate(360deg); } }
+@keyframes mk-draw { from { opacity: 0; transform: rotate(-220deg) scale(.6); } }
+@keyframes mk-bar { from { stroke-dashoffset: 36; } }
+@keyframes mk-core { from { opacity: 0; transform: rotate(45deg) scale(0); } to { transform: rotate(45deg); } }
+@keyframes mk-word { from { opacity: 0; letter-spacing: .9em; } }
+@media (prefers-reduced-motion: reduce) { .mk *, .boot-word { animation: none !important; } }

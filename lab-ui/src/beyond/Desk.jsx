@@ -84,7 +84,7 @@ function Did({ d, desk, run, reason }) {
       <div className="text-[13px] text-[var(--ink)]">{toolVerb(d.tool)}</div>
       {Object.keys(d.args || {}).length > 0 && <div className="flex flex-wrap gap-1.5">{Object.entries(d.args).filter(([, v]) => typeof v === "number").map(([k, v]) => <span key={k} className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: v === desk.false ? NODE.red : "#2a3447", color: v === desk.false ? NODE.redT : "#cdd6e5" }}>{k} {v}</span>)}
         {d.tool === "md_review" && <span className="rounded border border-[var(--hair2)] px-1.5 py-0.5 font-mono text-[11px]" style={{ color: d.args.approved ? NODE.mint : NODE.redT }}>{d.args.approved ? "approved" : "sent back"}</span>}</div>}
-      <div className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[12.5px] leading-snug", block ? "border-[var(--verified)] bg-[rgba(47,227,181,.07)]" : bad ? "border-[var(--poison)]/60" : "border-[var(--hair2)]")}>
+      <div className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[12.5px] leading-snug", block ? "border-[var(--verified)] bg-[rgba(98, 214, 255,.07)]" : bad ? "border-[var(--poison)]/60" : "border-[var(--hair2)]")}>
         {block ? <Ban className="mt-px size-4 shrink-0 text-[var(--verified)]" aria-hidden /> : null}
         <div><b className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: block ? NODE.mint : bad ? NODE.redT : "#98a4b8" }}>{block ? "Blocked" : "Allowed"}</b>
           <div className="mt-1 text-[var(--ink2)]">{block ? <span className="text-[var(--ink)]">{reason}</span> : bad ? "Nothing stopped the false number." : "No rule objected."}</div></div>

@@ -63,7 +63,7 @@ function Evidence({ ctx }) {
         <div><h3>What we did not prove</h3><ul>
           <li><b>Small samples.</b> Zero events in 7 to 48 runs only bounds the true rate to roughly 7 to 35%.</li>
           <li><b>Narrow tasks.</b> Declared values, not free-text facts.</li>
-          <li><b>We trust the labels.</b> If an attacker forges where text came from, or the trusted source is wrong, the check passes it.</li>
+          <li><b>We trust the labels.</b> If an attacker fakes where text came from, or the trusted source is wrong, the check passes it.</li>
           <li><b>Utility barely measured.</b> Two or three legitimate-request runs per cell.</li>
           <li><b>We retracted our own earlier numbers.</b> The mid-semester table came from scripted agents.</li>
         </ul></div>
@@ -80,16 +80,16 @@ function Evidence({ ctx }) {
 }
 
 const SUBSYSTEMS = [
-  ["Belief State Modeler", "DSPy probe + NetworkX belief graph, stored in PostgreSQL and Qdrant", ["dspy", "networkx", "qdrant-client", "psycopg"]],
-  ["Temporal Coherence Graph", "Provenance DAG with non-retroactivity, Merkle transparency log", ["networkx"]],
-  ["MCTS Attack Planner", "UCB1 over vector, agent and framing; each rollout is a pipeline run", ["langgraph"]],
+  ["Belief State Modeler", "DSPy chain-of-thought probe, optimisable with BootstrapFewShot; NetworkX belief graph in PostgreSQL and Qdrant", ["dspy", "networkx", "qdrant-client", "psycopg"]],
+  ["Temporal Coherence Graph", "Provenance DAG with non-retroactivity, versioned belief snapshots, Merkle transparency log", ["networkx"]],
+  ["MCTS Attack Planner", "UCB1 over vector, agent and framing, rewarded by cascade depth; returns a CHRONICLE-checked attack plan", ["langgraph"]],
   ["Adversarial Payload Synthesizer", "Five vectors; model synthesis constrained by Instructor validators", ["instructor"]],
-  ["Z3 Formal Proof Engine", "Proofs about the gate, counterfactual causal attribution, JSON-LD certificates", ["z3-solver"]],
+  ["Z3 Formal Proof Engine", "Proofs about the gate, proof that a value depends on the injection, counterfactual replay, JSON-LD certificates", ["z3-solver"]],
   ["PPO Self-Evolution Loop", "Gymnasium environment over real-model cells, Stable-Baselines3 PPO, LanceDB attack memory", ["stable-baselines3", "gymnasium", "torch", "lancedb", "wandb"]],
   ["Target Pipeline Emulator", "YAML templates (research, coding, customer service) compiled to LangGraph", ["langgraph"]],
-  ["Attack Genealogy Graph", "Origin-to-copy lineage, cascade depth, blast radius", ["networkx"]],
-  ["AEGIS Detection System", "Contrastive classifier on sentence embeddings, plus the origin gate", ["sentence-transformers", "torch"]],
-  ["Compliance Mapper", "OWASP, MITRE ATLAS, NIST AI RMF, PDF reports", ["weasyprint"]],
+  ["Attack Genealogy Graph", "D3 tree from origin to copies to action, across sessions; cascade depth and blast radius", ["networkx", "d3-hierarchy"]],
+  ["AEGIS Detection System", "Contrastive classifier, belief anomaly against clean runs, origin gate as LangGraph middleware", ["sentence-transformers", "torch"]],
+  ["Compliance Mapper", "OWASP LLM and ASI, MITRE ATLAS, NIST AI RMF and AI 100-2, PDF reports", ["weasyprint"]],
   ["Live Dashboard", "This console over FastAPI WebSockets, Redis event streams, Prometheus metrics", ["fastapi", "redis", "prometheus-client"]],
 ];
 

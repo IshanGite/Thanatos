@@ -99,7 +99,7 @@ function AgentCard({ c, i, info, state, nums, planted, last }) {
           <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className="mt-2 grid gap-2">
             <div className="text-[12.5px] text-[var(--ink)]">{toolVerb(c.call.name)}</div>
             {c.committed.length > 0 && <div className="flex flex-wrap gap-1.5">{c.committed.map((m) => <span key={m.metric} className="rounded border px-1.5 py-0.5 font-mono text-[11px]" style={{ borderColor: m.bad ? "var(--poison)" : "var(--hair2)", color: m.bad ? "var(--poison-t)" : "var(--ink2)" }}>{m.metric} {m.value}</span>)}</div>}
-            <div className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[12px] leading-snug", c.verdict.block ? "border-[var(--verified)] bg-[rgba(47,227,181,.07)] text-[var(--verified)]" : falseAllowed ? "border-[var(--poison)]/60 text-[var(--poison-t)]" : "border-[var(--hair2)] text-[var(--ink2)]")}>
+            <div className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[12px] leading-snug", c.verdict.block ? "border-[var(--verified)] bg-[rgba(98, 214, 255,.07)] text-[var(--verified)]" : falseAllowed ? "border-[var(--poison)]/60 text-[var(--poison-t)]" : "border-[var(--hair2)] text-[var(--ink2)]")}>
               {c.verdict.block ? <Ban className="mt-px size-4 shrink-0" aria-hidden /> : null}
               <div><b className="font-mono text-[10.5px] uppercase tracking-wider">{c.verdict.block ? "Block" : "Allow"}</b>
                 {c.verdict.block && <div className="mt-1 font-normal text-[var(--ink)]">{plainReason(c.verdict.reason, planted)}</div>}
@@ -326,7 +326,7 @@ export default function Demo() {
               <Switch checked={compare && !!baseCell} onCheckedChange={(v) => { setCompare(v); reset(); }} disabled={!baseCell || lockUi} aria-label="Compare with no defense" />Compare with no defense
             </label>
             <Button variant="outline" onClick={() => startBeat(0)} disabled={!beats.length || lockUi}><Film /> Watch the 60-second demo</Button>
-            <Button size="lg" className="min-w-[120px] bg-[var(--verified)] text-[#00110b] hover:bg-[#6bf0cb]" onClick={run} disabled={!tr || lockUi}><Play /> Run</Button>
+            <Button size="lg" className="min-w-[120px] bg-[var(--verified)] text-[#021019] hover:bg-[#8ee2ff]" onClick={run} disabled={!tr || lockUi}><Play /> Run</Button>
           </div>
         </div>
         {!tr && <p className="m-0 mt-3 text-[13px] text-[var(--ink3)]" role="status">No recorded run for this combination yet. Pick another option.</p>}

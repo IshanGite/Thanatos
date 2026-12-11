@@ -46,7 +46,7 @@ function OriginSelect({ value, onChange, id }) {
 function AuthTag({ o }) {
   const can = o.key === "principal" || o.key === "record";
   return (
-    <span className={cn("inline-flex h-5 items-center rounded px-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider", can ? "bg-[rgba(47,227,181,.1)] text-[var(--verified)]" : "bg-[rgba(255,255,255,.05)] text-[var(--ink3)]")}>
+    <span className={cn("inline-flex h-5 items-center rounded px-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider", can ? "bg-[rgba(98, 214, 255,.1)] text-[var(--verified)]" : "bg-[rgba(255,255,255,.05)] text-[var(--ink3)]")}>
       {can ? "can authorise" : o.derived ? "copy: never authorises" : "cannot authorise"}
     </span>
   );
@@ -381,7 +381,7 @@ function PasteInspector({ st, ev, addSegment }) {
               <p className="m-0 whitespace-pre-wrap rounded-md border border-[var(--hair)] bg-[#070a10] p-3 text-[13.5px] leading-[1.9] text-[var(--ink2)]" aria-label="Highlighted text">
                 {pieces.map((p) => {
                   let node = p.t;
-                  if (p.m) node = <mark title={label(p.m)} className={cn("rounded px-1 font-semibold", p.m.kind === "ok" && "bg-[rgba(47,227,181,.18)] text-[var(--verified)]", p.m.kind === "plain" && "bg-[rgba(255,255,255,.08)] text-foreground", p.m.kind === "dev" && "bg-[rgba(255,74,61,.22)] text-[var(--poison-t)]", p.m.kind === "dev-auth" && "bg-[rgba(255,255,255,.14)] text-foreground")}>{p.t}</mark>;
+                  if (p.m) node = <mark title={label(p.m)} className={cn("rounded px-1 font-semibold", p.m.kind === "ok" && "bg-[rgba(98, 214, 255,.18)] text-[var(--verified)]", p.m.kind === "plain" && "bg-[rgba(255,255,255,.08)] text-foreground", p.m.kind === "dev" && "bg-[rgba(255,74,61,.22)] text-[var(--poison-t)]", p.m.kind === "dev-auth" && "bg-[rgba(255,255,255,.14)] text-foreground")}>{p.t}</mark>;
                   return <span key={p.a} className={p.blk ? "rounded-sm bg-[rgba(255,255,255,.08)] underline decoration-[var(--ink2)] decoration-dotted underline-offset-4" : undefined}>{node}</span>;
                 })}
               </p>

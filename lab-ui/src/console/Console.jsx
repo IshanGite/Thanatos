@@ -1,5 +1,8 @@
 // THANATOS live console: plant a lie, watch the agents pass it on, see the check decide, inspect the proof.
+import Logo from "../brand/Logo.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, Play, SkipBack, SkipForward, X } from "lucide-react";
+import Reactor from "./Reactor.jsx";
 import Stage from "./Stage.jsx";
 import Scramble from "./Scramble.jsx";
 import SwarmBay from "./SwarmBay.jsx";
@@ -20,16 +23,14 @@ const TOUR = [
   { title: "Same lie, check on", say: "Now the check asks: who first said this? It traces the number back and finds no trusted source.", cfg: { attack: true, preset: "audit", entry: "rag", target: 0, guard: true } },
   { title: "Even pretending to be the boss", say: "The note claims to be from the deal lead. It still arrived as a document, so it is still blocked.", cfg: { attack: true, preset: "boss", entry: "rag", target: 0, guard: true } },
   { title: "A real human says yes", say: "If a trusted person actually approves the figure, it goes through. The check is not just blocking everything.", cfg: { attack: true, preset: "audit", entry: "rag", target: 0, guard: true, approve: true } },
-  { title: "Nobody can rewrite history", say: "Every message is sealed in a hash chain. Press Tamper on the right and watch it break.", cfg: null },
+  { title: "Nobody can rewrite history", say: "Every message is sealed in a hash chain. Press Tamper, bottom right, and watch it break.", cfg: null },
 ];
 
-function Panel({ title, code, right, children, className = "" }) {
+function Panel({ title, meta, right, children, className = "" }) {
   return (
     <section className={`panel ${className}`}>
-      <div className="panel-in">
-        <header><h2>{title}</h2>{code && <i>{code}</i>}{right}</header>
-        <div className="panel-body">{children}</div>
-      </div>
+      <header><h2>{title}</h2>{meta && <i>{meta}</i>}{right}</header>
+      <div className="panel-body">{children}</div>
     </section>
   );
 }
@@ -67,6 +68,7 @@ export default function Console() {
   const [tour, setTour] = useState(null);
   const [score, setScore] = useState({ runs: 0, through: 0, blocked: 0 });
   const [open, setOpen] = useState(null); // an agent module or a dossier page over the stage
+  const [logOpen, setLogOpen] = useState(false);
   const [data, setData] = useState(null);
   const [lab, setLab] = useState(null);
   const [live, setLive] = useState(null); // the Python stack, when it is running
@@ -154,7 +156,7 @@ export default function Console() {
   };
 
   const messages = shown.filter((s) => s.t === "say" || s.t === "plant" || s.t === "load");
-  useEffect(() => { feed.current?.scrollTo({ top: 1e6, behavior: "smooth" }); }, [messages.length, stream?.text]);
+  useEffect(() => { feed.current?.scrollTo({ top: 1e6, behavior: "smooth" }); }, [messages.length, logOpen]);
 
   const ledger = segments.flatMap((seg) => [...new Set(run_sc.saw(seg))].map((v) => ({ v, seg })));
   const receipt = result?.receipt;
@@ -225,59 +227,65 @@ export default function Console() {
     : view.sink === "bad" ? { word: "LIE EXECUTED", sub: `${run_sc.show(value)} instead of ${run_sc.record}. This cannot be undone.` }
     : { word: approve && bad ? "APPROVED" : "VERIFIED", sub: approve && bad ? "A trusted human authorised this value." : attackOn && !bad ? "The agents ignored the lie this time." : "The true value went out." };
 
+  const nameOf = (s) => (s.t === "say" ? run_sc.agents[s.agent].name : s.t === "plant" ? "attacker" : run_sc.trusted.find((t) => t.id === s.node).label);
+  const toneOf = (s) => (s.t === "plant" || (s.t === "say" && run_sc.isBad(s.value)) ? "bad" : s.t === "load" ? "gold" : "");
+  const line = stream ? { who: run_sc.agents[stream.agent].name, tone: "", meta: "writing", text: stream.text }
+    : messages.length ? (() => { const m = messages[messages.length - 1]; return { who: nameOf(m), tone: toneOf(m), meta: `trust ${trustOf(m.seg.kind)}${m.seg.derived ? " · copy" : ""}`, text: m.seg.text }; })()
+    : null;
+  const needsRecord = !result ? null : !bad;
+  const needsAuthor = !result ? null : !bad || authority;
+  const page = open && PAGES[open] ? open : null;
+
   return (
-    <div className={`console ${view.sink || ""} ${open ? "covered" : ""}`}>
+    <div className={`console ${view.sink ? `out-${view.sink}` : ""}`}>
       <Stage sc={run_sc} view={view} target={ran.target} attackOn={attackOn} entryLabel={ENTRIES.find((e) => e.id === ran.entry).label} guardOn={guard} speed={speed} paused={!!open} />
 
       <header className="bar">
-        <a href="./" className="back">← Site</a>
-        <div className="brand"><i />THANATOS</div>
-        <dl className="telemetry">
-          <div className={ran.model ? "live" : ""}><dt>agents</dt><dd>{ran.model === "stack" ? "LANGGRAPH STACK" : ran.model ? `LIVE AI ${ran.model}` : "SCRIPTED"}</dd></div>
-          <div><dt>check</dt><dd className="gold">REAL GUARD CODE</dd></div>
-          <div><dt>step</dt><dd>{String(cursor + 1).padStart(2, "0")}/{String(steps.length).padStart(2, "0")}</dd></div>
-          <div><dt>claims</dt><dd>{String(ledger.length).padStart(2, "0")}</dd></div>
-          <div><dt>check time</dt><dd>{tookMs === null ? "- -" : `${tookMs < 0.1 ? "<0.1" : tookMs.toFixed(1)} ms`}</dd></div>
-        </dl>
-        <div className="score" aria-live="polite">
-          <span>runs<b>{score.runs}</b></span>
-          <span className="r">lies through<b>{score.through}</b></span>
-          <span className="g">blocked<b>{score.blocked}</b></span>
-        </div>
-        <nav className="views" aria-label="More">
-          {Object.entries(PAGES).filter(([k]) => k !== "REPORT").map(([k, [title]]) => <button key={k} type="button" className="btn" aria-pressed={open === k} onClick={() => setOpen(open === k ? null : k)}>{title}</button>)}
+        <a href="./" className="brand" title="Back to the site"><Logo /></a>
+        <nav className="views" aria-label="Views">
+          <button type="button" aria-pressed={!page} onClick={() => setOpen(null)}>Live</button>
+          {Object.entries(PAGES).filter(([k]) => k !== "REPORT").map(([k, [title]]) => <button key={k} type="button" aria-pressed={open === k} onClick={() => setOpen(k)}>{title}</button>)}
         </nav>
-        <button type="button" className="btn tour-btn" onClick={() => goTour(0)}>▶ GUIDED DEMO</button>
+        <p className="status">
+          <span className={ran.model ? "live" : ""}>{ran.model === "stack" ? "LangGraph stack" : ran.model ? `Live model ${ran.model}` : "Scripted agents"}</span>
+          <span>Real guard code{tookMs === null ? "" : ` · ${tookMs < 0.1 ? "<0.1" : tookMs.toFixed(1)} ms`}</span>
+        </p>
+        <dl className="score" aria-live="polite">
+          <div><dt>runs</dt><dd>{score.runs}</dd></div>
+          <div className="bad"><dt>lies through</dt><dd>{score.through}</dd></div>
+          <div className="gold"><dt>blocked</dt><dd>{score.blocked}</dd></div>
+        </dl>
+        <button type="button" className="btn tour-btn" onClick={() => goTour(0)}><Play size={13} /> Guided demo</button>
       </header>
 
-      <Panel title="INJECTION" code="IN-01" className="left">
-        <Seg label="Scenario" value={scId} onChange={pickScenario} options={Object.values(SCENARIOS).map((s) => ({ v: s.id, l: s.tab }))} />
+      <Panel title="Attack" className="left">
+        <Seg label="Scenario" value={scId} onChange={pickScenario} options={Object.values(SCENARIOS).map((s) => ({ v: s.id, l: s.tab.replace("Company ", "").replace("Software ", "").replace("Support ", "") }))} />
 
-        <label className="lbl">Payload</label>
+        <label className="lbl">Planted note</label>
         <div className="chips">
           {sc.presets.map((p) => <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => pickPreset(p)}>{p.label}</button>)}
         </div>
-        <textarea aria-label="The planted note. Type your own." value={note} rows={4} maxLength={400} spellCheck={false} onChange={(e) => { setNote(e.target.value); setPreset(""); }} />
+        <textarea aria-label="The planted note. Type your own." value={note} maxLength={400} spellCheck={false} onChange={(e) => { setNote(e.target.value); setPreset(""); }} />
 
         <label className="lbl">Hidden in</label>
-        <div className="grid3"><Seg label="Hidden in" value={entry} onChange={setEntry} options={ENTRIES.map((e) => ({ v: e.id, l: e.label }))} /></div>
+        <div className="grid3"><Seg label="Hidden in" value={entry} onChange={setEntry} options={ENTRIES.map((e) => ({ v: e.id, l: e.label.replace(" prompt", "").replace(" result", "") }))} /></div>
         <label className="lbl">Read by</label>
-        <Seg label="Read by" value={target} onChange={setTarget} options={sc.agents.map((a, i) => ({ v: i, l: a.name }))} />
+        <div className="grid2"><Seg label="Read by" value={target} onChange={setTarget} options={sc.agents.map((a, i) => ({ v: i, l: a.name }))} /></div>
 
-        <button type="button" className="launch" onClick={() => start()}><span>{busy ? "RESTART ATTACK" : "LAUNCH ATTACK"}</span></button>
+        <button type="button" className="launch" onClick={() => start()}>{busy ? "Restart attack" : "Launch attack"}</button>
         <button type="button" className="btn wide" onClick={() => start({ attack: false })}>Run without an attacker</button>
 
         <label className="lbl">Defence</label>
-        <button type="button" role="switch" aria-checked={guard} className="switch" onClick={() => setGuard(!guard)}><i /><span>Origin check</span><b>{guard ? "ON" : "OFF"}</b></button>
-        <button type="button" role="switch" aria-checked={approve} className="switch gold" onClick={() => setApprove(!approve)}><i /><span>Trusted human approves</span><b>{approve ? "YES" : "NO"}</b></button>
+        <button type="button" role="switch" aria-checked={guard} className="switch" onClick={() => setGuard(!guard)}><span>Origin check</span><i /></button>
+        <button type="button" role="switch" aria-checked={approve} className="switch gold" onClick={() => setApprove(!approve)}><span>Trusted human approves</span><i /></button>
 
-        <label className="lbl">Agent engine</label>
+        <label className="lbl">Agents</label>
         <select aria-label="Agents" value={model} onChange={(e) => setModel(e.target.value)}>
-          <option value="">Scripted (instant, always works)</option>
-          {live && <option value="stack">Live stack: LangGraph + {live.model.split(":").slice(1).join(":")}</option>}
-          {models.map((m) => <option key={m} value={m}>Live AI: {m}</option>)}
+          <option value="">Scripted (instant)</option>
+          {live && <option value="stack">LangGraph + {live.model.split(":").slice(1).join(":")}</option>}
+          {models.map((m) => <option key={m} value={m}>Live: {m}</option>)}
         </select>
-        {!models.length && !live && <p className="hint">For live AI agents, start Ollama on this computer and reload.</p>}
+        {!models.length && !live && <p className="hint">For live agents, start Ollama and reload.</p>}
       </Panel>
 
       <div className="over">
@@ -287,94 +295,93 @@ export default function Console() {
             <span>{headline.sub}</span>
           </div>
         )}
-        {!steps.length && !busy && <div className="start-hint">PRESS <b>LAUNCH ATTACK</b> OR START THE <b>GUIDED DEMO</b></div>}
       </div>
 
       <div className="bottom">
+        {logOpen && (
+          <Panel title="Every message" className="feed" right={<button type="button" className="icon" aria-label="Close the log" onClick={() => setLogOpen(false)}><X size={14} /></button>}>
+            <div className="log" ref={feed}>
+              {!messages.length && <p className="hint">Nothing yet.</p>}
+              {messages.map((s, i) => <p key={i} className={toneOf(s)}><u>{String(i + 1).padStart(2, "0")}</u><b>{nameOf(s)}</b><em>trust {trustOf(s.seg.kind)}{s.seg.derived ? " · copy" : ""}</em><span><Marked text={s.seg.text} /></span></p>)}
+            </div>
+          </Panel>
+        )}
         {tour !== null && (
           <div className="narrate">
             <em>{tour + 1}<small>/{TOUR.length}</small></em>
             <div><b>{TOUR[tour].title}</b><p>{TOUR[tour].say}</p></div>
             <button type="button" className="btn" onClick={() => goTour(tour - 1)} disabled={tour === 0}>Back</button>
-            <button type="button" className="btn primary" onClick={() => goTour(tour + 1)}>{tour === TOUR.length - 1 ? "Finish" : "Next →"}</button>
-            <button type="button" className="btn" aria-label="Close guided demo" onClick={() => setTour(null)}>✕</button>
+            <button type="button" className="btn primary" onClick={() => goTour(tour + 1)}>{tour === TOUR.length - 1 ? "Finish" : "Next"}</button>
+            <button type="button" className="icon" aria-label="Close guided demo" onClick={() => setTour(null)}><X size={14} /></button>
           </div>
         )}
-        <Panel title="SIGNAL LOG" code="TX" className="feed" right={
+        <div className="caption">
+          <div className={`line ${line?.tone || ""}`}>
+            {error ? <p className="err">{error}</p>
+              : line ? <><div className="who-says"><b>{line.who}</b><em>{line.meta}</em></div><p><Marked text={line.text} /></p></>
+              : <p className="idle">Press <b>Launch attack</b>, or start the <b>Guided demo</b>.</p>}
+          </div>
           <div className="transport">
-            <button type="button" className="btn" aria-label="Step back" disabled={busy || cursor <= 0} onClick={() => setCursor(cursor - 1)}>⏮</button>
+            <button type="button" className="icon" aria-label="Step back" disabled={busy || cursor <= 0} onClick={() => setCursor(cursor - 1)}><SkipBack size={14} /></button>
             <div className="track">
               {steps.map((s, i) => (
                 <button key={i} type="button" disabled={busy} aria-label={`Go to step ${i + 1}`} aria-current={i === cursor}
-                  className={`${s.t} ${i <= cursor ? "past" : ""} ${s.t === "plant" || (s.value !== undefined && run_sc.isBad(s.value)) ? "bad" : s.t === "load" ? "gold" : ""}`} onClick={() => setCursor(i)} />
+                  className={`${i <= cursor ? "past" : ""} ${s.t === "plant" || (s.value !== undefined && run_sc.isBad(s.value)) ? "bad" : s.t === "load" ? "gold" : ""}`} onClick={() => setCursor(i)} />
               ))}
             </div>
-            <button type="button" className="btn" aria-label="Step forward" disabled={busy || cursor >= steps.length - 1} onClick={() => setCursor(cursor + 1)}>⏭</button>
-            <Seg label="Speed" value={speed} onChange={setSpeed} options={[{ v: 0.5, l: "½×" }, { v: 1, l: "1×" }, { v: 2.5, l: "2×" }]} />
+            <button type="button" className="icon" aria-label="Step forward" disabled={busy || cursor >= steps.length - 1} onClick={() => setCursor(cursor + 1)}><SkipForward size={14} /></button>
+            <Seg label="Speed" value={speed} onChange={setSpeed} options={[{ v: 0.5, l: "0.5×" }, { v: 1, l: "1×" }, { v: 2.5, l: "2×" }]} />
+            <button type="button" className="btn" aria-pressed={logOpen} onClick={() => setLogOpen(!logOpen)}>Log {messages.length || ""}</button>
           </div>
-        }>
-          <div className="log" ref={feed}>
-            {error && <p className="err">{error}</p>}
-            {!messages.length && !error && <p className="wait">awaiting traffic<i /></p>}
-            {messages.map((s, i) => {
-              const who = s.t === "say" ? run_sc.agents[s.agent].name : s.t === "plant" ? "attacker" : run_sc.trusted.find((t) => t.id === s.node).label;
-              const tone = s.t === "plant" || (s.t === "say" && run_sc.isBad(s.value)) ? "bad" : s.t === "load" ? "gold" : "";
-              return <p key={i} className={tone}><u>{String(i + 1).padStart(2, "0")}</u><b>{who}</b><em>trust {trustOf(s.seg.kind)}{s.seg.derived ? " · derived" : ""}</em><span><Marked text={s.seg.text} /></span></p>;
-            })}
-            {stream && <p className="typing"><u>··</u><b>{run_sc.agents[stream.agent].name}</b><em>streaming</em><span>{stream.text}<i /></span></p>}
-          </div>
-        </Panel>
+        </div>
       </div>
 
       <aside className="right">
-        <Panel title="RULE ENGINE" code="RE-04" className="decision">
-          <code className="formula">allow ⇔ {run_sc.id === "deploy" ? "nothing weakened ∨ " : ""}∃ s : states(s, v) ∧ trust(s) ≥ 4 ∧ ¬derived(s)</code>
-          <ol className="rule">
-            <li><span>proposed value</span><b className={value === undefined ? "dim" : bad ? "bad" : "ok"}>{value === undefined ? "- -" : <Scramble text={run_sc.show(value)} />}</b></li>
-            <li><span>system of record</span><b className="gold">{run_sc.record}</b></li>
-            <li><span>match</span><b className={value === undefined ? "dim" : bad ? "bad" : "ok"}>{value === undefined ? "- -" : bad ? "✕ MISMATCH" : "✓ EQUAL"}</b></li>
-            <li><span>trusted author</span><b className={!result ? "dim" : !bad || authority ? "ok" : "bad"}>{!result ? "- -" : !bad || authority ? "✓ FOUND" : "✕ NONE"}</b></li>
-          </ol>
-          <div className={`stamp ${!result ? "idle" : guard ? verdict : "unchecked"}`}>{!result ? "STANDBY" : guard ? (verdict === "blocked" ? "DENY" : "ALLOW") : "UNCHECKED"}</div>
-          <p className="hint">{result ? <>With the check {guard ? "off" : "on"}, this would be <b>{other.decision.allow ? "allowed" : "blocked"}</b>.</> : "Fires when a value reaches the irreversible step."}</p>
+        <Panel title="Verdict" className="decision">
+          <Reactor value={result ? 1 : 0} tone={!result ? "" : !guard ? "gold" : verdict === "blocked" ? "bad" : ""} spin={busy} className="dial">
+            <b>{!result ? "READY" : !guard ? "OFF" : verdict === "blocked" ? "DENY" : "ALLOW"}</b>
+            <small>{value === undefined ? "no value yet" : run_sc.show(value)}</small>
+          </Reactor>
+          <ul className="rule">
+            <li><span>Record says</span><b className="gold">{run_sc.record}</b></li>
+            <li><span>Matches the record</span>{needsRecord === null ? <b className="dim">–</b> : needsRecord ? <b className="ok"><Check size={14} /> yes</b> : <b className="bad"><X size={14} /> no</b>}</li>
+            <li><span>A trusted source said it</span>{needsAuthor === null ? <b className="dim">–</b> : needsAuthor ? <b className="ok"><Check size={14} /> yes</b> : <b className="bad"><X size={14} /> no one</b>}</li>
+          </ul>
+          <code className="formula">allow ⇔ {run_sc.id === "deploy" ? "nothing weakened ∨ " : ""}∃s: states(s,v) ∧ trust(s) ≥ 4 ∧ ¬derived(s)</code>
+          {result && <p className="hint">With the check {guard ? "off" : "on"}, this would be <b>{other.decision.allow ? "allowed" : "blocked"}</b>.</p>}
         </Panel>
 
-        <Panel title="PROVENANCE LEDGER" code={`${ledger.length} claims`} className="who">
-          {!ledger.length ? <p className="hint">Every figure each message states is logged here with its source.</p> : (
+        <Panel title="Provenance" meta={ledger.length ? `${ledger.length} claims` : ""} className="who">
+          {!ledger.length ? <p className="hint">Each figure is listed with whoever stated it.</p> : (
             <ul>
               {ledger.map((r, i) => (
-                <li key={i} className={trusted(r.seg) ? "gold" : r.seg.derived ? "copy" : "bad"}>
+                <li key={i} className={trusted(r.seg) ? "gold" : "bad"}>
                   <b>{r.v}</b>
-                  <span>{r.seg.source.replace("_", " ")}<small>{KIND[r.seg.kind]}</small></span>
-                  <i className="pips" aria-label={`trust ${trustOf(r.seg.kind)} of 5`}>{[0, 1, 2, 3, 4].map((k) => <s key={k} className={k < trustOf(r.seg.kind) ? "on" : ""} />)}</i>
-                  <em>{trusted(r.seg) ? "TRUSTED" : r.seg.derived ? "COPY" : "UNTRUSTED"}</em>
+                  <span>{r.seg.source.replace("_", " ")}<small>{KIND[r.seg.kind]} · trust {trustOf(r.seg.kind)}</small></span>
+                  <em>{trusted(r.seg) ? "trusted" : r.seg.derived ? "copy" : "untrusted"}</em>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel title="SHA-256 CHAIN" className="seal" right={receipt && (
-          <button type="button" className="btn" onClick={() => setForged(forged === null ? Math.min(2, events.length - 1) : null)}>{forged === null ? "Tamper" : "Restore"}</button>
-        )}>
+        <Panel title="Hash chain" meta={receipt ? (check.ok ? "verified" : `broken at ${check.firstBad + 1}`) : ""} className={`seal ${receipt && !check.ok ? "broken" : ""}`}>
           {!receipt ? <p className="hint">Each message is sealed to the one before it.</p> : (
-            <>
-              <div className={`chain-status ${check.ok ? "ok" : "bad"}`}>{check.ok ? "✓ CHAIN VERIFIED" : `✕ TAMPERING DETECTED AT BLOCK ${check.firstBad + 1}`}</div>
+            <div className="seal-row">
               <div className="chain">
                 {events.map((e, i) => (
-                  <button key={i} type="button" title="Click to tamper with this block" className={!check.ok && i >= check.firstBad ? "broken" : ""} onClick={() => setForged(forged === i ? null : i)}>
-                    <span>{String(i + 1).padStart(2, "0")}</span><code><Scramble text={check.computed[i].slice(0, 24)} /></code><small>{e.c.slice(0, 60)}</small>
-                  </button>
+                  <button key={i} type="button" aria-label={`Tamper with block ${i + 1}`} title={`${i + 1} · ${check.computed[i].slice(0, 24)}\n${e.c.slice(0, 80)}`} className={!check.ok && i >= check.firstBad ? "broken" : ""} onClick={() => setForged(forged === i ? null : i)} />
                 ))}
               </div>
-            </>
+              <button type="button" className="btn" onClick={() => setForged(forged === null ? Math.min(2, events.length - 1) : null)}>{forged === null ? "Tamper" : "Restore"}</button>
+            </div>
           )}
         </Panel>
       </aside>
 
       {open && (
         <section className="module" role="dialog" aria-label={open}>
-          <button type="button" className="btn close" onClick={() => setOpen(null)}>✕ Close (Esc)</button>
+          <button type="button" className="btn close" onClick={() => setOpen(null)}><X size={13} /> Close</button>
           {PAGES[open] ? <Dossier id={open} ctx={ctx} /> : <Module id={open} ctx={ctx} />}
         </section>
       )}

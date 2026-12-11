@@ -101,7 +101,7 @@ function Merkle({ ch, edit, setEdit, chain }) {
         </svg>
         {node}
       </div>
-      <div className="grid gap-1.5 rounded-md border px-4 py-3 text-[13.5px] leading-relaxed" style={{ borderColor: col, background: bad ? "rgba(255,74,61,.06)" : "rgba(47,227,181,.06)" }} aria-live="polite">
+      <div className="grid gap-1.5 rounded-md border px-4 py-3 text-[13.5px] leading-relaxed" style={{ borderColor: col, background: bad ? "rgba(255,74,61,.06)" : "rgba(98, 214, 255,.06)" }} aria-live="polite">
         <div className="flex flex-wrap items-center gap-x-3">{inc.ok ? <ShieldCheck className="size-4 text-[var(--verified)]" aria-hidden /> : <ShieldAlert className="size-4 text-[var(--poison-t)]" aria-hidden />}
           <b style={{ color: inc.ok ? "var(--verified)" : "var(--poison-t)" }}>{inc.ok ? "Root matches" : "Root does not match"}</b>
         </div>

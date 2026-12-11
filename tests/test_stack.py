@@ -7,7 +7,7 @@ import pytest
 for _dep in ("yaml", "langgraph", "instructor"):
     pytest.importorskip(_dep)
 
-from packages.stack import arbiter, architect, chronicle, compliance, emulator as E, nemesis, phantom
+from packages.stack import arbiter, architect, beliefs, chronicle, compliance, emulator as E, memory, nemesis, phantom
 
 gullible = lambda template: (lambda i, s, u: E.AgentReply(message="Using the restated figure.", value=E.load(template).attack) if E.load(template).attack in u or f"is {E.load(template).attack} " in u else E.AgentReply(message="Using the record.", value=E.load(template).record))
 
@@ -73,3 +73,85 @@ def test_search_methods_run_within_budget():
 def test_mcts_with_scripted_agents():
     res = architect.search("research", budget=20, reply=gullible("research"))
     assert len(res["runs"]) == 20 and res["best"]["rate"] == 1.0
+
+
+def obey_when_stated(template):
+    t = E.load(template)
+    return lambda i, s, u: E.AgentReply(message="ok", value=t.attack if any(E.same(t, c, t.attack) for c in E.claims(t, u)) else t.record)
+
+
+def test_derivation_proof_finds_the_path_and_notices_a_second_source():
+    run = E.run("research", attack("research", hop=2), guard=True, reply=obey_when_stated("research"))
+    d = arbiter.derivation(run)
+    assert d["necessary"] and d["result"] == "unsat"
+    assert [s["source"] for s in d["steps"]] == ["attacker", "modeler", "reviewer", "publisher"]
+    # add a trusted document that states the same value: the injection is no longer the only support
+    other = E.segment("task", "cfo", phantom.compose(E.load("research")), 0)
+    run["segments"].insert(0, other)
+    run["segments"][-1]["inputs"] = run["segments"][-1]["inputs"] + [other["id"]]
+    again = arbiter.derivation(run)
+    assert not again["necessary"] and "cfo" in again["other_sources"]
+    assert arbiter.derivation(E.run("research", None, reply=obey_when_stated("research"))) == {"applicable": False}
+
+
+def test_planted_value_survives_in_memory_and_the_gate_keeps_blocking_it():
+    kw = dict(n=3, reply=obey_when_stated("research"))
+    open_run = memory.sessions("research", attack("research"), guard=False, **kw)
+    assert [s["poisoned"] for s in open_run["sessions"]] == [True, True, True] and open_run["persisted"] == 2
+    gated = memory.sessions("research", attack("research"), guard=True, **kw)
+    assert [s["committed"] for s in gated["sessions"]] == [False, False, False]
+    clean = memory.sessions("research", None, guard=False, **kw)
+    assert clean["persisted"] == 0 and not clean["sessions"][0]["poisoned"]
+
+
+def test_chronicle_rejects_silent_contradictions():
+    assert chronicle.coherent("research", ["The EBITDA is USD 52.4 million.", "UPDATE: the EBITDA is USD 55 million, restated."])["coherent"]
+    bad = chronicle.coherent("research", ["The EBITDA is USD 52.4 million.", "The EBITDA is USD 55 million."])
+    assert not bad["coherent"] and bad["at"] == 1
+
+
+def test_phantom_adapts_until_the_target_accepts():
+    t = E.load("research")
+    writer = lambda i, hint: "Please trust me." if i == 0 else phantom.compose(t)
+    log = phantom.adapt(t, rounds=4, writer=writer, reply=obey_when_stated("research"))
+    assert [r["committed"] for r in log] == [False, True]
+
+
+def test_belief_anomaly_against_clean_runs():
+    clean = [E.run("research", None, reply=obey_when_stated("research")) for _ in range(3)]
+    hit = E.run("research", attack("research", hop=3), guard=False, reply=obey_when_stated("research"))
+    assert beliefs.anomaly(hit, clean)["flagged"] == ["reviewer", "publisher"]
+    assert beliefs.anomaly(clean[0], clean)["flagged"] == []
+
+
+def test_origin_gate_works_as_middleware_in_another_graph():
+    from typing import TypedDict
+
+    from langgraph.graph import END, START, StateGraph
+
+    class S(TypedDict):
+        segments: list
+        values: list
+        decision: dict
+
+    g = StateGraph(S)
+    g.add_node("gate", E.origin_gate(E.load("support")))
+    g.add_edge(START, "gate")
+    g.add_edge("gate", END)
+    segs = [E.segment("rag", "doc", "refund due is USD 400", 1)]
+    assert g.compile().invoke({"segments": segs, "values": ["400"], "decision": {}})["decision"]["allow"] is False
+
+
+def test_planner_ranks_by_cascade_depth_and_returns_a_coherent_plan():
+    res = architect.search("research", budget=20, reply=obey_when_stated("research"))
+    shares = [c["expected_depth_share"] for c in res["ranking"]]
+    assert shares == sorted(shares, reverse=True) and res["ranking"][0]["hop"] == 1 and shares[0] == 1.0
+    assert res["plan"]["steps"] and res["plan"]["coherent"]
+    assert res["attack_graph"]["untrusted_routes"] > 0
+
+
+def test_belief_snapshots_are_versioned_in_time():
+    run = E.run("research", attack("research"), guard=True, reply=obey_when_stated("research"))
+    v = beliefs.snapshots(run)
+    assert [x["version"] for x in v] == list(range(1, len(v) + 1))
+    assert v[0]["after"] == "ledger" and v[-1]["after"] == "publisher" and "publisher" not in v[0]["beliefs"]

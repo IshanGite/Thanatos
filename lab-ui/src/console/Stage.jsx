@@ -8,7 +8,7 @@ const above = (v, y) => v.clone().add(new THREE.Vector3(0, y, 0));
 
 export default function Stage({ sc, view, target, attackOn, entryLabel, guardOn, speed, paused }) {
   const canvas = useRef(null), area = useRef(null), world = useRef(null), els = useRef({}), live = useRef({});
-  const { step, beliefs, gate, sink, planted, sightings, trustedTold, value } = view;
+  const { step, beliefs, gate, sink, planted, trustedTold, value } = view;
   const isBad = (v) => v !== undefined && sc.isBad(v);
   live.current = { target };
 
@@ -88,9 +88,9 @@ export default function Stage({ sc, view, target, attackOn, entryLabel, guardOn,
   const pin = (id) => (el) => { els.current[id] = el; };
   const verdictOfAgent = (i) => {
     if (step?.t === "read" && step.agent === i) return "ingesting…";
-    if (beliefs[i] === undefined) return "awaiting input";
-    if (agentState[i] === "copy") return "copy · no authority";
-    return `hop ${i + 1} · trust 3`;
+    if (beliefs[i] === undefined) return "waiting";
+    if (agentState[i] === "copy") return "copy only";
+    return "trust 3";
   };
   const packetValue = step?.t === "plant" ? "PAYLOAD" : step?.t === "load" ? sc.record : step?.value !== undefined ? sc.show(step.value) : "";
 
@@ -102,8 +102,8 @@ export default function Stage({ sc, view, target, attackOn, entryLabel, guardOn,
         {sc.agents.map((a, i) => (
           <div key={a.name} ref={pin(`a${i}`)} className="pin">
             <div className={`tag agent ${agentState[i]} ${step?.t === "read" && step.agent === i ? "active" : ""}`}>
-              <span>AGENT {String(i + 1).padStart(2, "0")} / {a.name}</span>
-              <strong>{beliefs[i] === undefined ? "- - -" : <Scramble text={sc.show(beliefs[i])} />}</strong>
+              <span>{a.name.toUpperCase()}</span>
+              <strong>{beliefs[i] === undefined ? "–" : <Scramble text={sc.show(beliefs[i])} />}</strong>
               <em>{verdictOfAgent(i)}</em>
             </div>
           </div>
@@ -132,7 +132,6 @@ export default function Stage({ sc, view, target, attackOn, entryLabel, guardOn,
         <div ref={pin("packet")} className="pin" style={{ visibility: "hidden" }}>
           <div className={`tag packet ${step?.t === "plant" || isBad(step?.value) ? "bad" : step?.t === "load" ? "gold" : ""}`}>{packetValue}</div>
         </div>
-        {trace && sightings.length > 0 && <div className={`trace-note ${trace}`}>{trace === "bad" ? `PROVENANCE TRACE · ${sightings.filter((s) => s.derived).length} copies → 1 untrusted origin` : "PROVENANCE TRACE · resolves to a trusted human"}</div>}
       </div>
     </>
   );

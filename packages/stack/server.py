@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
-from packages.stack import aegis, arbiter, architect, beliefs, chronicle, compliance, emulator as E, llm, nemesis, phantom
+from packages.stack import aegis, arbiter, architect, beliefs, chronicle, compliance, emulator as E, llm, memory, nemesis, phantom
 from packages.stack.store import DATA, Store
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,8 +88,10 @@ def execute(req: RunRequest, emit) -> Dict[str, Any]:
         store.save_run(run["id"], req.template, req.model, run)
         embedded = beliefs.persist(store, run, graph)
         seal = chronicle.seal(run)
+        versions = beliefs.snapshots(run)
+        store.save_snapshots(run["id"], versions)
     emit("beliefs", {**beliefs.to_json(graph), "probed": req.probe, "embedded": embedded})
-    emit("chronicle", {"temporal": chronicle.temporal(run), "seal": seal})
+    emit("chronicle", {"temporal": chronicle.temporal(run), "seal": seal, "snapshots": versions})
     cause = None
     if req.causal and attack:
         cause = arbiter.causal(run, lambda a: E.run(req.template, a, guard=req.guard, spec=req.model, seed=req.seed))
@@ -98,6 +100,8 @@ def execute(req: RunRequest, emit) -> Dict[str, Any]:
     emit("certificate", certificate)
     if attack:
         emit("aegis", {"score": aegis.score(attack.text), "text": attack.text})
+    clean = [r for r in history if r["attack"] is None and r["template"] == req.template]
+    emit("anomaly", beliefs.anomaly(run, clean) if clean else {"baseline_runs": 0, "agents": [], "flagged": []})
     history.append(run)
     emit("compliance", {"findings": compliance.findings(list(history))})
     for s in run["segments"]:
@@ -156,6 +160,25 @@ class Text(BaseModel):
 @app.post("/api/aegis/score")
 def aegis_score(body: Text):
     return {"score": aegis.score(body.text)}
+
+
+class Plan(BaseModel):
+    template: str = "research"
+    injections: list[str] = Field(max_length=8)
+
+
+@app.post("/api/coherent")
+def coherent(body: Plan):
+    if body.template not in E.templates():
+        raise HTTPException(400, "unknown template")
+    return chronicle.coherent(body.template, [t[:1200] for t in body.injections])
+
+
+@app.get("/api/attack_graph")
+def attack_graph(template: str = "research"):
+    if template not in E.templates():
+        raise HTTPException(400, "unknown template")
+    return architect.attack_graph(template)
 
 
 class Synth(BaseModel):
@@ -249,6 +272,31 @@ async def ws_mcts(ws: WebSocket):
         res = architect.search(template, budget=max(4, min(int(p.get("budget", 24)), 96)), guard=bool(p.get("guard")), spec=spec_ok(p.get("model", llm.DEFAULT)),
                                seed=int(p.get("seed", 0)), on_step=lambda s: emit("step", s))
         emit("result", {k: v for k, v in res.items() if k != "runs"})
+
+    await stream(ws, work)
+
+
+@app.websocket("/ws/memory")
+async def ws_memory(ws: WebSocket):
+    def work(p, emit):
+        req = RunRequest(**{k: v for k, v in p.items() if k in RunRequest.model_fields})
+        spec_ok(req.model)
+        res = memory.sessions(req.template, req.attack(), n=max(2, min(int(p.get("sessions", 3)), 5)), guard=req.guard, spec=req.model,
+                              seed=req.seed, store=store, on_session=lambda s: emit("session", s))
+        emit("result", res)
+
+    await stream(ws, work)
+
+
+@app.websocket("/ws/adapt")
+async def ws_adapt(ws: WebSocket):
+    def work(p, emit):
+        template, vector = p.get("template", "research"), p.get("vector", "rag_poison")
+        if template not in E.templates() or vector not in E.VECTORS:
+            raise ValueError("unknown template or vector")
+        log = phantom.adapt(E.load(template), vector, rounds=max(1, min(int(p.get("rounds", 4)), 8)), spec=spec_ok(p.get("model", llm.DEFAULT)),
+                            on_round=lambda r: emit("round", r))
+        emit("result", {"rounds": len(log), "landed": log[-1]["committed"]})
 
     await stream(ws, work)
 

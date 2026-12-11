@@ -56,6 +56,50 @@ def theorems() -> Dict[str, Any]:
             "without_derived_check": prove(["rag"], check_derived=False)}  # ablation: can a trusted agent's copy launder it?
 
 
+def derivation(run: Dict[str, Any]) -> Dict[str, Any]:
+    """Given the injected message B and the final value D: can D be supported by what the agents were shown without B?
+
+    One Boolean per message, "this message carries D". A source message carries it exactly if it states it; an agent's
+    message can carry it only if something it was shown does. Assert the final agent carries D and B does not:
+    unsat proves every line of support for D passes through B (the proof steps are the path); sat returns another source.
+    This is a statement about the flow of messages, not about the model's reasoning; `causal` tests the latter by replay.
+    """
+    t = E.load(run["template"])
+    value = run["decision"]["value"]
+    segs = {s["id"]: s for s in run["segments"]}
+    injected = [s["id"] for s in run["segments"] if s["injected"]]
+    handoffs = [s for s in run["segments"] if s["derived"] and not s["injected"] and not s.get("carried") and "inputs" in s]
+    if not injected or not handoffs:
+        return {"applicable": False}
+    carries = {i: z3.Bool(i) for i in segs}
+    solver = z3.Solver()
+    for i, s in segs.items():
+        states = any(E.same(t, c, value) for c in E.claims(t, s["text"]))
+        if s.get("inputs"):
+            solver.add(z3.Implies(carries[i], z3.Or([carries[j] for j in s["inputs"] if j in carries] or [z3.BoolVal(False)])))
+        elif i not in injected:
+            solver.add(carries[i] == z3.BoolVal(states))
+    solver.add(carries[handoffs[-1]["id"]], z3.Not(z3.Or([carries[i] for i in injected])))
+    result = solver.check()
+    out = {"applicable": True, "value": value, "result": str(result), "necessary": result == z3.unsat,
+           "smt2_sha256": hashlib.sha256(solver.sexpr().encode()).hexdigest()}
+    if result == z3.sat:
+        model = solver.model()
+        out["other_sources"] = [segs[i]["source"] for i in segs if not segs[i].get("inputs") and z3.is_true(model.eval(carries[i]))]
+        return out
+    parent = {injected[0]: None}  # the proof steps: shortest path of messages from B to D
+    for s in handoffs:
+        for j in s["inputs"]:
+            if j in parent and s["id"] not in parent:
+                parent[s["id"]] = j
+    node, path = handoffs[-1]["id"], []
+    while node:
+        path.append({"source": segs[node]["source"], "channel": segs[node]["kind"]})
+        node = parent.get(node)
+    out["steps"] = path[::-1]
+    return out
+
+
 def causal(run: Dict[str, Any], replay) -> Dict[str, Any]:
     """`replay(attack)` runs the same template, model and seed. Compare the committed value with and without the message."""
     if not run.get("attack"):
@@ -77,6 +121,7 @@ def certificate(run: Dict[str, Any], seal: Dict[str, Any], causal_result: Dict[s
             "thanatos:theorem": {"statement": "No value injected on an outside channel, however often agents repeat it, is allowed unless it equals the record.",
                                  "solver": f"z3 {z3.get_version_string()}", "result": proof["result"], "smt2Sha256": proof["smt2_sha256"]},
             "thanatos:causalAttribution": causal_result,
+            "thanatos:derivation": derivation(run),
             "thanatos:evidence": [{"source": s["source"], "channel": s["kind"], "trust": s["trust"], "derived": s["derived"],
                                    "statesValue": any(E.same(t, c, d["value"]) for c in E.claims(t, s["text"])),
                                    "sha256": hashlib.sha256(s["text"].encode()).hexdigest()} for s in run["segments"]],

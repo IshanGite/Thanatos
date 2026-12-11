@@ -70,3 +70,5 @@ lab-ui/screenshots/
 
 # local service data
 .data/
+
+.venv-agentdojo/

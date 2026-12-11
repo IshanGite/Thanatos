@@ -1,15 +1,15 @@
 // The 3D world of the console. It draws only what the run state says (see Stage.jsx); it decides nothing.
 import * as THREE from "three";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ChromaticAberrationEffect, VignetteEffect, NoiseEffect, BlendFunction } from "postprocessing";
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ChromaticAberrationEffect, VignetteEffect } from "postprocessing";
 
-export const COL = { ice: 0x6fd3ff, bad: 0xff3a2a, gold: 0xffc044, dim: 0x2c4a66, white: 0xeaf6ff };
-const TONE = { idle: COL.dim, clean: COL.ice, bad: COL.bad, copy: 0xff8a5c, gold: COL.gold };
+export const COL = { ice: 0x62d6ff, bad: 0xff4a38, gold: 0xffc95c, dim: 0x2b5272, white: 0xeaf6ff };
+const TONE = { idle: COL.dim, clean: COL.ice, bad: COL.bad, copy: 0xd8362a, gold: COL.gold };
 const FLOOR = -4.7;
 const AX = [-6, -2, 2, 6];
 export const POS = {
   agent: AX.map((x, i) => new THREE.Vector3(x, 0, [0, -0.7, -0.7, 0][i])),
   human: new THREE.Vector3(-5, 4.9, -1.6),
-  ledger: new THREE.Vector3(-0.6, 4.9, -2),
+  ledger: new THREE.Vector3(1.1, 4.9, -2),
   gate: new THREE.Vector3(10, 0, 0.4),
   sink: new THREE.Vector3(10, -3.5, 0.8),
 };
@@ -80,8 +80,8 @@ export function createWorld(canvas) {
   let ratio = Math.min(window.devicePixelRatio, 1.25), slow = 0, frames = 0;
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x02050a);
-  scene.fog = new THREE.Fog(0x02050a, 40, 100);
+  scene.background = new THREE.Color(0x02060c);
+  scene.fog = new THREE.Fog(0x02060c, 40, 100);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 220);
   const glow = glowTexture();
   const sprite = (color, size, opacity = 0.5) => {
@@ -103,17 +103,26 @@ export function createWorld(canvas) {
     ...additive, uniforms: floorU,
     vertexShader: `varying vec3 w; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }`,
     fragmentShader: `uniform float t; uniform vec4 shock[${SHOCKS}]; uniform vec3 shockCol[${SHOCKS}]; varying vec3 w;
-      float grid(vec2 p, float s){ vec2 q = p/s; vec2 g = abs(fract(q-.5)-.5)/fwidth(q); return 1. - min(min(g.x,g.y),1.); }
+      float line(float x){ return 1. - min(abs(fract(x-.5)-.5)/fwidth(x), 1.); }
       void main(){
-        float fade = exp(-length((w.xz - vec2(2.,0.))*vec2(.055,.09)));
-        vec3 c = vec3(.16,.42,.66) * (grid(w.xz,1.)*.16 + grid(w.xz,4.)*.42) * fade;
-        float sweep = exp(-abs(mod(w.x + w.z*.4 - t*5., 60.) - 30.)*.9);
-        c += vec3(.1,.35,.55) * sweep * fade * .3;
+        vec2 p = (w.xz - vec2(2.,0.)) * vec2(1., 1.45);
+        float r = length(p), a = atan(p.y, p.x) / 6.2831853;
+        float fade = smoothstep(21., 5., r);
+        float rings = line(r/2.5) * .3 + line(r/10.) * .45;
+        float spokes = line(a*24.) * smoothstep(5., 7.5, r) * .16;
+        float ticks = line(a*144.) * smoothstep(.45, .1, abs(r-12.8)) * .5;
+        float sweep = pow(fract(a - t*.045), 14.) * step(r, 15.);
+        vec3 c = vec3(.18,.5,.75) * (rings + spokes + ticks + sweep*.16) * fade;
         for (int i=0;i<${SHOCKS};i++){ float age = t - shock[i].z; if (age < 0. || age > 2.6) continue;
           float d = length(w.xz - shock[i].xy); float r = age*7.;
           c += shockCol[i] * (smoothstep(.22,0.,abs(d-r)) + smoothstep(r,0.,d)*.07) * exp(-age*1.7) * 1.4; }
         gl_FragColor = vec4(c,1.); }`,
   }));
+  const motes = new Float32Array(420 * 3);
+  for (let i = 0; i < motes.length; i += 3) motes.set([Math.random() * 44 - 20, Math.random() * 16 - 4, Math.random() * 26 - 16], i);
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(motes, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: COL.ice, size: 0.05, opacity: 0.5, ...additive }));
+  scene.add(dust);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = FLOOR;
   scene.add(floor);
@@ -122,20 +131,27 @@ export function createWorld(canvas) {
   // ---------------------------------------------------------------- agents
   const agents = POS.agent.map((p) => {
     const group = new THREE.Group(); group.position.copy(p); scene.add(group);
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.66, 3), holo(TONE.idle)); group.add(core);
-    const cage = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.98, 1)), lineMat(TONE.idle, 0.55)); group.add(cage);
-    const heart = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.3)), lineMat(TONE.idle, 1)); group.add(heart);
-    const halo = sprite(TONE.idle, 3.6, 0.2); group.add(halo);
-    const gyroA = segments(circle(1.3, 96, { gap: 12 }), TONE.idle, 0.75), gyroB = segments(circle(1.48, 120, { gap: 3 }), TONE.idle, 0.4);
-    group.add(gyroA, gyroB);
+    const hud = new THREE.Group(); group.add(hud);
+    const flat = (geo, opacity) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: TONE.idle, opacity, side: THREE.DoubleSide, ...additive }));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 16), holo(TONE.idle)); hud.add(core);
+    const coils = new THREE.Group(); hud.add(coils);
+    for (let k = 0; k < 10; k++) coils.add(flat(new THREE.RingGeometry(0.44, 0.7, 6, 1, (k * Math.PI) / 5, 0.46), 0.5));
+    const lip = segments([...circle(0.38, 64), ...circle(0.78, 96)], TONE.idle, 0.9);
+    const outer = segments(circle(1.0, 128), TONE.idle, 0.45);
+    const bezel = segments(circle(1.28, 72, { tick: 0.08, every: 1, long: 6 }), TONE.idle, 0.5);
+    const arcs = new THREE.Group();
+    for (let k = 0; k < 3; k++) arcs.add(flat(new THREE.RingGeometry(1.09, 1.15, 24, 1, (k * Math.PI * 2) / 3, 1.25), 0.85));
+    hud.add(lip, outer, bezel, arcs);
+    const halo = sprite(TONE.idle, 3.2, 0.16); group.add(halo);
     // base platform on the floor, tied to the core by a thin column
     const base = new THREE.Group(); base.position.y = FLOOR - p.y + 0.02; base.rotation.x = -Math.PI / 2; group.add(base);
     const baseA = segments(circle(1.5, 96, { tick: 0.14, long: 8 }), TONE.idle, 0.6), baseB = segments(circle(1.15, 6), TONE.idle, 0.9), baseC = segments(circle(1.9, 128, { gap: 2 }), TONE.idle, 0.22);
     base.add(baseA, baseB, baseC);
     const column = segments([new THREE.Vector3(0, -1.1, 0), new THREE.Vector3(0, FLOOR - p.y, 0)], TONE.idle, 0.18); group.add(column);
-    const scan = segments(circle(1.12, 96, { gap: 24 }), COL.white, 0); scan.rotation.x = Math.PI / 2; group.add(scan);
-    const parts = [core.material.uniforms.color.value, cage.material.color, heart.material.color, halo.material.color, gyroA.material.color, gyroB.material.color, baseA.material.color, baseB.material.color, baseC.material.color, column.material.color].map(tint);
-    return { group, core, cage, heart, halo, gyroA, gyroB, base, scan, parts, state: "idle", active: false, kick: 0 };
+    const scan = segments(circle(1.5, 96, { gap: 2 }), COL.white, 0); hud.add(scan);
+    const parts = [core.material.uniforms.color.value, ...coils.children.map((m) => m.material.color), lip.material.color, outer.material.color, bezel.material.color,
+      ...arcs.children.map((m) => m.material.color), halo.material.color, baseA.material.color, baseB.material.color, baseC.material.color, column.material.color].map(tint);
+    return { group, hud, core, coils, bezel, arcs, halo, base, scan, parts, state: "idle", active: false, kick: 0 };
   });
 
   // ---------------------------------------------------------------- trusted sources
@@ -283,10 +299,9 @@ export function createWorld(canvas) {
   // ---------------------------------------------------------------- post
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 2 });
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new BloomEffect({ intensity: 1.15, luminanceThreshold: 0.16, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.72 });
+  const bloom = new BloomEffect({ intensity: 0.85, luminanceThreshold: 0.2, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.66 });
   const aberration = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0004, 0.0003), radialModulation: false, modulationOffset: 0 });
-  const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY }); grain.blendMode.opacity.value = 0.32;
-  composer.addPass(new EffectPass(camera, bloom, new VignetteEffect({ darkness: 0.62, offset: 0.22 }), grain));
+  composer.addPass(new EffectPass(camera, bloom, new VignetteEffect({ darkness: 0.5, offset: 0.25 })));
   const glitchPass = new EffectPass(camera, aberration);
   glitchPass.enabled = false; glitchPass.renderToScreen = false; // a full-screen pass of its own, so only pay for it while something is glitching
   composer.addPass(glitchPass);
@@ -323,23 +338,24 @@ export function createWorld(canvas) {
     }
     const ease = (k) => 1 - Math.exp(-dt * k);
     floorU.t.value = t;
+    dust.position.y = Math.sin(t * 0.12) * 0.6; dust.rotation.y = Math.sin(t * 0.05) * 0.05;
     for (const x of tinted) x.color.lerp(x.target, ease(7));
 
     agents.forEach((a, i) => {
       const bad = a.state === "bad";
       a.kick = Math.max(0, a.kick - dt * 1.8);
+      a.hud.quaternion.copy(camera.quaternion);
       a.core.material.uniforms.t.value = t;
-      a.core.material.uniforms.noise.value = (bad ? 0.05 : 0.008) + a.kick * 0.22;
-      a.core.material.uniforms.power.value = (a.state === "idle" ? 0.7 : 1) + a.kick;
-      a.cage.rotation.set(t * 0.17 + i, t * (a.active ? 1.5 : bad ? 0.6 : 0.24) + i, 0);
-      a.heart.rotation.set(t * 1.1, t * 1.4, 0);
-      a.gyroA.rotation.set(1.15 + Math.sin(t * 0.5 + i) * 0.25, t * 0.5 + i, 0);
-      a.gyroB.rotation.set(1.9, -t * 0.34 + i, Math.cos(t * 0.4 + i) * 0.3);
+      a.core.material.uniforms.noise.value = a.kick * 0.1;
+      a.core.material.uniforms.power.value = (a.state === "idle" ? 0.7 : 1.1) + a.kick;
+      a.coils.rotation.z = t * (a.active ? 1.6 : bad ? -0.5 : 0.12) + i;
+      a.arcs.rotation.z = -t * (a.active ? 2.4 : 0.35) + i * 2;
+      a.bezel.rotation.z = t * 0.05;
       a.base.rotation.z = t * (bad ? -0.35 : 0.15) + i;
-      a.group.scale.setScalar(1 + a.kick * 0.18 + (a.active ? 0.05 : 0));
-      a.scan.material.opacity += ((a.active ? 1 : 0) - a.scan.material.opacity) * ease(9);
-      a.scan.position.y = Math.sin(t * 6) * 0.95;
-      a.halo.material.opacity = (a.state === "idle" ? 0.08 : 0.2) + a.kick * 0.5;
+      a.group.scale.setScalar(1 + a.kick * 0.14 + (a.active ? 0.05 : 0));
+      a.scan.material.opacity += ((a.active ? 0.8 : 0) - a.scan.material.opacity) * ease(9);
+      a.scan.scale.setScalar(1 + ((t * 0.9) % 1) * 0.25);
+      a.halo.material.opacity = (a.state === "idle" ? 0.06 : 0.17) + a.kick * 0.45;
     });
 
     sources.forEach((s, k) => {

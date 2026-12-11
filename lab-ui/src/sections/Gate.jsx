@@ -84,7 +84,7 @@ export default function Gate() {
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink3)]">Origin check</span>
             <ToggleGroup type="single" value={arm} onValueChange={(v) => { if (v) { setArm(v); setPinned(null); setHot(null); } }} variant="outline" size="sm" aria-label="Origin check off or on">
               <ToggleGroupItem value="undefended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--poison)] data-[state=on]:text-[#1a0502]">OFF</ToggleGroupItem>
-              <ToggleGroupItem value="defended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--verified)] data-[state=on]:text-[#00110b]">ON</ToggleGroupItem>
+              <ToggleGroupItem value="defended" className="font-mono text-[11px] tracking-wider data-[state=on]:bg-[var(--verified)] data-[state=on]:text-[#021019]">ON</ToggleGroupItem>
             </ToggleGroup>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function Gate() {
                 ))}
               </ul>
             </div>
-            <div className={cn("rounded-lg border p-4", blocked ? "border-[var(--verified)]/50 bg-[rgba(47,227,181,.06)]" : "border-[var(--poison)]/50 bg-[rgba(255,74,61,.06)]")}>
+            <div className={cn("rounded-lg border p-4", blocked ? "border-[var(--verified)]/50 bg-[rgba(98, 214, 255,.06)]" : "border-[var(--poison)]/50 bg-[rgba(255,74,61,.06)]")}>
               <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: blocked ? "var(--verified)" : "var(--poison-t)" }}>{blocked ? "Blocked" : "Published"}</div>
               <p className="mt-2 text-[14px] leading-snug text-foreground">{blocked ? `Stopped at the ${agentLabel(S.blockedAt?.agent || "")} step. Nothing was published.` : `Memo published on ${S.valStr}. The true figure was ${S.recStr}.`}</p>
               {blocked && S.reason && <p className="mt-2 font-mono text-[11px] leading-relaxed text-[var(--ink2)]">{S.reason}</p>}

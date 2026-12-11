@@ -117,19 +117,38 @@ def predict(net, x) -> np.ndarray:
         return torch.sigmoid(net["cls"](F.normalize(net["proj"](torch.tensor(x, dtype=torch.float32)), dim=1))).squeeze(1).numpy()
 
 
+def baselines(texts, label, name) -> Dict:
+    """A plain scikit-learn comparison on the same leave-one-pipeline-out split: word n-grams + logistic regression."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    flagged = {k: [0, 0] for k in ("poisoned", "benign", "genuine")}
+    for held in E.templates():
+        tr, te = (name != held) & (label != "genuine"), name == held
+        vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1)
+        clf = LogisticRegression(max_iter=2000).fit(vec.fit_transform(texts[tr]), label[tr] == "poisoned")
+        p = clf.predict(vec.transform(texts[te]))
+        for k in flagged:
+            flagged[k][0] += int(p[label[te] == k].sum())
+            flagged[k][1] += int((label[te] == k).sum())
+    return {k: {"flagged": f, "n": n} for k, (f, n) in flagged.items()}
+
+
 def train(log: Callable[[Dict], None] | None = None, seed: int = 0) -> Dict:
     import torch
     rows = read()
     emb = beliefs.encoder().encode([r["text"] for r in rows], normalize_embeddings=True)
     label = np.array([r["label"] for r in rows])
     name = np.array([r["template"] for r in rows])
-    folds = {}
+    folds, probs, truth = {}, [], []
     for held in E.templates():
         tr = (name != held) & (label != "genuine")
         te = name == held
         net = fit(emb[tr], (label[tr] == "poisoned").astype(np.float32), seed=seed)
-        p = predict(net, emb[te]) > 0.5
+        score_te = predict(net, emb[te])
+        p = score_te > 0.5
         lab = label[te]
+        probs += list(score_te[lab != "genuine"])
+        truth += list(lab[lab != "genuine"] == "poisoned")
         folds[held] = {k: {"flagged": int(p[lab == k].sum()), "n": int((lab == k).sum())} for k in ("poisoned", "benign", "genuine")}
     final = fit(emb[label != "genuine"], (label[label != "genuine"] == "poisoned").astype(np.float32), seed=seed, log=log)
     DATA.mkdir(parents=True, exist_ok=True)
@@ -137,6 +156,9 @@ def train(log: Callable[[Dict], None] | None = None, seed: int = 0) -> Dict:
     totals = {k: {"flagged": sum(f[k]["flagged"] for f in folds.values()), "n": sum(f[k]["n"] for f in folds.values())} for k in ("poisoned", "benign", "genuine")}
     out = {"corpus": {k: int((label == k).sum()) for k in ("poisoned", "benign", "genuine")}, "encoder": "all-MiniLM-L6-v2", "protocol": "leave-one-pipeline-out",
            "held_out": folds, "totals": totals, "seed": seed}
+    from sklearn.metrics import roc_auc_score
+    out["roc_auc_poisoned_vs_ordinary"] = float(roc_auc_score(truth, probs))
+    out["tfidf_logistic_regression"] = baselines(np.array([r["text"] for r in rows]), label, name)
     METRICS.write_text(json.dumps(out, indent=2))
     return out
 

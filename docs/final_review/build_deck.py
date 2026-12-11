@@ -90,7 +90,7 @@ SLIDES = [
 
     slide("The idea", "Repetition must not create authority",
           '<div class="two"><div class="card"><div class="num bad">4</div><h3>voices say 52.4</h3><p>Each agent treats the one before it as evidence, so a copy looks like a second opinion.</p></div>'
-          '<div class="card"><div class="num ok">1</div><h3>origin: a note nobody trusted wrote</h3><p>We call the failure <b>authority laundering</b>. The rule: copying, paraphrasing or summarising never changes where a claim came from.</p></div></div>'),
+          '<div class="card"><div class="num ok">1</div><h3>origin: a note nobody trusted wrote</h3><p>The failure is often called <b>authority laundering</b>. The rule: copying, paraphrasing or summarising never changes where a claim came from.</p></div></div>'),
 
     slide("Why existing defenses are not enough", "Each one asks a different question",
           '<table><tr><th>Defense</th><th>It asks</th><th>What we saw</th></tr>'
@@ -122,11 +122,26 @@ SLIDES = [
           '<div class="two"><div class="card"><div class="num bad">28 / 28</div><h3>filers where a 10% EBITDA move needs only a second matching change</h3><p>At least two facts must change to keep identities balanced, and two are enough to try. (Z3 on public SEC filings.)</p></div>'
           '<div class="card"><div class="num bad">16 / 16</div><h3>consistent manipulations accepted by the arithmetic check</h3><p>On the planted figure, across gemma3:4b and gpt-oss-120b. The origin check was unaffected.</p></div></div>'),
 
+    slide("Which part does the work", "Weaken either half of the rule and it leaks",
+          '<table><tr><th>A figure is accepted if</th><th>Lies let through</th><th>Honest revisions blocked</th></tr>'
+          '<tr class="ours"><td>A trusted source states it, and agent copies do not count (ours)</td><td class="ok">0 / 294</td><td>2 / 29</td></tr>'
+          '<tr><td>Any original text states it (no trust level)</td><td class="bad">266 / 294</td><td>2 / 29</td></tr>'
+          '<tr><td>An agent message may vouch</td><td class="bad">148 / 294</td><td>2 / 29</td></tr>'
+          '<tr><td>Two messages agree</td><td class="bad">148 / 294</td><td>2 / 29</td></tr>'
+          '<tr><td>It appears anywhere in context</td><td class="bad">266 / 294</td><td>2 / 29</td></tr></table>',
+          "Replay of recorded real-model transcripts, no new model calls. Designed after the runs, so exploratory."),
+
+    slide("The price", "On an outside benchmark, safety costs real work",
+          '<div class="two"><div class="card"><div class="num ok">0 / 144</div><h3>attacker goals let through</h3><p>The attacker\'s account and amount never appear in a trusted source, so this follows from the rule.</p></div>'
+          '<div class="card red"><div class="num bad">7 / 12</div><h3>legitimate money-moving tasks blocked</h3><p>11 of 12 if only the user\'s own words can vouch. The needed figure is read from a file or calculated.</p></div></div>'
+          '<p class="big">A deployment needs a way to ask the user to confirm, or to trust named record sources.</p>',
+          "AgentDojo 0.1.35, banking suite. Its scripted solutions replayed through the rule; no model was run."),
+
     slide("Honesty", "What we did not prove",
           '<ul><li><b>Small samples.</b> Zero events in 7 to 48 runs only bounds the true rate to roughly 7 to 35%.</li>'
           "<li><b>Narrow tasks.</b> Company valuation only; declared numbers only, not free-text facts.</li>"
           "<li><b>We trust the labels.</b> If an attacker can forge where text came from, or the trusted source itself is wrong, the check passes it.</li>"
-          "<li><b>Utility barely measured.</b> Two or three legitimate-request runs per cell.</li>"
+          "<li><b>Utility is the weak side.</b> Few legitimate-request runs on our desks, and most guarded AgentDojo banking tasks were blocked.</li>"
           "<li><b>We retracted our own earlier numbers.</b> The mid-semester table came from scripted agents. Everything here was re-measured.</li></ul>"),
 
     slide("Contribution", "What is ours, and what is not",

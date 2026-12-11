@@ -1,5 +1,7 @@
 # Authority Does Not Launder: Claim-Level Provenance for Numeric Fact Poisoning in Multi-Agent LLM Pipelines
 
+> **Out of date.** The current paper is `docs/paper/thanatos_ieee.tex`; start from `docs/PAPER_HANDOVER.md`. Use this file for wording only: several numbers below are stale.
+
 **DRAFT v0.1 (2026-12-07).** Every number below is copied from `docs/RESULTS.md` or recomputed from `data/real/*.jsonl.gz`
 (real models only; no `sim:*` run and no legacy run appears here). Items marked **[TODO]** need data or work that does not exist yet.
 Nothing in this draft is a headline claim stronger than its interval.

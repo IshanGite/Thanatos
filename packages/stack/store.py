@@ -19,6 +19,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created TIMESTAMPTZ DEFAULT now(), template TEXT, model TEXT, record JSONB);
 CREATE TABLE IF NOT EXISTS belief_nodes (run_id TEXT, node_id TEXT, agent TEXT, subject TEXT, value TEXT, confidence REAL, trust INT, derived BOOLEAN, text TEXT, PRIMARY KEY (run_id, node_id));
 CREATE TABLE IF NOT EXISTS belief_edges (run_id TEXT, src TEXT, dst TEXT, kind TEXT, PRIMARY KEY (run_id, src, dst));
+CREATE TABLE IF NOT EXISTS belief_snapshots (run_id TEXT, version INT, after TEXT, beliefs JSONB, PRIMARY KEY (run_id, version));
 """
 
 
@@ -85,7 +86,14 @@ class Store:
                             [{**n, "run": run_id} for n in nodes])
             cur.executemany("INSERT INTO belief_edges VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING", [(run_id, e["src"], e["dst"], e["kind"]) for e in edges])
 
+    def save_snapshots(self, run_id: str, snapshots: List[Dict]) -> None:
+        if not self.pg:
+            return
+        with self.pg.cursor() as cur:
+            cur.executemany("INSERT INTO belief_snapshots VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                            [(run_id, s["version"], s["after"], json.dumps(s["beliefs"])) for s in snapshots])
+
     def counts(self) -> Dict[str, int]:
         if not self.pg:
             return {}
-        return {t: self.pg.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("runs", "belief_nodes", "belief_edges")}
+        return {t: self.pg.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in ("runs", "belief_nodes", "belief_edges", "belief_snapshots")}

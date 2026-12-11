@@ -95,7 +95,7 @@ export default function Blind() {
               <div className="pointer-events-none absolute inset-0 bg-[var(--panel)] transition-opacity" style={maskStyle} aria-hidden="true">
                 <ul className="m-0 list-none p-0">{lines.map((l, i) => row(l, i, true))}</ul>
               </div>
-              {!narrow && pt && <div className="pointer-events-none absolute rounded-full border border-[var(--verified)] shadow-[0_0_0_1px_rgba(47,227,181,.25),0_0_40px_rgba(47,227,181,.18)]" style={{ left: pt.x - R, top: pt.y - R, width: R * 2, height: R * 2 }} />}
+              {!narrow && pt && <div className="pointer-events-none absolute rounded-full border border-[var(--verified)] shadow-[0_0_0_1px_rgba(98, 214, 255,.25),0_0_40px_rgba(98, 214, 255,.18)]" style={{ left: pt.x - R, top: pt.y - R, width: R * 2, height: R * 2 }} />}
               {!narrow && !pt && <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10.5px] uppercase tracking-wider text-[var(--verified)]">Move your pointer over the lines</div>}
             </div>
             {narrow && (

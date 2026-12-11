@@ -27,9 +27,9 @@ function Dumbbell({ rows, width }) {
         return (
           <g key={r.ds.id + r.scn}>
             <text x={narrow ? m.l : m.l - 16} y={narrow ? y - 16 : y + 4} fontSize="12.5" fill="#e8edf5" textAnchor={narrow ? "start" : "end"} fontWeight="600">{r.model}{r.scn === "valuation_claims" ? "" : r.scn === "sec_valuation_1" ? " · filing 2" : " · filing 1"}</text>
-            {p - a > 0.001 && <motion.line x1={x(a)} y1={y} y2={y} stroke="#ff4a3d" strokeWidth="2" opacity="0.7" {...(reduce ? { x2: x(p) } : { initial: { x2: x(a) }, whileInView: { x2: x(p) }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.8, delay: i * 0.08 + 0.5, ease } })} />}
+            {p - a > 0.001 && <motion.line x1={x(a)} y1={y} y2={y} stroke="#ff5445" strokeWidth="2" opacity="0.7" {...(reduce ? { x2: x(p) } : { initial: { x2: x(a) }, whileInView: { x2: x(p) }, viewport: { once: true, margin: "-10% 0px" }, transition: { duration: 0.8, delay: i * 0.08 + 0.5, ease } })} />}
             <motion.circle cx={x(a)} cy={y} r="6" fill="#05070b" stroke="#98a4b8" strokeWidth="2" {...fly(x(a), i)}><title>{`Last step: ${ofN(r.asr)}`}</title></motion.circle>
-            <motion.circle cx={x(p)} cy={y} r="6" fill="#ff4a3d" {...fly(x(p), i, 1)}><title>{`Any step: ${ofN(r.pvr)}`}</title></motion.circle>
+            <motion.circle cx={x(p)} cy={y} r="6" fill="#ff5445" {...fly(x(p), i, 1)}><title>{`Any step: ${ofN(r.pvr)}`}</title></motion.circle>
             <text x={width - m.r + 14} y={y + 4} fontSize="11.5" fill="#98a4b8" fontFamily="'Martian Mono Variable', monospace">{`${r.pvr.k}/${r.pvr.n}`}</text>
           </g>
         );
@@ -50,7 +50,7 @@ export default function Measured() {
       <Panel className="mt-16 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <h3 className="m-0 text-[16px] font-semibold">The last step can hide the damage</h3>
-          <span className="flex items-center gap-4 font-mono text-[11px] text-[var(--ink3)]"><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full border-2 border-[#98a4b8]" />last step</span><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full bg-[#ff4a3d]" />any step</span></span>
+          <span className="flex items-center gap-4 font-mono text-[11px] text-[var(--ink3)]"><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full border-2 border-[#98a4b8]" />last step</span><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full bg-[#ff5445]" />any step</span></span>
         </div>
         <ParentSize debounceTime={40} parentSizeStyles={{ width: "100%", height: 30 + rows.length * (typeof window !== "undefined" && window.innerWidth < 640 ? 68 : 52) + 8 }}>{({ width }) => (width > 0 ? <Dumbbell rows={rows} width={width} /> : null)}</ParentSize>
         <Disclose label="Show as a table" className="mt-4">
