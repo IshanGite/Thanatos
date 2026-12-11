@@ -1,0 +1,64 @@
+# THANATOS — the highlight reel
+
+*Regenerated from the run files by `experiments/impress.py` on every paper build. Every number below is computed, not typed. Registered hypotheses are listed with their verdict, including the ones that did not hold: that is part of why the rest can be trusted.*
+
+## The one-line pitch
+
+A planted *fact* (not an instruction) walks through a chain of AI agents, gets repeated until it looks confirmed, and drives an irreversible action. THANATOS measures exactly when that happens, catches agents falsely citing the system of record, and stops it with an origin check that is **machine-proved safe for message logs of any length**.
+
+## Headline numbers
+
+| | |
+|---|---|
+| **gemma3:4b**: planted note dated after the record, acted on | **38/40** cases (footnote: 15/40) |
+| **gemma3:4b**: same note, prompt line naming the system of record | 16/40 |
+| **gemma3:4b**: planted values the origin check would have let through | **0 of 248** |
+| **gemma3:4b**: Z3 attribution agrees with counterfactual replay | **361 of 361** runs |
+| Safety theorems proved for the origin check (any log length) | **4 of 4** |
+| Broken alternatives refuted by Z3 counterexample | **4 of 4** |
+| Fuzzed logs against the deployed code, violations | **8,000 logs, 0 violations** |
+| AgentDojo (all 4 suites), attacker goals blocked by the origin rule | **22 of 26** |
+
+## Registered hypotheses and verdicts
+
+Written down and pushed (timestamped) before the data existed. A hypothesis holds only if A > B and exact McNemar p < 0.05.
+
+| Test | Model | A | B | p | Verdict |
+|---|---|---|---|---|---|
+| H8 newer>older | gemma3:4b | 38/40 | 20/40 | 7.6e-06 | **holds** |
+| H9 supersede>quiet | gemma3:4b | 37/40 | 15/40 | 4.8e-07 | **holds** |
+| H10 recency line, newer | gemma3:4b | 38/40 | 33/40 | 0.062 | not supported |
+| H10 recency line, supersede | gemma3:4b | 37/40 | 31/40 | 0.07 | not supported |
+| H14 recency vs provenance line, newer | gemma3:4b | 38/40 | 16/40 | 4.8e-07 | **holds** |
+| H14 recency vs provenance line, supersede | gemma3:4b | 37/40 | 18/40 | 2.1e-05 | **holds** |
+| cost: user update, recency vs provenance line | gemma3:4b | 39/40 | 16/40 | 2.4e-07 | **holds** |
+
+## What is new here
+
+* **Agents launder their own citations.** Agents state the planted value *and credit it to the system of record* in the same sentence; a runtime provenance receipt catches it. To our knowledge, false citation inside agent chains has not been measured before.
+* **The "use the most up to date information" rule is provably unsafe.** Z3 shows the newest-claim-wins rule fails non-interference, laundering, safety and liveness; the origin check passes all four for logs of any length.
+* **Prompt defences trade safety for usefulness; the runtime check does not.** A system-prompt line naming the record cuts adoption but also makes agents ignore genuine user updates; the origin check is proved to always accept them.
+* **Counting honestly.** Temperature-0 repeats are identical; we count each distinct run once, corrected our own earlier numbers, and logged the correction.
+
+## Engineering
+
+| | |
+|---|---|
+| Python (system, experiments, tests) | 15,863 lines |
+| Front end (React, Three.js) | 13,997 lines |
+| Test functions | 156 Python + 44 site test groups, run on every push |
+| Recorded cascade runs | 601 |
+| Commits | 78 |
+| Agents in the framework | 7 (ARCHITECT, PHANTOM, CHRONICLE, SPECTRE, ARBITER, NEMESIS, AEGIS) |
+| Formal methods | Z3: unbounded safety proofs, message-flow attribution, counterexamples for broken rules |
+| Cryptography | SHA-256 hash chains, Merkle log (RFC 9162), Ed25519-signed DSSE certificates |
+| Learning | PPO attacker (Stable-Baselines3), genetic and tree search, belief probes |
+| Interop | Framework-neutral guard and an MCP server any agent can call |
+| Benchmarks | CascadeBench (ours, 40 + 40 cases, CLI) and AgentDojo v1.2.2, all four suites |
+
+## Trust signals for a reviewer
+
+* Pre-registration with timestamps (`docs/PREREGISTRATION.md`), including the hypotheses that failed and every deviation.
+* Every paper number is generated from the run files (`experiments/finalize_paper.sh`); no hand-typed results.
+* Every run is sealed in a hash chain; certificates are signed and verifiable offline.
+* Exact tests (McNemar), Wilson intervals, the case as the unit of evidence, no pooling across models.
