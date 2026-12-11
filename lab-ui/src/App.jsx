@@ -32,6 +32,7 @@ import Outside from "./showcase/Outside.jsx";
 import Appendix from "./showcase/Appendix.jsx";
 import Cascade from "./showcase/Cascade.jsx";
 import Suites from "./showcase/Suites.jsx";
+import Registered from "./showcase/Registered.jsx";
 import { Mark } from "./brand/Logo.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -64,7 +65,7 @@ function Page() {
       <RailNav active={active} />
       <main>
         <Title />
-        <Cascade /><Blind /><Launder /><Gate /><Field /><Measured /><Proof /><Ablation /><Outside /><Suites /><Swarm /><Machine /><ConsoleHero /><Limits />
+        <Cascade /><Blind /><Launder /><Gate /><Field /><Measured /><Proof /><Ablation /><Outside /><Suites /><Registered /><Swarm /><Machine /><ConsoleHero /><Limits />
         <Appendix><Why /><World /><Problem /><DemoSection /><InsideSection /><BeyondSection /><How /></Appendix>
         <Close />
       </main>

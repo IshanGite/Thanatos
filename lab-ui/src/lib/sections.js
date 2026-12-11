@@ -10,6 +10,7 @@ export const SECTIONS = [
   { id: "ablation", label: "Take a part away" },
   { id: "outside", label: "What it costs" },
   { id: "suites", label: "Every suite" },
+  { id: "registered", label: "Every prediction" },
   { id: "swarm", label: "Seven agents" },
   { id: "machine", label: "The machine" },
   { id: "console", label: "Live console" },

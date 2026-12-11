@@ -21,7 +21,10 @@ function reading(id, c) {
     if (stack.chronicle) return { status: `log #${stack.chronicle.seal.log_index} · ${stack.chronicle.seal.verified ? "verified" : "invalid"}`, value: 1, tone: stack.chronicle.seal.verified ? "" : "bad" };
     return { status: result ? `${result.receipt.events.length} blocks sealed` : `${segments.length} messages`, value: result ? 1 : 0 };
   }
-  if (id === "SPECTRE") return { status: g.blast ? `depth ${g.depth} · ${Math.round(g.blast * 100)}%` : "no spread", value: g.blast, tone: g.blast && sc.isBad(value ?? c.lastBelief) ? "bad" : "" };
+  if (id === "SPECTRE") {
+    const bad = sc.isBad(value ?? c.lastBelief); // only a false value "spreads"; the record's value passing along is the normal case
+    return { status: g.blast && bad ? `depth ${g.depth} · ${Math.round(g.blast * 100)}%` : "no spread", value: bad ? g.blast : 0, tone: g.blast && bad ? "bad" : "" };
+  }
   if (id === "ARBITER") {
     const cause = stack.causal;
     if (cause?.applicable) return { status: cause.caused ? "injection caused it" : "not causal", value: 1, tone: cause.caused ? "bad" : "" };

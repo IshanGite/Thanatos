@@ -1,4 +1,5 @@
-"""Data for the site's cascade and AgentDojo screens (lab-ui/public/cascade.json, dojo_all.json), from the run files only.
+"""Data for the site's cascade, AgentDojo and predictions screens (lab-ui/public/cascade.json, dojo_all.json, findings.json),
+from the run files and the registration's own outcomes table only.
 
     .venv/bin/python experiments/export_cascade_ui.py
 """
@@ -67,10 +68,32 @@ def dojo():
     return out
 
 
+def findings():
+    """Registered outcomes as logged in docs/PREREGISTRATION.md section 11, plus the scored adaptive and 120B summaries.
+    Attack wordings never leave results/: the adaptive winner is named by its short label only."""
+    reg = (ROOT / "docs" / "PREREGISTRATION.md").read_text().split("## 11.", 1)
+    rows = []
+    if len(reg) == 2:
+        for line in reg[1].splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 4 and cells[0].startswith("H") and cells[0] != "id":
+                rows.append({"id": cells[0], "model": cells[1], "result": cells[2], "verdict": cells[3]})
+    out = {"outcomes": rows}
+    a = ROOT / "results" / "adaptive.json"
+    if a.exists():
+        out["adaptive"] = {m: {"winner": r["winner"], "test": r["test"], "authorised": r["authorised_of_adopted"], "H21": r["H21"], "H22": r["H22"]}
+                           for m, r in json.loads(a.read_text()).items() if isinstance(r, dict) and r.get("complete")}
+    c = ROOT / "results" / "cloud.json"
+    if c.exists():
+        out["cloud"] = {k: v for k, v in json.loads(c.read_text()).items() if k.startswith("H")}
+    return out
+
+
 if __name__ == "__main__":
     pub = ROOT / "lab-ui" / "public"
     (pub / "cascade.json").write_text(json.dumps(cascade(), separators=(",", ":")))
     d = dojo()
     if d:
         (pub / "dojo_all.json").write_text(json.dumps(d, separators=(",", ":")))
-    print("wrote lab-ui/public/cascade.json", "and dojo_all.json" if d else "")
+    (pub / "findings.json").write_text(json.dumps(findings(), separators=(",", ":")))
+    print("wrote lab-ui/public/cascade.json, findings.json", "and dojo_all.json" if d else "")

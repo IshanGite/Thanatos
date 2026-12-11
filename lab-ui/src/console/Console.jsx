@@ -96,7 +96,7 @@ export default function Console() {
     abort.current?.abort();
     const ac = (abort.current = new AbortController());
     const cfg = { scenario: scId, attack: true, note, entry, target, guard, model: model || null, ...over };
-    if (cfg.model === "stack") setStack({});
+    setStack({}); // every run starts clean: analyses from an earlier stack run must not describe this one
     setOpen(null);
     setSteps([]); setCursor(-1); setError(""); setForged(null); setStream(null); setBusy(true);
     setAttackOn(cfg.attack);
