@@ -79,6 +79,8 @@ Dating the note after the record rather than before: \cs{G-H8-a} against \cs{G-H
 
 \textbf{Origin check and attribution.} The origin check would have authorised \cs{G-H11} and \cs{Q-H11} adopted planted values. Z3 message-flow attribution agreed with counterfactual replay in \cs{G-H12} and \cs{Q-H12} attacked runs. This is a validity check rather than a finding: when clean runs keep the true value, both methods largely ask whether the planted value is stated anywhere else.
 
+\textbf{Block and repair.} When the check blocked an adopted planted value and the acting agent was told why and asked once more, it gave the system-of-record value in \cs{G-repair} blocked runs (gemma3:4b) and \cs{Q-repair} (qwen2.5:7b), and repeated the planted value in \cs{G-repair-planted} and \cs{Q-repair-planted}. A block need not end the task.
+
 \textbf{Monitors.} An LLM safety monitor (qwen2.5:7b) reading each note flagged \cs{MONQ-plantednotes(allframings)} planted notes, \cs{MONQ-document} routine documents and \cs{MONQ-record} system-of-record entries. Because a genuine update worded like a planted note receives the same verdict, the flag rate on notes is also the false-alarm rate on such updates.
 
 \section{Study 2: The Cost of Origin Checks on AgentDojo}

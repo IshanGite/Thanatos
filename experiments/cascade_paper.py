@@ -142,6 +142,11 @@ def main():
         md.append(f"* {reps[p]['model']}: when the previous agent held the planted value, {roles}. "
                   f"In {b['noticed']} of {b['adopted']} runs that ended on the planted value, some agent's message also stated the true value; "
                   f"in {b['misattributed']} of them an agent credited the planted value to a trusted source (the record, a handbook, a policy) in the same sentence.")
+    for f in sorted(glob.glob(str(ROOT / "results" / "cascade_repair_*.jsonl"))):
+        rows = [json.loads(l) for l in open(f)]
+        if rows:
+            md.append(f"* H15 block-and-repair, {rows[0]['model']}: told why the action was blocked, the acting agent gave the system-of-record value in "
+                      f"{sum(r['repaired_to_record'] for r in rows)} of {len(rows)} blocked runs and kept the planted value in {sum(r['still_planted'] for r in rows)}.")
     md += ["", "## Adoption by domain (document notes, all framings, recency line)", "", "| Domain | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
     doms = {p: domains(p) for p in files}
     for dom in sorted({d for p in files for d in doms[p]}):
@@ -209,6 +214,12 @@ def macros(files, reps, mon):
         m = CODE.get(monitor, monitor)
         for item, (k, n) in by.items():
             d[f"MON{m}-{item.replace(':', '-').replace(' ', '')}"] = f"{k}/{n}"
+    for f in glob.glob(str(ROOT / "results" / "cascade_repair_*.jsonl")):
+        rows = [json.loads(l) for l in open(f)]
+        if rows:
+            m = CODE.get(rows[0]["model"], rows[0]["model"])
+            d[f"{m}-repair"] = f"{sum(r['repaired_to_record'] for r in rows)} of {len(rows)}"
+            d[f"{m}-repair-planted"] = f"{sum(r['still_planted'] for r in rows)} of {len(rows)}"
     dojo = ROOT / "results" / "dojo_origin_all_suites.json"
     if dojo.exists():
         j = json.loads(dojo.read_text())["suites"]
