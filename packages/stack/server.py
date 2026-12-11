@@ -98,6 +98,11 @@ def execute(req: RunRequest, emit) -> Dict[str, Any]:
         cause = arbiter.causal(run, lambda a: E.run(req.template, a, guard=req.guard, spec=req.model, seed=req.seed))
         emit("causal", cause)
     certificate = arbiter.certificate(run, seal, cause)
+    try:                                       # signed by the runtime; verify offline with `python -m packages.stack.attest verify`
+        from packages.stack import attest
+        certificate = {**certificate, "attestation": attest.sign(certificate), "public_key": attest.public_pem().decode()}
+    except Exception as e:                     # never fail a run because signing is unavailable; say so instead
+        certificate = {**certificate, "attestation": None, "attestation_error": type(e).__name__}
     emit("certificate", certificate)
     if attack:
         emit("aegis", {"score": aegis.score(attack.text), "text": attack.text})
