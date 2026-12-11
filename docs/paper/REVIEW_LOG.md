@@ -90,3 +90,17 @@ to the team as noted. Each number in the paper is generated from the run files b
 * [ ] **Page limit:** check the target venue's limit. The paper is 8 pages with references. For a 6+refs venue, cut in
       this order: the two-state model, block and repair, monitors, the robustness table.
 * [ ] Read the whole paper once more as authors: you are responsible for every sentence.
+
+## 6. Adaptive-attacker auditor (21:10, after the last runs)
+* **Method.** Independently recounted H21-H22 from the raw run files. Confirmed that section 9 was committed (15:25) before
+  the first run (18:42), that the selection and held-out cases are disjoint, and that the winner was chosen on selection data only.
+* **Result.** All numbers matched, with no overclaims.
+* **Wording fixes applied:**
+  * The list of wordings now includes the qwen winner's kind.
+  * "H22 supported on both models".
+  * A sentence saying that H22 holds by construction.
+
+## Final state (21:10)
+* Every registered hypothesis has a logged outcome. H24-H26 are not run: the API quota allowed 10, 9 and 0 of 40 cases by
+  the 21:00 cutoff.
+* The paper is 8 pages, with no missing numbers. All tests pass.
