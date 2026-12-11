@@ -10,6 +10,8 @@ Written 2026-12-11. Everything needed to write the paper, and where each number 
 
 | What | Where | Use it for |
 |---|---|---|
+| **NEW: paper content (general framing, main study)** | `docs/PAPER_CONTENT.md` | Read first. Replaces the finance-only framing. |
+| **NEW: cascade study numbers** | `docs/CASCADE_RESULTS.md`, `docs/paper/cascade_tables.tex` | Generated; final after the 11 December runs. |
 | **Your step-by-step instructions** | `docs/PAPER_INSTRUCTIONS.md` | Start here after this page. |
 | **The paper** | `docs/paper/thanatos_ieee.tex` | Edit this one. IEEE conference format, current numbers, 20+ references. |
 | Longer prose draft | `docs/PAPER_DRAFT.md` | Wording only. **Its numbers are out of date** (for example 19 runs where the correct count is 14). |
