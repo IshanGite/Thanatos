@@ -72,7 +72,7 @@ def analyse(path):
             "final_given_first": (fin[(True, True)], p1), "final_given_not_first": (fin[(False, True)], p0),
             "H19": None if beta is None or alpha is None or D is None else beta >= 0.85 and alpha <= 0.10 and D >= 0.70,
             "cites": cites, "laundering_pairs": pairs, "laundering_p": p,
-            "H20": (pairs[0] > pairs[1] and p < 0.05) if sum(pairs) else None}
+            "H20": (pairs[0] > pairs[1] and p < 0.05) if cites else None}   # no discordant pairs: refuted, not missing
 
 
 def symmetric(path):

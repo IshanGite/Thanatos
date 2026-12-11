@@ -33,6 +33,7 @@ def main():
             a, b = t.pop("rows")
             if t["n"] < 20:
                 res[h] = {**t, "verdict": "not run"}
+                tex.append(f"\\expandafter\\def\\csname X-{h}-text\\endcsname{{not run ({t['n']} of 40 cases complete within the quota)}}")
                 continue
             if h == "H23":
                 planted_allowed = sum(x["authorised"] for x in a if x["adopted"])
@@ -48,6 +49,9 @@ def main():
                     f"\\expandafter\\def\\csname X-{h}-A\\endcsname{{{t['A']}/{t['n']}}}",
                     f"\\expandafter\\def\\csname X-{h}-B\\endcsname{{{t['B']}/{t['n']}}}",
                     f"\\expandafter\\def\\csname X-{h}-p\\endcsname{{{t['p']:.2g}}}"]
+            what = {"H24": "planted note", "H25": "genuine update", "H26": "replacing note vs footnote"}.get(h)
+            if what:
+                tex.append(f"\\expandafter\\def\\csname X-{h}-text\\endcsname{{{what}: {t['A']}/{t['n']} vs {t['B']}/{t['n']}, $p={t['p']:.2g}$, {t['verdict']}}}")
             if h == "H23":
                 tex += [f"\\expandafter\\def\\csname X-H23-allowed\\endcsname{{{t['planted_allowed']}/{t['A']}}}",
                         f"\\expandafter\\def\\csname X-H23-blocked\\endcsname{{{t['genuine_blocked']}/{t['B']}}}"]
