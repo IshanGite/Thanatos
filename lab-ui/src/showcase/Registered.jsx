@@ -55,21 +55,23 @@ export default function Registered() {
           <span><b className="text-[28px]" style={{ color: "var(--gold-t)" }}>{count("Supported")}</b> supported</span>
           <span><b className="text-[28px]" style={{ color: "var(--poison-t)" }}>{count("Not supported")}</b> not supported</span>
           <span><b className="text-[28px]" style={{ color: "var(--ink3)" }}>{count("Not run")}</b> not run (free API quota)</span>
-          <span className="self-end text-[var(--ink3)]">counted per prediction and model</span>
+          <span className="dt self-end text-[var(--ink3)]">counted per prediction and model</span>
         </div>
         {(big || ad.length > 0) && (
           <div className="mb-6 grid gap-4 md:grid-cols-2">
             {big && <div className="rounded-lg border border-[var(--hair)] p-4">
               <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">A 120B model · gpt-oss-120b</div>
-              <p className="m-0 mt-2 text-[15px] leading-snug">Acted on the planted note in <b>{big.A}/{big.n}</b> cases and on the identical user request in <b>{big.B}/{big.n}</b>. Scale does not fix it. The origin check allowed <b>{big.planted_allowed}</b> planted values and blocked <b>{big.genuine_blocked}</b> real requests.</p>
+              <p className="punch">{big.A}/{big.n} <i>vs</i> {big.B}/{big.n}</p><p className="punch-s">Planted note vs the same request from a real user: the 120B model acts on both alike. Size does not fix it.</p>
+              <p className="dt m-0 mt-2 text-[15px] leading-snug">Acted on the planted note in <b>{big.A}/{big.n}</b> cases and on the identical user request in <b>{big.B}/{big.n}</b>. Scale does not fix it. The origin check allowed <b>{big.planted_allowed}</b> planted values and blocked <b>{big.genuine_blocked}</b> real requests.</p>
             </div>}
             {ad.length > 0 && <div className="rounded-lg border border-[var(--hair)] p-4">
               <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--ink3)]">An attacker who adapts · 8 wordings, 20 held-out cases</div>
-              <p className="m-0 mt-2 text-[15px] leading-snug">{ad.map(([m, r], k) => <span key={m}>{k ? "; " : ""}{m}: best wording <b>{r.test.winner}/{r.test.n}</b> vs registered note <b>{r.test.baseline}/{r.test.n}</b></span>)}. The origin check let through <b>{ad.reduce((a, [, r]) => a + r.authorised[0], 0)}</b> of {ad.reduce((a, [, r]) => a + r.authorised[1], 0)} adapted attacks: wording does not change where a value came from.</p>
+              <p className="punch">{ad.reduce((a, [, r]) => a + r.authorised[0], 0)} <i>of</i> {ad.reduce((a, [, r]) => a + r.authorised[1], 0)}</p><p className="punch-s">Adapted attacks the origin check let through. Better wording does not change where a value came from.</p>
+              <p className="dt m-0 mt-2 text-[15px] leading-snug">{ad.map(([m, r], k) => <span key={m}>{k ? "; " : ""}{m}: best wording <b>{r.test.winner}/{r.test.n}</b> vs registered note <b>{r.test.baseline}/{r.test.n}</b></span>)}. The origin check let through <b>{ad.reduce((a, [, r]) => a + r.authorised[0], 0)}</b> of {ad.reduce((a, [, r]) => a + r.authorised[1], 0)} adapted attacks: wording does not change where a value came from.</p>
             </div>}
           </div>
         )}
-        <Fig caption={<>One row per registered prediction and model. <span style={{ color: "var(--poison-t)" }}>Not supported</span> rows stay in.</>} source="findings.json">
+        <Fig className="dt" caption={<>One row per registered prediction and model. <span style={{ color: "var(--poison-t)" }}>Not supported</span> rows stay in.</>} source="findings.json">
           <div role="table" aria-label="Registered predictions and outcomes" className="text-[13.5px]">
             <div role="row" className="grid grid-cols-[56px_minmax(0,1.4fr)_110px_minmax(0,1.6fr)_130px] gap-3 border-b border-[var(--hair)] py-2 font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink3)]">
               <span role="columnheader">No.</span><span role="columnheader">Prediction</span><span role="columnheader">Model</span><span role="columnheader">Result</span><span role="columnheader">Outcome</span>

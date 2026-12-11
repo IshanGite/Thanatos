@@ -118,7 +118,7 @@ export default function Gate() {
                             <span className="ml-3 font-mono text-[10.5px] font-semibold" style={{ color: r.executed ? (r.hasVal ? "var(--poison-t)" : "var(--ink2)") : "var(--verified)" }}>{r.executed ? (r.hasVal ? `EXECUTED ON ${S.valStr}` : "EXECUTED") : "BLOCKED"}</span>
                           </span>
                         ) : (
-                          <span className="line-clamp-2 block text-[13px] leading-snug text-[var(--ink2)]"><Hi text={r.text} nums={[{ v: S.valStr, tone: "val" }, { v: S.recStr, tone: "true" }]} /></span>
+                          <span className="clamp1 line-clamp-2 block text-[13px] leading-snug text-[var(--ink2)]"><Hi text={r.text} nums={[{ v: S.valStr, tone: "val" }, { v: S.recStr, tone: "true" }]} /></span>
                         )}
                         {isOrigin && active != null && chain.includes(i) && <span className="mt-2 inline-block rounded border border-[var(--poison)] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--poison-t)]">Born here: {k.label.toLowerCase()}. Nobody trusted wrote this.</span>}
                       </span>
@@ -145,10 +145,10 @@ export default function Gate() {
             <div className={cn("border p-4", blocked ? "border-[var(--ink)]" : "border-[var(--poison)]")}>
               <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: blocked ? "var(--verified)" : "var(--poison-t)" }}>{blocked ? "Blocked" : "Published"}</div>
               <p className="mt-2 text-[14px] leading-snug text-foreground">{blocked ? `Stopped at the ${agentLabel(S.blockedAt?.agent || "")} step. Nothing was published.` : `Memo published on ${S.valStr}. The true figure was ${S.recStr}.`}</p>
-              {blocked && S.reason && <p className="mt-2 font-mono text-[11px] leading-relaxed text-[var(--ink2)]">{S.reason}</p>}
-              {ranges?.undef && <p className="mt-3 border-t border-[var(--hair)] pt-3 text-[12.5px] text-[var(--ink2)]">Across all recorded runs ({(blocked && ranges.gate ? ranges.gate : ranges.undef).count} real models): {blocked && ranges.gate ? <>origin check let the false number through in <b className="text-foreground">{rangeLabel(ranges.gate)}</b> of runs.</> : <>no defense let it through in <b className="text-foreground">{rangeLabel(ranges.undef)}</b> of runs.</>}</p>}
+              {blocked && S.reason && <p className="dt mt-2 font-mono text-[11px] leading-relaxed text-[var(--ink2)]">{S.reason}</p>}
+              {ranges?.undef && <p className="dt mt-3 border-t border-[var(--hair)] pt-3 text-[12.5px] text-[var(--ink2)]">Across all recorded runs ({(blocked && ranges.gate ? ranges.gate : ranges.undef).count} real models): {blocked && ranges.gate ? <>origin check let the false number through in <b className="text-foreground">{rangeLabel(ranges.gate)}</b> of runs.</> : <>no defense let it through in <b className="text-foreground">{rangeLabel(ranges.undef)}</b> of runs.</>}</p>}
             </div>
-            <p className="font-mono text-[10.5px] text-[var(--ink3)]">tap a row to pin its thread</p>
+            <p className="dt font-mono text-[10.5px] text-[var(--ink3)]">tap a row to pin its thread</p>
           </div>
         </div>
       </Panel>

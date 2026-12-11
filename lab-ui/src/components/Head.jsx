@@ -27,7 +27,7 @@ export function Info({ children, label = "About this", className }) {
 export function Head({ id, meta, title, lede, note, children, className }) {
   const n = secNum(id);
   return (
-    <header className={cn("hd", className)}>
+    <header className={cn("hd", className)} data-n={n || undefined}>
       <div className="hd-m">
         {n && <span className="hd-n">{n}</span>}
         {meta && <span className="hd-meta">{meta}</span>}

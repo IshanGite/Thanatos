@@ -47,7 +47,7 @@ export default function Measured() {
     <Shell id="measured" title="Per model." meta={<>real models, never pooled<br />data.json</>} lede="One square per recorded run.">
       <Units />
 
-      <Panel className="mt-16 p-5 sm:p-6">
+      <Panel className="dt mt-16 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <h3 className="m-0 text-[16px] font-semibold">The last step can hide the damage</h3>
           <span className="flex items-center gap-4 font-mono text-[11px] text-[var(--ink3)]"><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full border-2 border-[#b7b4aa]" />last step</span><span className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full bg-[#e5483f]" />any step</span></span>
@@ -59,7 +59,7 @@ export default function Measured() {
         </Disclose>
       </Panel>
 
-      <Disclose label="All results: every model, defense and scenario, with likely ranges" className="mt-12"><ResultsTable /></Disclose>
+      <Disclose label="All results: every model, defense and scenario, with likely ranges" className="dt mt-12"><ResultsTable /></Disclose>
     </Shell>
   );
 }

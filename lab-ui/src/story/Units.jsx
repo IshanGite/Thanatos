@@ -15,7 +15,7 @@ function Cell({ c, arm }) {
     <div className="unit-cell">
       <div className="unit-top">
         <span className="numeral" style={{ color: c.k ? "var(--poison-t)" : "var(--verified)" }}>{pct(c.p)}</span>
-        <span><b className="unit-arm">{arm} &middot; </b>{fmtN(c.k)} of {fmtN(c.n)} got through<br />likely {rangeText(c)}</span>
+        <span><b className="unit-arm">{arm} &middot; </b>{fmtN(c.k)} of {fmtN(c.n)} got through<span className="dt"><br />likely {rangeText(c)}</span></span>
       </div>
       <div className="unit-sq" role="img" aria-label={`${arm}: the false number got through in ${c.k} of ${c.n} runs`}>
         {Array.from({ length: c.n }, (_, i) => <i key={i} className={i < c.k ? "hit" : ""} style={{ transitionDelay: `${i * 9}ms` }} />)}

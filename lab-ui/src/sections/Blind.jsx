@@ -58,7 +58,7 @@ export default function Blind() {
     const o = ORIGIN[l.origin];
     return (
       <li key={i} className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_132px] items-center gap-4 border-b border-[var(--hair)] px-4 py-3 last:border-b-0">
-        <p className="m-0 text-[13.5px] leading-snug" style={{ color: originView ? "var(--foreground)" : "var(--ink2)" }}><Hi text={l.text} nums={originView ? nums : []} /></p>
+        <p className="clamp1 m-0 text-[13.5px] leading-snug" style={{ color: originView ? "var(--foreground)" : "var(--ink2)" }}><Hi text={l.text} nums={originView ? nums : []} /></p>
         {originView ? (
           <span className="flex flex-col items-end gap-0.5 text-right font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: o.c }}>
             <span>{o.name}</span><span className="font-normal normal-case leading-tight tracking-normal text-[var(--ink3)]">{l.origin === "nobody" ? o.note : ""}</span>
@@ -119,11 +119,11 @@ export default function Blind() {
                     <motion.div className="absolute inset-0 origin-left rounded-full opacity-40" style={{ background: r.c }} initial={false} animate={{ scaleX: inView ? Math.max(0.01, r.R.hi.p) : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} />
                     <motion.div className="absolute inset-0 origin-left rounded-full" style={{ background: r.c }} initial={false} animate={{ scaleX: inView ? Math.max(0.01, r.R.lo.p) : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} />
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10.5px] text-[var(--ink3)]">false number reached the final step &middot; {r.R.count} model{r.R.count === 1 ? "" : "s"} <PerModel R={r.R} /></div>
+                  <div className="dt mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10.5px] text-[var(--ink3)]">false number reached the final step &middot; {r.R.count} model{r.R.count === 1 ? "" : "s"} <PerModel R={r.R} /></div>
                 </div>
               ))}
             </div>
-            <p className="mt-4 font-mono text-[10.5px] text-[var(--ink3)]">solid: lowest model · faded: highest · data.json</p>
+            <p className="dt mt-4 font-mono text-[10.5px] text-[var(--ink3)]">solid: lowest model · faded: highest · data.json</p>
           </Panel>
         </div>
       </div>
